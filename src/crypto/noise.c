@@ -475,7 +475,10 @@ static int recv_wa_frame(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **data_out, siz
                 if (!out) return -1;
                 if (flen > 0) memcpy(out, p + 3, flen);
                 ctx->in_pos += 3 + flen;
-                if (ctx->in_pos == ctx->in_len) ctx->in_pos = ctx->in_len = 0;
+                if (ctx->in_pos == ctx->in_len) {
+                    if (ctx->in_len > 65536) { free(ctx->in_buf); ctx->in_buf = NULL; }
+                    ctx->in_pos = ctx->in_len = 0;
+                }
                 *data_out = out;
                 *len_out = flen;
                 return 0;

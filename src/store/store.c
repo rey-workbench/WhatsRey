@@ -183,6 +183,35 @@ void store_upsert_contact(const char *jid, const char *name) {
     pthread_mutex_unlock(&g_store_mu);
 }
 
+void store_update_contact_name(const char *jid, const char *name) {
+    if (!jid || !jid[0] || !name || !name[0]) return;
+    pthread_mutex_lock(&g_store_mu);
+    for (size_t i = 0; i < g_contact_count; ++i) {
+        if (strcmp(g_contacts[i].jid, jid) == 0) {
+            sanitize_field(name, g_contacts[i].name, sizeof(g_contacts[i].name));
+            save_contacts_locked();
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_store_mu);
+}
+
+int store_get_contact_name(const char *jid, char *out, size_t cap) {
+    if (!jid || !out || cap == 0) return -1;
+    out[0] = '\0';
+    pthread_mutex_lock(&g_store_mu);
+    int found = -1;
+    for (size_t i = 0; i < g_contact_count; ++i) {
+        if (strcmp(g_contacts[i].jid, jid) == 0 && g_contacts[i].name[0]) {
+            snprintf(out, cap, "%s", g_contacts[i].name);
+            found = 0;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_store_mu);
+    return found;
+}
+
 void store_add_message(const char *jid, int from_me, int64_t ts, const char *text) {
     if (!jid || !jid[0] || !text) return;
     if (ts <= 0) ts = (int64_t)time(NULL);

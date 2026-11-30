@@ -50,6 +50,8 @@ static void *wa_worker(void *arg) {
         wa_session_t sess = {0};
         int has_session = (session_load(&sess) == 0 && sess.username != 0);
         if (!has_session) {
+            store_clear();
+            wa_emit_refresh();
             sess.magic = WA_SESSION_MAGIC;
             sess.version = 1;
             if (noise_x25519_keygen(&sess.noise_kp) != 0 ||

@@ -493,8 +493,12 @@ static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_
             }
         } else if (pb_skip_field(buf, len, &pos, wire) != 0) return -1;
     }
-    return ((out->inline_payload && out->inline_len > 0) ||
-            (out->direct_path[0] && out->has_key)) ? 0 : -1;
+    if ((out->inline_payload && out->inline_len > 0) ||
+        (out->direct_path[0] && out->has_key)) return 0;
+    free(out->inline_payload);
+    out->inline_payload = NULL;
+    out->inline_len = 0;
+    return -1;
 }
 
 static int find_hist_in_proto_msg(const uint8_t *buf, size_t len, wa_history_notif_t *out) {

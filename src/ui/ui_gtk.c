@@ -81,7 +81,8 @@ static void render_chat_messages(void) {
     clear_box_children(g_app.box_chat);
     if (!g_app.active_jid[0]) return;
 
-    wa_chat_msg_t msgs[256];
+    wa_chat_msg_t *msgs = malloc(256 * sizeof(*msgs));
+    if (!msgs) return;
     size_t n = store_get_messages(g_app.active_jid, msgs, 256);
     for (size_t i = 0; i < n; ++i) {
         struct tm tm_val;
@@ -111,6 +112,7 @@ static void render_chat_messages(void) {
         gtk_box_append(GTK_BOX(bubble), lbl_ts);
         gtk_box_append(g_app.box_chat, bubble);
     }
+    free(msgs);
     g_idle_add(scroll_chat_bottom, NULL);
 }
 
@@ -145,7 +147,8 @@ static void render_contacts_list(void) {
         child = next;
     }
 
-    wa_contact_t contacts[STORE_MAX_CONTACTS];
+    wa_contact_t *contacts = malloc(STORE_MAX_CONTACTS * sizeof(*contacts));
+    if (!contacts) return;
     size_t n = store_get_contacts(contacts, STORE_MAX_CONTACTS);
     for (size_t i = 0; i < n; ++i) {
         char disp[128];
@@ -179,6 +182,7 @@ static void render_contacts_list(void) {
         g_object_set_data_full(G_OBJECT(row), "jid", strdup(contacts[i].jid), free);
         gtk_list_box_append(g_app.lb_contacts, row);
     }
+    free(contacts);
 }
 
 static volatile int g_refresh_pending = 0;
@@ -214,6 +218,13 @@ static gboolean on_idle_msg(gpointer data) {
         if (m->b[0]) snprintf(buf, sizeof(buf), "Status: %s (%s)", m->a, m->b);
         else snprintf(buf, sizeof(buf), "Status: %s", m->a);
         gtk_label_set_text(g_app.lbl_status, buf);
+        if (strcmp(m->a, "PAIRING") == 0) {
+            g_app.active_jid[0] = '\0';
+            if (g_app.lbl_chat_hdr) gtk_label_set_text(g_app.lbl_chat_hdr, "Scan QR untuk login");
+            if (g_app.img_chat_hdr) gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), FALSE);
+            render_contacts_list();
+            render_chat_messages();
+        }
         int loading = (strcmp(m->a, "CONNECTING") == 0 ||
                        strcmp(m->a, "AUTHENTICATING") == 0 ||
                        strcmp(m->a, "SYNCING") == 0);
@@ -235,6 +246,12 @@ static gboolean on_idle_msg(gpointer data) {
         }
     } else if (m->kind == 2 && g_app.tv_logs) {
         GtkTextBuffer *tb = gtk_text_view_get_buffer(g_app.tv_logs);
+        if (gtk_text_buffer_get_line_count(tb) > 200) {
+            GtkTextIter s, e;
+            gtk_text_buffer_get_start_iter(tb, &s);
+            gtk_text_buffer_get_iter_at_line(tb, &e, 50);
+            gtk_text_buffer_delete(tb, &s, &e);
+        }
         GtkTextIter end;
         gtk_text_buffer_get_end_iter(tb, &end);
         gtk_text_buffer_insert(tb, &end, m->a, -1);
@@ -270,17 +287,8 @@ void ui_gtk_refresh_chats(void) {
 static void update_chat_header(void) {
     if (!g_app.lbl_chat_hdr || !g_app.active_jid[0]) return;
     char disp[128];
-    format_display_jid(g_app.active_jid, disp, sizeof(disp));
-    wa_contact_t cs[STORE_MAX_CONTACTS];
-    size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
-    int has_name = 0;
-    for (size_t i = 0; i < n; ++i) {
-        if (strcmp(cs[i].jid, g_app.active_jid) == 0 && cs[i].name[0]) {
-            snprintf(disp, sizeof(disp), "%s", cs[i].name);
-            has_name = 1;
-            break;
-        }
-    }
+    int has_name = (store_get_contact_name(g_app.active_jid, disp, sizeof(disp)) == 0);
+    if (!has_name) format_display_jid(g_app.active_jid, disp, sizeof(disp));
     gtk_label_set_text(g_app.lbl_chat_hdr, disp);
     if (!has_name && g_app.lookup_cb) g_app.lookup_cb(g_app.active_jid);
     if (g_app.img_chat_hdr) {
@@ -376,7 +384,7 @@ static void on_reset_sess(GtkButton *btn, gpointer user_data) {
         struct dirent *ent;
         char spath[640];
         while ((ent = readdir(d)) != NULL) {
-            if (strncmp(ent->d_name, "sig_", 4) == 0) {
+            if (strncmp(ent->d_name, "sig_", 4) == 0 || strncmp(ent->d_name, "pp_", 3) == 0) {
                 store_path(ent->d_name, spath, sizeof(spath));
                 remove(spath);
             }

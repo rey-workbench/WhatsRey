@@ -1,6 +1,7 @@
 #include "session.h"
 #include "store.h"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -50,12 +51,28 @@ int session_save(const wa_session_t *s) {
 }
 
 void session_clear(void) {
+    const char *files[] = {WA_SESSION_FILE, WA_PREKEY_FILE, WA_ADV_ACC_FILE, "appstate_keys.bin"};
     char path[576];
-    store_path(WA_SESSION_FILE, path, sizeof(path));
-    remove(path);
-    remove(WA_SESSION_FILE);
-    g_prekeys.uploaded = 0;
-    session_save_prekeys();
+    for (size_t i = 0; i < 4; ++i) {
+        remove(files[i]);
+        store_path(files[i], path, sizeof(path));
+        remove(path);
+    }
+    store_path("", path, sizeof(path));
+    DIR *d = opendir(path);
+    if (d) {
+        struct dirent *ent;
+        char spath[640];
+        while ((ent = readdir(d)) != NULL) {
+            if (strncmp(ent->d_name, "sig_", 4) == 0 || strncmp(ent->d_name, "pp_", 3) == 0) {
+                store_path(ent->d_name, spath, sizeof(spath));
+                remove(spath);
+            }
+        }
+        closedir(d);
+    }
+    memset(&g_prekeys, 0, sizeof(g_prekeys));
+    store_clear();
 }
 
 void session_load_or_init_prekeys(void) {

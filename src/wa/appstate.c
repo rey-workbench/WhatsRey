@@ -188,9 +188,9 @@ static void parse_contact_action(const uint8_t *buf, size_t len, const char *idx
     }
     const char *name = full[0] ? full : first;
     if (!name[0]) return;
-    if (idx_jid && idx_jid[0]) { store_upsert_contact(idx_jid, name); (*updated)++; }
-    if (lid[0]) store_upsert_contact(lid, name);
-    if (pn[0]) store_upsert_contact(pn, name);
+    if (idx_jid && idx_jid[0]) { store_update_contact_name(idx_jid, name); (*updated)++; }
+    if (lid[0]) store_update_contact_name(lid, name);
+    if (pn[0]) store_update_contact_name(pn, name);
 }
 
 static void extract_contact_jid_from_index(const char *idx, size_t len, char *out, size_t cap) {
