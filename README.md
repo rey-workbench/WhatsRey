@@ -1,44 +1,66 @@
-# wa-baileys (Native C11 Lightweight PoC)
+<p align="center">
+  <img src="assets/hicolor/256x256/apps/com.rey.whatsrey.png" width="96" alt="WhatsRey Icon" />
+</p>
 
-Implementasi ringan protokol WhatsApp Web Multi-Device menggunakan C11 murni di Ubuntu tanpa runtime Node.js/TypeScript.
+<h1 align="center">WhatsRey</h1>
 
-## Dependensi
+<p align="center">
+  Native C11 WhatsApp Multi-Device desktop client for Linux — zero Node.js, zero Electron, built on OpenSSL, zlib, and GTK4 + Cairo.
+</p>
 
-- `gcc` (C11) & `make`
-- `libssl-dev` (`libssl`, `libcrypto` OpenSSL 3.x)
-- `zlib1g-dev` (`zlib`)
-- `libgtk-4-dev` (`gtk4`)
+<p align="center">
+  <img src="assets/image.png" alt="WhatsRey in-app screenshot" width="900" />
+</p>
 
-Install di Ubuntu:
-```bash
-sudo apt update && sudo apt install -y build-essential libssl-dev zlib1g-dev libgtk-4-dev
+---
+
+## Features
+
+- **Transport & Crypto**: RFC 6455 WebSocket over TLS, Noise `XX_25519_AESGCM_SHA256` multi-frame stream, XEdDSA signatures, and Signal X3DH + Double Ratchet (`pkmsg` / `msg`).
+- **Session & Sync**: QR pairing (`vendor/qrcodegen`), atomic `0600` persistence (`session.bin`, `store.bin`, `appstate_keys.bin`), HistorySync decompression & LID/PN merging, and AppState (`critical_unblock_low`) contact names.
+- **Live Status**: `<presence>` / `<chatstate>` (`online`, `last seen`, `mengetik...`, `merekam audio...`) and `<ack>` / `<receipt>` overlapping ticks (`✓`, `✓✓` grey, `✓✓` blue).
+- **Media & Voice Notes**: `media_conn` + HTTPS MMS upload for images, documents, audio, video, and OGG Opus voice notes (`parecord` / `arecord`), with file-type picker and media preview modal.
+- **Native GTK4 + Cairo UI**: WhatsApp Dark 3-column layout, Cairo vector doodle background, live grouped search (`Chat` & `Pesan`), filter chips, and categorized color emoji picker.
+
+## Quick Start
+
+Install system dependencies (`apt`, `dnf`, `pacman`, `zypper`, `apk`):
+
+```sh
+make deps
 ```
 
-## Arsitektur Modul
+Build and run all test suites (`unit`, `integration`, `e2e`):
 
-- `src/ws_tls.c` / `src/ws_tls.h`: POSIX socket + OpenSSL TLS + client WebSocket RFC 6455 (`wss://web.whatsapp.com:443/ws/chat`).
-- `src/pb.c` / `src/pb.h`: Wire encoder/decoder Protobuf minimal untuk `HandshakeMessage` dan `ClientPayload`.
-- `src/noise.c` / `src/noise.h`: `Noise_XX_25519_AESGCM_SHA256` (X25519, HKDF-SHA256, AES-256-GCM, framing `WA\x06\x03`).
-- `src/wabinary.c` / `src/wabinary.h` / `src/wa_tokens.h`: Encoder/decoder node WABinary (236 single-byte + 4x256 double-byte token) + dukungan dekompresi `zlib`.
-- `src/signal_wa.c` / `src/signal_wa.h`: Implementasi Signal X3DH + Double Ratchet (`pkmsg` / `msg`, `AES-256-CBC` + `HMAC-SHA256`) dan encode/decode `WAProto.Message` teks 1-on-1.
-- `src/store.c` / `src/store.h`: Penyimpanan lokal kontak (`contacts.tsv`) dan riwayat pesan (`messages.tsv`).
-- `src/ui_gtk.c` / `src/ui_gtk.h` / `src/qrcodegen.c`: UI desktop native Ubuntu 2-pane ala WhatsApp (GTK4 + Cairo QR Code generator) dengan daftar kontak di kiri, panel chat di kanan, `+ Chat` (`usync` lookup), Enter-to-send, dan log protokol terlipat (gunakan `--cli` untuk mode terminal).
-- `src/main.c`: Entrypoint koneksi, handshake, dump node server, ekstraksi `pair-device` QR payload, handler `pair-success` + simpan/muat `session.bin`, login ulang otomatis, dan ping/pong keepalive.
-- `tests/test_core.c`: Unit test round-trip Protobuf (registrasi, login, ADV), Noise crypto, XEdDSA (`EVP_DigestVerify`), dan WABinary.
-
-## Build & Test
-
-```bash
-make
-make test
+```sh
+make clean && make && make test
 ```
 
-Menjalankan PoC client:
-```bash
+Run desktop client (with file-watch auto-rebuild) or headless CLI mode:
+
+```sh
+make run
+# or directly (will change the commands):
 ./build/wa_baileys
+./build/wa_baileys --cli
 ```
 
-## Batasan PoC Saat Ini
+## Architecture
+```
+src/
+├── config/          # Single Source of Truth (APP_NAME, APP_ID, WA_VER_*)
+├── net/             # POSIX TCP, OpenSSL TLS, HTTPS GET/POST, WebSocket
+├── proto/
+│   ├── protobuf/    # Wire codec, Noise handshake, ClientPayload, ADV
+│   └── wabinary/    # WABinary node codec, zlib decompression, WA tokens
+├── crypto/
+│   ├── noise/       # X25519, Ed25519/XEdDSA, AES-256-GCM, Noise XX
+│   └── signal/      # HKDF, AES-256-CBC, Double Ratchet, media & proto msgs
+├── store/           # Thread-safe store.bin, JID merge, presence, Signal keys
+├── wa/              # Worker loop, stanza dispatch, handlers, history, appstate, media
+└── ui/              # GTK4 theme, window, events, views (rail, sidebar, chat, emoji, attach)
+```
 
-- Fokus pada transport WebSocket+TLS, Noise XX handshake, pairing (`pair-device` + `pair-success`), login ulang via `session.bin`, daftar kontak (`usync` + `notify` pushname), dan riwayat chat teks 1-on-1 (`contacts.tsv`, `messages.tsv`, `prekeys.bin`, `sig_*.bin`).
-- Belum mencakup dekripsi History Sync blob (`mmg.whatsapp.net` media download), App State Sync (`w:sync:app:state` LTHash), chat grup (`skmsg`), maupun lampiran media.
+## Roadmap
+
+See [TODO.md](TODO.md) for upcoming Baileys-parity items (Group `skmsg`, inbound media rendering, outbound read receipts, message actions, OTP pairing).
