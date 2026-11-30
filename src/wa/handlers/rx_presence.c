@@ -1,22 +1,22 @@
 #include "wa/internal.h"
-
+#include "config/app.h"
 #include "store/store.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 void wa_send_presence_subscribe(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
     if (!jid || !jid[0] || strstr(jid, "@g.us")) return;
-    static unsigned int seq = 1;
-    char id[32];
-    snprintf(id, sizeof(id), "pres_%u", seq++);
     wa_node_t *n = wa_node_new("presence");
-    wa_node_set_attr(n, "to", jid);
-    wa_node_set_attr(n, "type", "subscribe");
-    wa_node_set_attr(n, "id", id);
-    wa_send_node(noise, ws, n);
-    wa_node_free(n);
+    if (strcmp(jid, "available") == 0 || strcmp(jid, "unavailable") == 0) {
+        wa_node_set_attr(n, "type", jid);
+        if (jid[0] == 'a') wa_node_set_attr(n, "name", APP_NAME);
+    } else {
+        static unsigned int seq = 1; char id[32];
+        snprintf(id, sizeof(id), "pres_%u", seq++);
+        wa_node_set_attr(n, "to", jid); wa_node_set_attr(n, "type", "subscribe"); wa_node_set_attr(n, "id", id);
+    }
+    wa_send_node(noise, ws, n); wa_node_free(n);
 }
 
 static void save_pres_both(const char *from, int state, int64_t last_seen) {

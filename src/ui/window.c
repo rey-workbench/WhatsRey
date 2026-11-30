@@ -22,6 +22,11 @@ static GtkWidget *build_logs_drawer(void) {
     return rev;
 }
 
+static void on_win_focus(GtkWindow *w, GParamSpec *p, gpointer d) {
+    (void)p; (void)d;
+    if (g_ui.presence_cb) g_ui.presence_cb(gtk_window_is_active(w) ? "available" : "unavailable");
+}
+
 static void on_activate(GtkApplication *app, gpointer data) {
     (void)data;
     ui_apply_theme();
@@ -63,6 +68,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     ui_render_contacts();
     GtkListBoxRow *first = gtk_list_box_get_row_at_index(g_ui.lb_contacts, 0);
     if (first) gtk_list_box_select_row(g_ui.lb_contacts, first);
+    g_signal_connect(win, "notify::is-active", G_CALLBACK(on_win_focus), NULL);
     gtk_window_present(GTK_WINDOW(win));
 
     if (g_ui.worker) {
