@@ -194,9 +194,9 @@ static void test_history_notif_extract(void) {
     pb_buf_init(&hsn); pb_buf_init(&pmsg); pb_buf_init(&msg);
     uint8_t key[32];
     for (int i = 0; i < 32; ++i) key[i] = (uint8_t)(i + 0x10);
-    assert(pb_write_string(&hsn, 3, "/v/t62.123-4/hist.enc") == 0);
-    assert(pb_write_bytes(&hsn, 4, key, 32) == 0);
-    assert(pb_write_bytes(&pmsg, 9, hsn.data, hsn.len) == 0);
+    assert(pb_write_bytes(&hsn, 3, key, 32) == 0);
+    assert(pb_write_string(&hsn, 5, "/v/t62.123-4/hist.enc") == 0);
+    assert(pb_write_bytes(&pmsg, 6, hsn.data, hsn.len) == 0);
     assert(pb_write_bytes(&msg, 12, pmsg.data, pmsg.len) == 0);
     uint8_t pad = 0x01;
     assert(pb_buf_append(&msg, &pad, 1) == 0);

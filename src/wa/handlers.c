@@ -239,12 +239,18 @@ static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_n
             wa_history_notif_t hn;
             if (signal_extract_history_notif(pt, pt_len, &hn) == 0) {
                 wa_process_history_sync(&hn);
+            } else {
+                char lbuf[160];
+                snprintf(lbuf, sizeof(lbuf), "[IN] %s (non-text %zu bytes)", sender, pt_len);
+                printf("%s\n", lbuf);
+                wa_emit_log(lbuf);
             }
         }
         free(pt);
     } else {
         char lbuf[160];
         snprintf(lbuf, sizeof(lbuf), "[IN] %s (decrypt %s skipped)", sender, etype);
+        printf("%s\n", lbuf);
         wa_emit_log(lbuf);
     }
 }

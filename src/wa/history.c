@@ -250,6 +250,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
 
     char msg[64];
     snprintf(msg, sizeof(msg), "history sync: imported %zu chats", convs);
+    printf("%s\n", msg);
     wa_emit_log(msg);
     wa_emit_refresh();
 }
