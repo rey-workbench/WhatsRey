@@ -64,5 +64,16 @@ int signal_decrypt_msg(wa_signal_session_t *sess,
 
 int signal_encode_text_msg(const char *text, uint8_t **out, size_t *out_len);
 int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap);
+int signal_decode_msg_pb_raw(const uint8_t *buf, size_t len, char *out, size_t cap);
+
+typedef struct {
+    char direct_path[256];
+    uint8_t media_key[32];
+    int has_key;
+} wa_history_notif_t;
+
+int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_notif_t *out);
+int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media_key[32],
+                         const char *info, uint8_t **pt_out, size_t *pt_len);
 
 #endif

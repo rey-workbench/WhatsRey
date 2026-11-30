@@ -189,6 +189,25 @@ static void test_signal_roundtrip(void) {
     free(pt2); free(ct2); free(dec2);
 }
 
+static void test_history_notif_extract(void) {
+    pb_buf_t hsn, pmsg, msg;
+    pb_buf_init(&hsn); pb_buf_init(&pmsg); pb_buf_init(&msg);
+    uint8_t key[32];
+    for (int i = 0; i < 32; ++i) key[i] = (uint8_t)(i + 0x10);
+    assert(pb_write_string(&hsn, 3, "/v/t62.123-4/hist.enc") == 0);
+    assert(pb_write_bytes(&hsn, 4, key, 32) == 0);
+    assert(pb_write_bytes(&pmsg, 9, hsn.data, hsn.len) == 0);
+    assert(pb_write_bytes(&msg, 12, pmsg.data, pmsg.len) == 0);
+    uint8_t pad = 0x01;
+    assert(pb_buf_append(&msg, &pad, 1) == 0);
+
+    wa_history_notif_t out;
+    assert(signal_extract_history_notif(msg.data, msg.len, &out) == 0);
+    assert(strcmp(out.direct_path, "/v/t62.123-4/hist.enc") == 0);
+    assert(memcmp(out.media_key, key, 32) == 0);
+    pb_buf_free(&hsn); pb_buf_free(&pmsg); pb_buf_free(&msg);
+}
+
 int main(void) {
     test_pb_roundtrip();
     test_login_and_adv_pb();
@@ -196,6 +215,7 @@ int main(void) {
     test_noise_crypto();
     test_xeddsa_verify();
     test_signal_roundtrip();
+    test_history_notif_extract();
     printf("unit tests passed!\n");
     return 0;
 }

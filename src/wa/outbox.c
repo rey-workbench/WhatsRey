@@ -2,7 +2,6 @@
 
 #include "proto/pb.h"
 #include "store/store.h"
-#include "ui/ui_gtk.h"
 
 #include <openssl/rand.h>
 #include <pthread.h>
@@ -31,6 +30,28 @@ static struct {
 } g_lookup_box = {0};
 
 wa_pending_t g_wa_pending = {0};
+
+static wa_events_t g_events = {0};
+
+void wa_set_events(const wa_events_t *ev) {
+    if (ev) g_events = *ev;
+}
+
+void wa_emit_state(const char *state, const char *detail) {
+    if (g_events.on_state) g_events.on_state(state, detail);
+}
+
+void wa_emit_qr(const char *qr_payload) {
+    if (g_events.on_qr) g_events.on_qr(qr_payload);
+}
+
+void wa_emit_log(const char *line) {
+    if (g_events.on_log) g_events.on_log(line);
+}
+
+void wa_emit_refresh(void) {
+    if (g_events.on_refresh) g_events.on_refresh();
+}
 
 static uint32_t rand_u32(void) {
     uint32_t v = 0;
@@ -97,7 +118,7 @@ void wa_upload_prekeys(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     wa_node_free(iq);
     g_prekeys.uploaded = 1;
     session_save_prekeys();
-    ui_gtk_log("uploaded 16 prekeys");
+    wa_emit_log("uploaded 16 prekeys");
 }
 
 void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
@@ -145,9 +166,9 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
     char lbuf[256];
     snprintf(lbuf, sizeof(lbuf), "[OUT] %s: %s", to_jid, text);
     printf("%s\n", lbuf);
-    ui_gtk_log(lbuf);
+    wa_emit_log(lbuf);
     store_add_message(to_jid, 1, 0, text);
-    ui_gtk_refresh_chats();
+    wa_emit_refresh();
 }
 
 void wa_on_ui_send(const char *jid, const char *text) {
@@ -262,5 +283,5 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     wa_node_add_child(iq, key);
     wa_send_node(noise, ws, iq);
     wa_node_free(iq);
-    ui_gtk_log("fetching recipient prekey bundle...");
+    wa_emit_log("fetching recipient prekey bundle...");
 }

@@ -7,6 +7,19 @@
 #include "store/session.h"
 
 typedef struct {
+    void (*on_state)(const char *state, const char *detail);
+    void (*on_qr)(const char *qr_payload);
+    void (*on_log)(const char *line);
+    void (*on_refresh)(void);
+} wa_events_t;
+
+void wa_set_events(const wa_events_t *ev);
+void wa_emit_state(const char *state, const char *detail);
+void wa_emit_qr(const char *qr_payload);
+void wa_emit_log(const char *line);
+void wa_emit_refresh(void);
+
+typedef struct {
     int active;
     char jid[160];
     char text[1024];
@@ -25,5 +38,6 @@ void wa_on_ui_lookup(const char *jid);
 void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
 int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
+void wa_process_history_sync(const wa_history_notif_t *notif);
 
 #endif

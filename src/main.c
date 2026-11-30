@@ -51,7 +51,7 @@ static void *wa_worker(void *arg) {
     int backoff = 1;
     for (;;) {
         int need_reconnect = 0;
-        ui_gtk_set_state("CONNECTING", "");
+        wa_emit_state("CONNECTING", "");
 
         wa_session_t sess = {0};
         int has_session = (session_load(&sess) == 0 && sess.username != 0);
@@ -62,7 +62,7 @@ static void *wa_worker(void *arg) {
                 noise_x25519_keygen(&sess.ident_kp) != 0 ||
                 noise_x25519_keygen(&sess.skey_kp) != 0 ||
                 RAND_bytes(sess.adv_secret, sizeof(sess.adv_secret)) != 1) {
-                ui_gtk_set_state("ERROR", "keygen failed");
+                wa_emit_state("ERROR", "keygen failed");
                 return NULL;
             }
             sess.reg_id = (rand_u32() % 16380) + 1;
@@ -81,7 +81,7 @@ static void *wa_worker(void *arg) {
         ws_tls_t ws;
         if (ws_tls_connect(&ws, wa->host, wa->port, wa->path) != 0) {
             pb_buf_free(&payload);
-            ui_gtk_set_state("DISCONNECTED", "ws_tls_connect failed, retrying");
+            wa_emit_state("DISCONNECTED", "ws_tls_connect failed, retrying");
             sleep((unsigned int)backoff);
             backoff = backoff < 32 ? backoff * 2 : 32;
             continue;
@@ -91,7 +91,7 @@ static void *wa_worker(void *arg) {
         if (noise_handshake(&noise, &ws, &sess.noise_kp, payload.data, payload.len) != 0) {
             pb_buf_free(&payload);
             ws_tls_close(&ws);
-            ui_gtk_set_state("DISCONNECTED", "noise_handshake failed, retrying");
+            wa_emit_state("DISCONNECTED", "noise_handshake failed, retrying");
             sleep((unsigned int)backoff);
             backoff = backoff < 32 ? backoff * 2 : 32;
             continue;
@@ -100,7 +100,7 @@ static void *wa_worker(void *arg) {
         backoff = 1;
 
         if (has_session) {
-            ui_gtk_set_state("AUTHENTICATING", "");
+            wa_emit_state("AUTHENTICATING", "");
         }
 
         time_t last_ping = time(NULL);
@@ -115,7 +115,7 @@ static void *wa_worker(void *arg) {
                 last_ping = now;
             }
             if (now - last_rx >= 60) {
-                ui_gtk_set_state("DISCONNECTED", "ping timeout, retrying");
+                wa_emit_state("DISCONNECTED", "ping timeout, retrying");
                 break;
             }
 
@@ -132,7 +132,7 @@ static void *wa_worker(void *arg) {
             uint8_t *pt = NULL;
             size_t pt_len = 0;
             if (noise_recv(&noise, &ws, &pt, &pt_len) != 0) {
-                ui_gtk_set_state("DISCONNECTED", "stream closed, retrying");
+                wa_emit_state("DISCONNECTED", "stream closed, retrying");
                 break;
             }
             last_rx = time(NULL);
@@ -161,6 +161,14 @@ static void *wa_worker(void *arg) {
     return NULL;
 }
 
+static void cli_on_state(const char *state, const char *detail) {
+    printf("[STATE] %s %s\n", state, detail ? detail : "");
+}
+
+static void cli_on_log(const char *line) {
+    printf("[LOG] %s\n", line);
+}
+
 int main(int argc, char **argv) {
     wa_args_t wa = {.host = "web.whatsapp.com", .port = 443, .path = "/ws/chat"};
     int cli_mode = 0;
@@ -178,11 +186,20 @@ int main(int argc, char **argv) {
     }
 
     store_init();
-    ui_gtk_set_send_cb(wa_on_ui_send);
-    ui_gtk_set_lookup_cb(wa_on_ui_lookup);
     if (cli_mode) {
+        wa_events_t ev = {.on_state = cli_on_state, .on_log = cli_on_log};
+        wa_set_events(&ev);
         wa_worker(&wa);
         return 0;
     }
+    wa_events_t ev = {
+        .on_state = ui_gtk_set_state,
+        .on_qr = ui_gtk_set_qr,
+        .on_log = ui_gtk_log,
+        .on_refresh = ui_gtk_refresh_chats,
+    };
+    wa_set_events(&ev);
+    ui_gtk_set_send_cb(wa_on_ui_send);
+    ui_gtk_set_lookup_cb(wa_on_ui_lookup);
     return ui_gtk_run(1, argv, wa_worker, &wa);
 }

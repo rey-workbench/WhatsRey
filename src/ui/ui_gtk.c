@@ -205,14 +205,23 @@ static void on_copy_qr(GtkButton *btn, gpointer user_data) {
 
 static void on_reset_sess(GtkButton *btn, gpointer user_data) {
     (void)btn; (void)user_data;
-    remove("session.bin");
-    remove("prekeys.bin");
-    remove("adv_account.bin");
-    DIR *d = opendir(".");
+    const char *files[] = {"session.bin", "prekeys.bin", "adv_account.bin"};
+    char path[576];
+    for (size_t i = 0; i < 3; ++i) {
+        remove(files[i]);
+        store_path(files[i], path, sizeof(path));
+        remove(path);
+    }
+    store_path("", path, sizeof(path));
+    DIR *d = opendir(path);
     if (d) {
         struct dirent *ent;
+        char spath[640];
         while ((ent = readdir(d)) != NULL) {
-            if (strncmp(ent->d_name, "sig_", 4) == 0) remove(ent->d_name);
+            if (strncmp(ent->d_name, "sig_", 4) == 0) {
+                store_path(ent->d_name, spath, sizeof(spath));
+                remove(spath);
+            }
         }
         closedir(d);
     }

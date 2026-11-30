@@ -454,9 +454,110 @@ static int decode_msg_pb(const uint8_t *buf, size_t len, char *out, size_t cap) 
     return -1;
 }
 
+int signal_decode_msg_pb_raw(const uint8_t *buf, size_t len, char *out, size_t cap) {
+    return decode_msg_pb(buf, len, out, cap);
+}
+
 int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap) {
     if (len == 0 || cap == 0) return -1;
     uint8_t pad = buf[len - 1];
     size_t unpadded = (pad >= 1 && pad <= 16 && pad <= len) ? (len - pad) : len;
     return decode_msg_pb(buf, unpadded, out, cap);
+}
+
+static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) return -1;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 0) {
+            uint64_t v = 0;
+            if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
+        } else if (wire == 2) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
+            const uint8_t *p = buf + pos;
+            pos += (size_t)blen;
+            if (field == 3) {
+                size_t n = (size_t)blen < sizeof(out->direct_path) - 1 ? (size_t)blen : sizeof(out->direct_path) - 1;
+                memcpy(out->direct_path, p, n);
+                out->direct_path[n] = '\0';
+            } else if (field == 4 && blen == 32) {
+                memcpy(out->media_key, p, 32);
+                out->has_key = 1;
+            }
+        } else return -1;
+    }
+    return (out->direct_path[0] && out->has_key) ? 0 : -1;
+}
+
+static int find_hist_in_proto_msg(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) return -1;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 0) {
+            uint64_t v = 0;
+            if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
+        } else if (wire == 2) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
+            const uint8_t *p = buf + pos;
+            pos += (size_t)blen;
+            if (field == 9 && parse_hist_notif_pb(p, (size_t)blen, out) == 0) return 0;
+        } else return -1;
+    }
+    return -1;
+}
+
+int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
+    if (!out || len == 0) return -1;
+    memset(out, 0, sizeof(*out));
+    uint8_t pad = buf[len - 1];
+    size_t unpadded = (pad >= 1 && pad <= 16 && pad <= len) ? (len - pad) : len;
+    size_t pos = 0;
+    while (pos < unpadded) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, unpadded, &pos, &tag) != 0) return -1;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 0) {
+            uint64_t v = 0;
+            if (pb_read_varint(buf, unpadded, &pos, &v) != 0) return -1;
+        } else if (wire == 2) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, unpadded, &pos, &blen) != 0 || pos + blen > unpadded) return -1;
+            const uint8_t *p = buf + pos;
+            pos += (size_t)blen;
+            if (field == 12 && find_hist_in_proto_msg(p, (size_t)blen, out) == 0) return 0;
+        } else return -1;
+    }
+    return -1;
+}
+
+int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media_key[32],
+                         const char *info, uint8_t **pt_out, size_t *pt_len) {
+    if (!enc || enc_len <= 10 || !media_key || !info) return -1;
+    uint8_t okm[112];
+    if (signal_hkdf_info(NULL, 0, media_key, 32, info, okm, sizeof(okm)) != 0) return -1;
+    const uint8_t *iv = okm;
+    const uint8_t *cipher_key = okm + 16;
+    const uint8_t *mac_key = okm + 48;
+
+    size_t ct_len = enc_len - 10;
+    uint8_t *mac_buf = malloc(16 + ct_len);
+    if (!mac_buf) return -1;
+    memcpy(mac_buf, iv, 16);
+    memcpy(mac_buf + 16, enc, ct_len);
+    uint8_t mac[32];
+    unsigned int mlen = 0;
+    int ok = HMAC(EVP_sha256(), mac_key, 32, mac_buf, 16 + ct_len, mac, &mlen) != NULL;
+    free(mac_buf);
+    if (!ok || CRYPTO_memcmp(mac, enc + ct_len, 10) != 0) return -1;
+
+    return aes_cbc_decrypt(cipher_key, iv, enc, ct_len, pt_out, pt_len);
 }

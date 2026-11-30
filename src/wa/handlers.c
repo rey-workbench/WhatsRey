@@ -2,7 +2,6 @@
 
 #include "proto/pb.h"
 #include "store/store.h"
-#include "ui/ui_gtk.h"
 
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
@@ -118,9 +117,9 @@ static void handle_pair_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
     parse_jid_user_device(jid, &sess->username, &sess->device);
     if (session_save(sess) == 0) {
         printf("\n[PAIR SUCCESS] jid=%s (saved to %s)\n\n", jid, WA_SESSION_FILE);
-        ui_gtk_set_state("CONNECTED", jid);
-        ui_gtk_set_qr("");
-        ui_gtk_log("pair-success: session saved");
+        wa_emit_state("CONNECTED", jid);
+        wa_emit_qr("");
+        wa_emit_log("pair-success: session saved");
     }
 }
 
@@ -139,7 +138,7 @@ static void handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node
     const wa_node_t *sval_n = wa_node_find_child(skey_n, "value");
     if (!reg_n || !id_n || id_n->content_len < 32 || !sid_n || !sval_n || sval_n->content_len < 32) {
         g_wa_pending.active = 0;
-        ui_gtk_log("incomplete prekey bundle");
+        wa_emit_log("incomplete prekey bundle");
         return;
     }
 
@@ -163,7 +162,7 @@ static void handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node
                              r_sid, sval_n->content, has_pk, r_pkid, r_pkpub) == 0) {
         wa_send_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.text);
     } else {
-        ui_gtk_log("signal_init_outbound failed");
+        wa_emit_log("signal_init_outbound failed");
     }
     g_wa_pending.active = 0;
 }
@@ -181,7 +180,7 @@ static void handle_usync_result(const wa_node_t *node) {
         const char *name = wa_node_get_attr(vn, "name");
         store_upsert_contact(jid, name);
     }
-    ui_gtk_refresh_chats();
+    wa_emit_refresh();
 }
 
 static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
@@ -233,15 +232,20 @@ static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_n
             char lbuf[640];
             snprintf(lbuf, sizeof(lbuf), "[IN] %s: %s", sender, text);
             printf("%s\n", lbuf);
-            ui_gtk_log(lbuf);
+            wa_emit_log(lbuf);
             store_add_message(from, 0, ts, text);
-            ui_gtk_refresh_chats();
+            wa_emit_refresh();
+        } else {
+            wa_history_notif_t hn;
+            if (signal_extract_history_notif(pt, pt_len, &hn) == 0) {
+                wa_process_history_sync(&hn);
+            }
         }
         free(pt);
     } else {
         char lbuf[160];
         snprintf(lbuf, sizeof(lbuf), "[IN] %s (decrypt %s skipped)", sender, etype);
-        ui_gtk_log(lbuf);
+        wa_emit_log(lbuf);
     }
 }
 
@@ -262,8 +266,8 @@ static void handle_pair_device(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t
 
         printf("\n[QR PAYLOAD]\n%s\n\n", qr_full);
         fflush(stdout);
-        ui_gtk_set_state("PAIRING", NULL);
-        ui_gtk_set_qr(qr_full);
+        wa_emit_state("PAIRING", NULL);
+        wa_emit_qr(qr_full);
     }
     const char *iq_id = wa_node_get_attr(node, "id");
     if (iq_id) {
@@ -284,9 +288,9 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         const char *reason = wa_node_get_attr(node, "reason");
         if (reason && (strcmp(reason, "401") == 0 || strcmp(reason, "403") == 0 || strcmp(reason, "405") == 0)) {
             session_clear();
-            ui_gtk_set_state("DISCONNECTED", "logged out, re-pairing");
+            wa_emit_state("DISCONNECTED", "logged out, re-pairing");
         } else {
-            ui_gtk_set_state("DISCONNECTED", "login failed, retrying");
+            wa_emit_state("DISCONNECTED", "login failed, retrying");
         }
         return 1;
     }
@@ -298,10 +302,10 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         if ((code && strcmp(code, "401") == 0) ||
             (ctype && strcmp(ctype, "device_removed") == 0)) {
             session_clear();
-            ui_gtk_set_state("DISCONNECTED", "device removed, re-pairing");
+            wa_emit_state("DISCONNECTED", "device removed, re-pairing");
             return 1;
         }
-        ui_gtk_log("stream:error -> reconnecting with session.bin");
+        wa_emit_log("stream:error -> reconnecting with session.bin");
         return 1;
     }
 
@@ -309,7 +313,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         char jid_buf[64];
         snprintf(jid_buf, sizeof(jid_buf), "%llu:%u@s.whatsapp.net",
                  (unsigned long long)sess->username, sess->device);
-        ui_gtk_set_state("CONNECTED", jid_buf);
+        wa_emit_state("CONNECTED", jid_buf);
         session_load_or_init_prekeys();
         if (!g_prekeys.uploaded) wa_upload_prekeys(noise, ws, sess);
         wa_node_t *iq = wa_node_new("iq");
@@ -320,7 +324,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         wa_node_add_child(iq, wa_node_new("active"));
         wa_send_node(noise, ws, iq);
         wa_node_free(iq);
-        ui_gtk_log("logged in!");
+        wa_emit_log("logged in!");
         return 0;
     }
 
@@ -328,6 +332,24 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
     if (pd) { handle_pair_device(noise, ws, node, pd, sess); return 0; }
     if (wa_node_find_child(node, "pair-success")) { handle_pair_success(noise, ws, node, sess); return 0; }
     if (strcmp(node->tag, "message") == 0) { handle_incoming_message(noise, ws, node, sess); return 0; }
+
+    if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
+        const char *id = wa_node_get_attr(node, "id");
+        const char *from = wa_node_get_attr(node, "from");
+        const char *stype = wa_node_get_attr(node, "type");
+        const char *part = wa_node_get_attr(node, "participant");
+        if (id && from) {
+            wa_node_t *ack = wa_node_new("ack");
+            wa_node_set_attr(ack, "id", id);
+            wa_node_set_attr(ack, "to", from);
+            wa_node_set_attr(ack, "class", node->tag);
+            if (stype) wa_node_set_attr(ack, "type", stype);
+            if (part) wa_node_set_attr(ack, "participant", part);
+            wa_send_node(noise, ws, ack);
+            wa_node_free(ack);
+        }
+        return 0;
+    }
 
     const char *xmlns = wa_node_get_attr(node, "xmlns");
     const char *type = wa_node_get_attr(node, "type");
