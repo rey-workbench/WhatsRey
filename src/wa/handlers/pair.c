@@ -25,7 +25,7 @@ void wa_handle_pair_device(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *no
         b64_encode(sess->ident_kp.pub, 32, i_b64, sizeof(i_b64));
         b64_encode(sess->adv_secret, 32, a_b64, sizeof(a_b64));
         snprintf(qr_full, sizeof(qr_full), "%s,%s,%s,%s", ref_str, n_b64, i_b64, a_b64);
-        printf("\n[QR PAYLOAD]\n%s\n\n", qr_full); fflush(stdout);
+        LOG_I("pair", "qr payload ready");
         wa_emit_state("PAIRING", NULL);
         wa_emit_qr(qr_full);
     }
@@ -95,6 +95,6 @@ void wa_handle_pair_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *n
     const char *colon = strchr(jid, ':');
     sess->device = colon ? (uint32_t)strtoul(colon + 1, NULL, 10) : 0;
     if (session_save(sess) == 0) {
-        wa_emit_state("CONNECTED", jid); wa_emit_qr(""); wa_emit_log("pair-success: session saved");
+        wa_emit_state("CONNECTED", jid); wa_emit_qr(""); LOG_I("pair", "session saved (%s)", jid);
     }
 }

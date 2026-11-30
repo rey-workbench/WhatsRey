@@ -17,7 +17,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
-    wa_emit_log("logged in!"); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
+    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
 }
 
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node) {
@@ -62,7 +62,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
             session_clear(); wa_emit_state("DISCONNECTED", "device removed, re-pairing");
             return 1;
         }
-        wa_emit_log("stream:error -> reconnecting with session.bin");
+        LOG_W("wa", "stream:error -> reconnecting with %s", WA_SESSION_FILE);
         return 1;
     }
     if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, sess); return 0; }

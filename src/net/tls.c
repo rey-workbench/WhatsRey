@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/log.h"
 
 #include <netdb.h>
 #include <stdio.h>
@@ -26,7 +27,7 @@ int net_ssl_read_exact(ws_tls_t *ws, uint8_t *dst, size_t len) {
         if (n <= 0) {
             int err = SSL_get_error(ws->ssl, n);
             if (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE) continue;
-            fprintf(stderr, "[ws] SSL_read returned %d (ssl_err=%d)\n", n, err);
+            LOG_E("net", "SSL_read failed (ret=%d, err=%d)", n, err);
             return -1;
         }
         got += (size_t)n;

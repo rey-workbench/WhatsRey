@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/log.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,7 +50,7 @@ int ws_tls_recv_frame(ws_tls_t *ws, uint8_t *opcode_out, uint8_t **data_out, siz
         if (op == WS_OP_PONG) { free(payload); continue; }
         if (op == WS_OP_CLOSE) {
             uint16_t code = (plen >= 2) ? (uint16_t)(((uint16_t)payload[0] << 8) | payload[1]) : 0;
-            fprintf(stderr, "[ws] server sent CLOSE (code=%u, len=%llu)\n", code, (unsigned long long)plen);
+            LOG_W("ws", "server closed connection (code=%u, len=%llu)", code, (unsigned long long)plen);
             free(payload); free(acc); return -1;
         }
 

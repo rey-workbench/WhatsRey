@@ -8,7 +8,7 @@ void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_
     if (!phone || !phone[0] || !sess) return;
     static const char B32[] = "123456789ABCDEFGHJKLMNPQRSTVWXYZ";
     uint8_t rnd[8], salt[32], iv[16], key[32], wrapped[80];
-    char code[9], jid[96], fmt[16], lbuf[128];
+    char code[9], jid[96], fmt[16];
     if (RAND_bytes(rnd, 8) != 1 || RAND_bytes(salt, 32) != 1 || RAND_bytes(iv, 16) != 1) return;
     for (int i = 0; i < 8; ++i) code[i] = B32[rnd[i] & 31];
     code[8] = '\0';
@@ -33,7 +33,6 @@ void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_
     wa_node_add_child(iq, reg); wa_send_node(noise, ws, iq); wa_node_free(iq);
 
     snprintf(fmt, sizeof(fmt), "%.4s-%.4s", code, code + 4);
-    snprintf(lbuf, sizeof(lbuf), "Pairing Code: %s", fmt);
-    printf("[PAIR CODE] %s\n", fmt); fflush(stdout);
-    wa_emit_state("PAIR_CODE", fmt); wa_emit_log(lbuf);
+    LOG_I("pair", "pairing code: %s", fmt);
+    wa_emit_state("PAIR_CODE", fmt);
 }

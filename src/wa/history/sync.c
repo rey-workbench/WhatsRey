@@ -47,10 +47,10 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
         z_in = notif->inline_payload; z_len = notif->inline_len;
     } else {
         if (tls_http_get("mmg.whatsapp.net", 443, notif->direct_path, &enc, &enc_len) != 0) {
-            wa_emit_log("history sync: download failed"); return;
+            LOG_E("history", "download failed"); return;
         }
         if (signal_decrypt_media(enc, enc_len, notif->media_key, "WhatsApp History Keys", &gz, &gz_len) != 0) {
-            free(enc); wa_emit_log("history sync: decrypt failed"); return;
+            free(enc); LOG_E("history", "decrypt failed"); return;
         }
         free(enc);
         z_in = gz; z_len = gz_len;
@@ -58,7 +58,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
 
     if (inflate_zlib(z_in, z_len, &raw, &raw_len) != 0) {
         free(gz); free(notif->inline_payload);
-        wa_emit_log("history sync: inflate failed");
+        LOG_E("history", "inflate failed");
         return;
     }
     free(gz); free(notif->inline_payload);
@@ -96,5 +96,5 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
 
     char msg[64];
     snprintf(msg, sizeof(msg), "history sync: imported %zu chats", convs);
-    printf("%s\n", msg); wa_emit_log(msg); wa_emit_state("CONNECTED", msg); wa_emit_refresh();
+    LOG_I("history", "imported %zu chats", convs); wa_emit_state("CONNECTED", msg); wa_emit_refresh();
 }

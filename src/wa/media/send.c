@@ -47,7 +47,7 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
 
     size_t flen = 0;
     uint8_t *plain = read_file_all(filepath, &flen);
-    if (!plain) { wa_emit_log("media: gagal baca file"); return; }
+    if (!plain) { LOG_E("media", "failed to read file: %s", filepath); return; }
 
     wa_media_type_t mtype = WA_MEDIA_DOCUMENT;
     char mime[64], url[512], dpath[256];
@@ -57,7 +57,7 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
     if (signal_encrypt_media(plain, flen, HKDF[mtype], &enc) != 0) { free(plain); return; }
     free(plain);
     if (wa_media_upload(mtype, &enc, url, sizeof(url), dpath, sizeof(dpath)) != 0) {
-        free(enc.enc_data); wa_emit_log("media: upload gagal"); return;
+        free(enc.enc_data); LOG_E("media", "upload failed"); return;
     }
 
     const char *base = strrchr(filepath, '/');

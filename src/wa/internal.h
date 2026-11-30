@@ -2,6 +2,7 @@
 #define WA_INTERNAL_H
 
 #include "wa.h"
+#include "config/log.h"
 
 void wa_handle_pair_device(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                            const wa_node_t *pd, const wa_session_t *sess);

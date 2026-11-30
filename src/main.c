@@ -1,4 +1,5 @@
 #include "config/app.h"
+#include "config/log.h"
 #include "store/store.h"
 #include "ui/ui.h"
 #include "wa/wa.h"
@@ -9,11 +10,7 @@
 #include <string.h>
 
 static void cli_on_state(const char *state, const char *detail) {
-    printf("[STATE] %s %s\n", state, detail ? detail : "");
-}
-
-static void cli_on_log(const char *line) {
-    printf("[LOG] %s\n", line);
+    LOG_I("state", "%s %s", state, detail ? detail : "");
 }
 
 int main(int argc, char **argv) {
@@ -34,7 +31,7 @@ int main(int argc, char **argv) {
 
     store_init();
     if (cli_mode) {
-        wa_events_t ev = {.on_state = cli_on_state, .on_log = cli_on_log};
+        wa_events_t ev = {.on_state = cli_on_state};
         wa_set_events(&ev);
         wa_worker(&wa);
         return 0;

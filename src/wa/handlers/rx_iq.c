@@ -25,7 +25,7 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
     const wa_node_t *sval_n = wa_node_find_child(skey_n, "value");
     if (!reg_n || !id_n || id_n->content_len < 32 || !sid_n || !sval_n || sval_n->content_len < 32) {
         g_wa_pending.active = 0;
-        wa_emit_log("incomplete prekey bundle");
+        LOG_W("signal", "incomplete prekey bundle");
         return;
     }
 
@@ -51,7 +51,7 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
         else
             wa_send_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.text);
     } else {
-        wa_emit_log("signal_init_outbound failed");
+        LOG_E("signal", "init_outbound failed");
     }
     g_wa_pending.active = 0;
 }

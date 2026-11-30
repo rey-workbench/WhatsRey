@@ -1,4 +1,5 @@
 #include "wa/wa.h"
+#include "config/log.h"
 
 #include <openssl/rand.h>
 #include <stdlib.h>
@@ -8,7 +9,7 @@ static wa_events_t g_events = {0};
 wa_pending_t g_wa_pending = {0};
 
 void wa_set_events(const wa_events_t *ev) {
-    if (ev) g_events = *ev;
+    if (ev) { g_events = *ev; wa_log_set_sink(ev->on_log); }
 }
 
 void wa_emit_state(const char *state, const char *detail) {

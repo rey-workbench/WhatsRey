@@ -1,4 +1,4 @@
-#include "wa/wa.h"
+#include "wa/internal.h"
 
 #include "proto/protobuf/pb.h"
 #include "store/store.h"
@@ -48,8 +48,8 @@ void *wa_worker(void *arg) {
         if (!has_session) {
             if (init_new_session(&sess) != 0) return NULL;
         } else {
-            printf("loaded %s (username=%llu, device=%u)\n", WA_SESSION_FILE,
-                   (unsigned long long)sess.username, sess.device);
+            LOG_I("wa", "loaded %s (user=%llu, dev=%u)", WA_SESSION_FILE,
+                  (unsigned long long)sess.username, sess.device);
         }
 
         pb_buf_t payload;

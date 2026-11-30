@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/log.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,7 +72,7 @@ int noise_recv(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **pt_out, size_t *pt_len)
     uint8_t *ct = NULL;
     size_t ct_len = 0;
     if (noise_recv_wa_frame(ctx, ws, &ct, &ct_len) != 0) {
-        fprintf(stderr, "[noise] recv_wa_frame failed\n");
+        LOG_E("noise", "recv_wa_frame failed");
         return -1;
     }
     if (ct_len < 16) { free(ct); return -1; }
@@ -79,8 +80,8 @@ int noise_recv(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **pt_out, size_t *pt_len)
     uint8_t *pt = malloc(plen ? plen : 1);
     if (!pt) { free(ct); return -1; }
     if (noise_aes_gcm_decrypt(ctx->dec_key, ctx->read_counter++, NULL, 0, ct, ct_len, pt) != 0) {
-        fprintf(stderr, "[noise] aes-gcm decrypt failed (counter=%llu, ct_len=%zu)\n",
-                (unsigned long long)(ctx->read_counter - 1), ct_len);
+        LOG_E("noise", "aes-gcm decrypt failed (counter=%llu, ct_len=%zu)",
+              (unsigned long long)(ctx->read_counter - 1), ct_len);
         free(ct); free(pt);
         return -1;
     }

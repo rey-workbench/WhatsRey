@@ -84,8 +84,7 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
             handle_decrypted(noise, ws, chat_jid, msg_id, notify, ts, pt, pt_len);
             free(pt);
         } else {
-            char lbuf[160]; snprintf(lbuf, sizeof(lbuf), "[RX FAIL] from=%s type=%s", sender, etype);
-            wa_emit_log(lbuf);
+            LOG_W("rx", "decrypt failed (from=%s, type=%s)", sender, etype);
         }
     }
     wa_node_t *rcpt = wa_node_new("receipt");

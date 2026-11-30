@@ -96,5 +96,5 @@ void wa_handle_appstate_iq(const wa_node_t *node) {
     }
     store_end_batch();
     char msg[64]; snprintf(msg, sizeof(msg), "appstate sync: %zu contacts updated", updated);
-    printf("%s\n", msg); wa_emit_log(msg); wa_emit_refresh();
+    LOG_I("appstate", "%s", msg); wa_emit_refresh();
 }
