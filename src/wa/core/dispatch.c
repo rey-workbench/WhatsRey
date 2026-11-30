@@ -1,5 +1,5 @@
 #include "wa/internal.h"
-
+#include "config/app.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -15,7 +15,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_add_child(iq, wa_node_new("active"));
     wa_send_node(noise, ws, iq); wa_node_free(iq);
     wa_node_t *pr = wa_node_new("presence");
-    wa_node_set_attr(pr, "type", "available");
+    wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
     wa_emit_log("logged in!"); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
 }

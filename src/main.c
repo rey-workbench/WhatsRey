@@ -44,6 +44,7 @@ int main(int argc, char **argv) {
         .on_qr = ui_gtk_set_qr,
         .on_log = ui_gtk_log,
         .on_refresh = ui_gtk_refresh_chats,
+        .on_notify = ui_gtk_notify,
     };
     wa_set_events(&ev);
     ui_gtk_set_send_cb(wa_on_ui_send);

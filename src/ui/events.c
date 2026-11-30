@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/app.h"
 #include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,6 +52,8 @@ static gboolean on_idle_msg(gpointer data) {
             ui_render_contacts();
             ui_render_messages();
         }
+        if (strcmp(m->a, "CONNECTED") == 0 && g_ui.active_jid[0] && g_ui.presence_cb)
+            g_ui.presence_cb(g_ui.active_jid);
         int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));
         set_sync_loading(loading, m->b[0] ? m->b : m->a);
     } else if (m->kind == 1) {
@@ -65,35 +68,33 @@ static gboolean on_idle_msg(gpointer data) {
     } else if (m->kind == 2 && g_ui.tv_logs) {
         GtkTextBuffer *tb = gtk_text_view_get_buffer(g_ui.tv_logs);
         if (gtk_text_buffer_get_line_count(tb) > 200) {
-            GtkTextIter s, e;
-            gtk_text_buffer_get_start_iter(tb, &s);
-            gtk_text_buffer_get_iter_at_line(tb, &e, 50);
+            GtkTextIter s, e; gtk_text_buffer_get_start_iter(tb, &s); gtk_text_buffer_get_iter_at_line(tb, &e, 50);
             gtk_text_buffer_delete(tb, &s, &e);
         }
-        GtkTextIter end;
-        gtk_text_buffer_get_end_iter(tb, &end);
-        gtk_text_buffer_insert(tb, &end, m->a, -1);
-        gtk_text_buffer_insert(tb, &end, "\n", 1);
+        GtkTextIter end; gtk_text_buffer_get_end_iter(tb, &end);
+        gtk_text_buffer_insert(tb, &end, m->a, -1); gtk_text_buffer_insert(tb, &end, "\n", 1);
     } else if (m->kind == 3) {
         __sync_lock_release(&g_refresh_pending);
         ui_render_contacts(); ui_update_chat_header(); ui_render_messages(); malloc_trim(0);
+    } else if (m->kind == 4) {
+        GApplication *app = g_application_get_default();
+        GtkWindow *win = app ? gtk_application_get_active_window(GTK_APPLICATION(app)) : NULL;
+        if (app && (!win || !gtk_window_is_active(win))) {
+            GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
+            g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
+        }
     }
-    free(m);
-    return G_SOURCE_REMOVE;
+    free(m); return G_SOURCE_REMOVE;
 }
 static void post_msg(int kind, const char *a, const char *b) {
-    ui_msg_t *m = calloc(1, sizeof(*m));
-    if (!m) return;
+    ui_msg_t *m = calloc(1, sizeof(*m)); if (!m) return;
     m->kind = kind;
     if (a) snprintf(m->a, sizeof(m->a), "%s", a);
     if (b) snprintf(m->b, sizeof(m->b), "%s", b);
-    if (kind == 3) g_timeout_add(40, on_idle_msg, m);
-    else g_idle_add(on_idle_msg, m);
+    if (kind == 3) g_timeout_add(40, on_idle_msg, m); else g_idle_add(on_idle_msg, m);
 }
-
 void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }
 void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
 void ui_gtk_log(const char *line) { post_msg(2, line, NULL); }
-void ui_gtk_refresh_chats(void) {
-    if (__sync_bool_compare_and_swap(&g_refresh_pending, 0, 1)) post_msg(3, NULL, NULL);
-}
+void ui_gtk_notify(const char *title, const char *body) { post_msg(4, title, body); }
+void ui_gtk_refresh_chats(void) { if (__sync_bool_compare_and_swap(&g_refresh_pending, 0, 1)) post_msg(3, NULL, NULL); }

@@ -7,7 +7,7 @@
 #include <string.h>
 
 void wa_send_presence_subscribe(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
-    if (!jid || !jid[0]) return;
+    if (!jid || !jid[0] || strstr(jid, "@g.us")) return;
     static unsigned int seq = 1;
     char id[32];
     snprintf(id, sizeof(id), "pres_%u", seq++);
@@ -17,6 +17,12 @@ void wa_send_presence_subscribe(noise_ctx_t *noise, ws_tls_t *ws, const char *ji
     wa_node_set_attr(n, "id", id);
     wa_send_node(noise, ws, n);
     wa_node_free(n);
+}
+
+static void save_pres_both(const char *from, int state, int64_t last_seen) {
+    store_set_presence(from, state, last_seen);
+    const char *res = hist_resolve_jid(from);
+    if (res && strcmp(res, from) != 0) store_set_presence(res, state, last_seen);
 }
 
 void wa_handle_presence_node(const wa_node_t *node) {
@@ -31,7 +37,7 @@ void wa_handle_presence_node(const wa_node_t *node) {
         int64_t last_seen = 0;
         if (last && strcmp(last, "deny") != 0) last_seen = strtoll(last, NULL, 10);
         else if (last && strcmp(last, "deny") == 0) last_seen = -1;
-        store_set_presence(from, state, last_seen);
+        save_pres_both(from, state, last_seen);
         wa_emit_refresh();
         return;
     }
@@ -41,9 +47,9 @@ void wa_handle_presence_node(const wa_node_t *node) {
         if (strcmp(ch->tag, "composing") == 0) {
             const char *media = wa_node_get_attr(ch, "media");
             int st = (media && strcmp(media, "audio") == 0) ? WA_PRES_RECORDING : WA_PRES_COMPOSING;
-            store_set_presence(from, st, 0);
+            save_pres_both(from, st, 0);
         } else if (strcmp(ch->tag, "paused") == 0) {
-            store_set_presence(from, WA_PRES_AVAILABLE, 0);
+            save_pres_both(from, WA_PRES_AVAILABLE, 0);
         }
         wa_emit_refresh();
     }

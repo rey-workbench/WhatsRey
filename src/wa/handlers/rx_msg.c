@@ -71,12 +71,22 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
             if (t == WA_MEDIA_DOCUMENT && md.filename[0]) snprintf(prev, sizeof(prev), "[Dokumen] %s", md.filename);
             else if (md.caption[0]) snprintf(prev, sizeof(prev), "%s %s", LBL[t], md.caption);
             else snprintf(prev, sizeof(prev), "%s", LBL[t]);
-            if (!from_me) { store_upsert_contact(target, notify); store_inc_unread(target, 1); }
+            if (!from_me) {
+                store_upsert_contact(target, notify); store_inc_unread(target, 1);
+                char dn[128];
+                if (store_get_contact_name(target, dn, sizeof(dn)) != 0) snprintf(dn, sizeof(dn), "%s", notify && notify[0] ? notify : target);
+                wa_emit_notify(dn, prev);
+            }
             store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, prev);
             wa_download_media_async(msg_id, &md);
             wa_emit_refresh();
         } else if (signal_decode_text_msg(pt, pt_len, text, sizeof(text)) == 0) {
-            if (!from_me) { store_upsert_contact(target, notify); store_inc_unread(target, 1); }
+            if (!from_me) {
+                store_upsert_contact(target, notify); store_inc_unread(target, 1);
+                char dn[128];
+                if (store_get_contact_name(target, dn, sizeof(dn)) != 0) snprintf(dn, sizeof(dn), "%s", notify && notify[0] ? notify : target);
+                wa_emit_notify(dn, text);
+            }
             store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, text);
             if (act == 1) store_set_msg_extra(msg_id, NULL, act_arg[0] ? act_arg : "Pesan dibalas");
             wa_emit_refresh();

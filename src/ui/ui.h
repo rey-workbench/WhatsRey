@@ -22,5 +22,6 @@ void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb);
 void ui_gtk_set_action_cb(wa_action_fn cb);
 void ui_gtk_set_pair_code_cb(wa_lookup_fn cb);
 void ui_gtk_refresh_chats(void);
+void ui_gtk_notify(const char *title, const char *body);
 
 #endif

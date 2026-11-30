@@ -27,6 +27,10 @@ void wa_emit_refresh(void) {
     if (g_events.on_refresh) g_events.on_refresh();
 }
 
+void wa_emit_notify(const char *title, const char *body) {
+    if (g_events.on_notify) g_events.on_notify(title, body);
+}
+
 uint32_t wa_rand_u32(void) {
     uint32_t v = 0;
     RAND_bytes((unsigned char *)&v, sizeof(v));
