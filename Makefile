@@ -23,15 +23,15 @@ all: $(BUILD)/wa_baileys
 
 deps:
 	@if command -v apt-get >/dev/null 2>&1; then \
-		sudo apt-get update && (sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev || { \
+		sudo apt-get update && (sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev fonts-noto-color-emoji || { \
 			ver=$$(dpkg-query -W -f='$${Version}' libbrotli1 2>/dev/null); \
-			[ -n "$$ver" ] && sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev "libbrotli-dev=$$ver"; \
+			[ -n "$$ver" ] && sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev fonts-noto-color-emoji "libbrotli-dev=$$ver"; \
 		}); \
-	elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y gcc make pkgconf-pkg-config openssl-devel zlib-devel gtk4-devel; \
-	elif command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed base-devel pkgconf openssl zlib gtk4; \
-	elif command -v zypper >/dev/null 2>&1; then sudo zypper install -y gcc make pkg-config libopenssl-devel zlib-devel gtk4-devel; \
-	elif command -v apk >/dev/null 2>&1; then sudo apk add build-base pkgconf openssl-dev zlib-dev gtk4.0-dev; \
-	else echo "Install gcc, make, pkg-config, openssl, zlib, gtk4 manually."; exit 1; fi
+	elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y gcc make pkgconf-pkg-config openssl-devel zlib-devel gtk4-devel google-noto-emoji-color-fonts; \
+	elif command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed base-devel pkgconf openssl zlib gtk4 noto-fonts-emoji; \
+	elif command -v zypper >/dev/null 2>&1; then sudo zypper install -y gcc make pkg-config libopenssl-devel zlib-devel gtk4-devel noto-coloremoji-fonts; \
+	elif command -v apk >/dev/null 2>&1; then sudo apk add build-base pkgconf openssl-dev zlib-dev gtk4.0-dev font-noto-emoji; \
+	else echo "Install gcc, make, pkg-config, openssl, zlib, gtk4, fonts-noto-color-emoji manually."; exit 1; fi
 
 run:
 	@sh -c ' \
