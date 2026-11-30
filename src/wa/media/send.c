@@ -30,15 +30,11 @@ static void detect_media_meta(const char *path, int force_ptt, wa_media_type_t *
 static uint8_t *read_file_all(const char *path, size_t *len_out) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
+    fseek(f, 0, SEEK_END); long sz = ftell(f);
     if (sz <= 0 || sz > 16 * 1024 * 1024) { fclose(f); return NULL; }
-    rewind(f);
-    uint8_t *buf = malloc((size_t)sz);
+    rewind(f); uint8_t *buf = malloc((size_t)sz);
     if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) { free(buf); fclose(f); return NULL; }
-    fclose(f);
-    *len_out = (size_t)sz;
-    return buf;
+    fclose(f); *len_out = (size_t)sz; return buf;
 }
 
 void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
@@ -91,8 +87,11 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
     wa_send_node(noise, ws, msg); wa_node_free(msg);
 
     if (mtype == WA_MEDIA_PTT) snprintf(preview, sizeof(preview), "%s", LBL[mtype]);
-    else if (caption && caption[0]) snprintf(preview, sizeof(preview), "%s %s", LBL[mtype], caption);
-    else snprintf(preview, sizeof(preview), "%s %s", LBL[mtype], base);
+    else if (mtype == WA_MEDIA_DOCUMENT) {
+        const char *dot = strrchr(base, '.'); char ext[12] = "FILE";
+        if (dot && dot[1]) { size_t i = 0; for (; dot[i + 1] && i < 10; ++i) ext[i] = (char)toupper((unsigned char)dot[i + 1]); ext[i] = '\0'; }
+        snprintf(preview, sizeof(preview), "[Dokumen] %s | %s · %zu kB", base, ext, (flen + 1023) / 1024);
+    } else snprintf(preview, sizeof(preview), "%s %s", LBL[mtype], (caption && caption[0]) ? caption : base);
     store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, preview);
     wa_emit_refresh();
 }

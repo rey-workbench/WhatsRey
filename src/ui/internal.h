@@ -47,10 +47,12 @@ GtkWidget *ui_build_sidebar(void);
 GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
+GtkWidget *ui_make_doc_card(const char *raw);
 GtkWidget *ui_build_chat_view(void);
 GtkWidget *ui_build_composer(void);
 GtkWidget *ui_build_emoji_popover(void);
-void ui_on_attach_clicked(GtkButton *btn, gpointer data);
+GtkWidget *ui_build_attach_popover(void);
+void ui_show_media_preview(GtkWindow *parent, const char *filepath);
 void ui_on_voice_clicked(GtkButton *btn, gpointer data);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
 
