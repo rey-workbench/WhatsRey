@@ -1,0 +1,78 @@
+#include "internal.h"
+
+#include <pthread.h>
+
+ui_app_t g_ui = {0};
+
+static GtkWidget *build_logs_drawer(void) {
+    GtkWidget *rev = gtk_revealer_new();
+    gtk_revealer_set_transition_type(GTK_REVEALER(rev), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+    gtk_revealer_set_reveal_child(GTK_REVEALER(rev), FALSE);
+    GtkWidget *sw = gtk_scrolled_window_new();
+    gtk_widget_set_size_request(sw, -1, 120);
+    GtkWidget *tv = gtk_text_view_new();
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(tv), FALSE);
+    gtk_text_view_set_monospace(GTK_TEXT_VIEW(tv), TRUE);
+    gtk_widget_add_css_class(tv, "wa-logs");
+    g_ui.tv_logs = GTK_TEXT_VIEW(tv);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv);
+    gtk_revealer_set_child(GTK_REVEALER(rev), sw);
+    g_ui.logs_revealer = rev;
+    return rev;
+}
+
+static void on_activate(GtkApplication *app, gpointer data) {
+    (void)data;
+    ui_apply_theme();
+
+    GtkWidget *win = gtk_application_window_new(app);
+    gtk_window_set_title(GTK_WINDOW(win), "WhatsApp");
+    gtk_window_set_default_size(GTK_WINDOW(win), 1120, 720);
+
+    GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_window_set_child(GTK_WINDOW(win), root);
+
+    GtkWidget *main_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_set_vexpand(main_row, TRUE);
+    gtk_box_append(GTK_BOX(main_row), ui_build_rail());
+
+    GtkWidget *paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
+    gtk_widget_set_hexpand(paned, TRUE);
+    gtk_widget_set_vexpand(paned, TRUE);
+    gtk_paned_set_position(GTK_PANED(paned), 340);
+    gtk_paned_set_start_child(GTK_PANED(paned), ui_build_sidebar());
+    gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE);
+    gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
+
+    GtkWidget *chat_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_hexpand(chat_col, TRUE);
+    gtk_widget_set_vexpand(chat_col, TRUE);
+    gtk_box_append(GTK_BOX(chat_col), ui_build_chat_header());
+    gtk_box_append(GTK_BOX(chat_col), ui_build_chat_view());
+    gtk_box_append(GTK_BOX(chat_col), ui_build_composer());
+    gtk_paned_set_end_child(GTK_PANED(paned), chat_col);
+
+    gtk_box_append(GTK_BOX(main_row), paned);
+    gtk_box_append(GTK_BOX(root), main_row);
+    gtk_box_append(GTK_BOX(root), build_logs_drawer());
+
+    ui_render_contacts();
+    GtkListBoxRow *first = gtk_list_box_get_row_at_index(g_ui.lb_contacts, 0);
+    if (first) gtk_list_box_select_row(g_ui.lb_contacts, first);
+    gtk_window_present(GTK_WINDOW(win));
+
+    if (g_ui.worker) {
+        pthread_t th;
+        if (pthread_create(&th, NULL, g_ui.worker, g_ui.worker_arg) == 0) pthread_detach(th);
+    }
+}
+
+int ui_gtk_run(int argc, char **argv, wa_worker_fn worker, void *arg) {
+    g_ui.worker = worker;
+    g_ui.worker_arg = arg;
+    GtkApplication *app = gtk_application_new("com.local.wabaileys", G_APPLICATION_DEFAULT_FLAGS);
+    g_signal_connect(app, "activate", G_CALLBACK(on_activate), NULL);
+    int st = g_application_run(G_APPLICATION(app), argc, argv);
+    g_object_unref(app);
+    return st;
+}

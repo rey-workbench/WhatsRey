@@ -1,5 +1,5 @@
-#include "crypto/signal_wa.h"
-#include "proto/wabinary.h"
+#include "crypto/signal/signal.h"
+#include "proto/wabinary/wabinary.h"
 #include "store/store.h"
 
 #include <assert.h>

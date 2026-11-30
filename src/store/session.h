@@ -1,8 +1,8 @@
 #ifndef WA_SESSION_H
 #define WA_SESSION_H
 
-#include "crypto/noise.h"
-#include "crypto/signal_wa.h"
+#include "crypto/noise/noise.h"
+#include "crypto/signal/signal.h"
 #include <stddef.h>
 #include <stdint.h>
 

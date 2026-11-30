@@ -1,0 +1,100 @@
+#include "internal.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { int kind; char a[512]; char b[128]; } ui_msg_t;
+
+static volatile int g_refresh_pending = 0;
+
+void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
+void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; }
+void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
+
+static gboolean on_sync_pulse(gpointer data) {
+    (void)data;
+    if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) {
+        g_ui.sync_timer = 0;
+        return G_SOURCE_REMOVE;
+    }
+    gtk_progress_bar_pulse(g_ui.sync_pb);
+    return G_SOURCE_CONTINUE;
+}
+
+static void set_sync_loading(int active, const char *text) {
+    if (!g_ui.sync_bar) return;
+    gtk_widget_set_visible(g_ui.sync_bar, active != 0);
+    if (g_ui.sync_spin) {
+        if (active) gtk_spinner_start(g_ui.sync_spin);
+        else gtk_spinner_stop(g_ui.sync_spin);
+    }
+    if (g_ui.lbl_sync && text) gtk_label_set_text(g_ui.lbl_sync, text);
+    if (active && g_ui.sync_timer == 0) g_ui.sync_timer = g_timeout_add(90, on_sync_pulse, NULL);
+}
+
+static gboolean on_idle_msg(gpointer data) {
+    ui_msg_t *m = data;
+    if (m->kind == 0) {
+        if (g_ui.lbl_status) {
+            char buf[680];
+            if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b);
+            else snprintf(buf, sizeof(buf), "%s", m->a);
+            gtk_label_set_text(g_ui.lbl_status, buf);
+        }
+        if (strcmp(m->a, "PAIRING") == 0) {
+            g_ui.active_jid[0] = '\0';
+            if (g_ui.lbl_chat_hdr) gtk_label_set_text(g_ui.lbl_chat_hdr, "Scan QR untuk login");
+            if (g_ui.lbl_chat_sub) gtk_label_set_text(g_ui.lbl_chat_sub, "Buka WhatsApp di HP → Perangkat Tertaut");
+            if (g_ui.img_chat_hdr) gtk_widget_set_visible(GTK_WIDGET(g_ui.img_chat_hdr), FALSE);
+            ui_render_contacts();
+            ui_render_messages();
+        }
+        int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));
+        set_sync_loading(loading, m->b[0] ? m->b : m->a);
+    } else if (m->kind == 1) {
+        snprintf(g_ui.qr_text, sizeof(g_ui.qr_text), "%s", m->a);
+        if (m->a[0]) {
+            uint8_t tmp[qrcodegen_BUFFER_LEN_MAX];
+            g_ui.has_qr = qrcodegen_encodeText(m->a, tmp, g_ui.qr_modules, qrcodegen_Ecc_LOW,
+                qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true);
+        } else g_ui.has_qr = false;
+        if (g_ui.qr_box) gtk_widget_set_visible(g_ui.qr_box, g_ui.has_qr);
+        if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
+    } else if (m->kind == 2 && g_ui.tv_logs) {
+        GtkTextBuffer *tb = gtk_text_view_get_buffer(g_ui.tv_logs);
+        if (gtk_text_buffer_get_line_count(tb) > 200) {
+            GtkTextIter s, e;
+            gtk_text_buffer_get_start_iter(tb, &s);
+            gtk_text_buffer_get_iter_at_line(tb, &e, 50);
+            gtk_text_buffer_delete(tb, &s, &e);
+        }
+        GtkTextIter end;
+        gtk_text_buffer_get_end_iter(tb, &end);
+        gtk_text_buffer_insert(tb, &end, m->a, -1);
+        gtk_text_buffer_insert(tb, &end, "\n", 1);
+    } else if (m->kind == 3) {
+        __sync_lock_release(&g_refresh_pending);
+        ui_render_contacts();
+        ui_update_chat_header();
+        ui_render_messages();
+    }
+    free(m);
+    return G_SOURCE_REMOVE;
+}
+
+static void post_msg(int kind, const char *a, const char *b) {
+    ui_msg_t *m = calloc(1, sizeof(*m));
+    if (!m) return;
+    m->kind = kind;
+    if (a) snprintf(m->a, sizeof(m->a), "%s", a);
+    if (b) snprintf(m->b, sizeof(m->b), "%s", b);
+    g_idle_add(on_idle_msg, m);
+}
+
+void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }
+void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
+void ui_gtk_log(const char *line) { post_msg(2, line, NULL); }
+void ui_gtk_refresh_chats(void) {
+    if (__sync_bool_compare_and_swap(&g_refresh_pending, 0, 1)) post_msg(3, NULL, NULL);
+}

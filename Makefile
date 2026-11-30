@@ -5,14 +5,17 @@ LDFLAGS := -lssl -lcrypto -lz -lpthread
 GTK_LIB := $(shell pkg-config --libs gtk4 cairo 2>/dev/null)
 BUILD   := build
 
-CORE_SRCS   := $(wildcard src/net/*.c src/proto/*.c src/crypto/*.c src/store/*.c)
-APP_SRCS    := $(CORE_SRCS) $(wildcard src/wa/*.c src/ui/*.c) src/main.c
+CORE_SRCS   := $(shell find src/net src/proto src/crypto src/store -name '*.c' | sort)
+WA_SRCS     := $(shell find src/wa -name '*.c' | sort)
+UI_SRCS     := $(shell find src/ui -name '*.c' | sort)
 VENDOR_SRCS := $(wildcard vendor/*.c)
-OBJS        := $(patsubst src/%.c,$(BUILD)/%.o,$(APP_SRCS)) $(patsubst vendor/%.c,$(BUILD)/vendor/%.o,$(VENDOR_SRCS))
-CORE_OBJS   := $(patsubst src/%.c,$(BUILD)/%.o,$(CORE_SRCS))
-UNIT_OBJS   := $(patsubst tests/%.c,$(BUILD)/tests/%.o,$(wildcard tests/unit/*.c)) $(CORE_OBJS)
-INT_OBJS    := $(BUILD)/tests/integration/test_store.o $(CORE_OBJS)
-E2E_OBJS    := $(BUILD)/tests/e2e/test_e2e.o $(CORE_OBJS)
+
+APP_SRCS  := $(CORE_SRCS) $(WA_SRCS) $(UI_SRCS) src/main.c
+OBJS      := $(patsubst src/%.c,$(BUILD)/%.o,$(APP_SRCS)) $(patsubst vendor/%.c,$(BUILD)/vendor/%.o,$(VENDOR_SRCS))
+CORE_OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(CORE_SRCS))
+UNIT_OBJS := $(patsubst tests/%.c,$(BUILD)/tests/%.o,$(wildcard tests/unit/*.c)) $(CORE_OBJS)
+INT_OBJS  := $(BUILD)/tests/integration/test_store.o $(CORE_OBJS)
+E2E_OBJS  := $(BUILD)/tests/e2e/test_e2e.o $(CORE_OBJS)
 
 .PHONY: all clean test test-unit test-integration test-e2e run deps
 

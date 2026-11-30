@@ -1,0 +1,67 @@
+#ifndef UI_INTERNAL_H
+#define UI_INTERNAL_H
+
+#include "ui.h"
+#include "qrcodegen.h"
+
+#include <gtk/gtk.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    GtkLabel *lbl_status, *lbl_chat_hdr, *lbl_chat_sub, *lbl_sync, *lbl_badge;
+    GtkImage *img_chat_hdr;
+    GtkEntry *ent_search, *ent_add_jid, *ent_msg;
+    GtkWidget *box_add_bar, *sync_bar, *qr_box, *qr_area, *logs_revealer;
+    GtkWidget *chip_all, *chip_groups, *chip_direct;
+    GtkSpinner *sync_spin;
+    GtkProgressBar *sync_pb;
+    GtkListBox *lb_contacts;
+    GtkBox *box_chat;
+    GtkScrolledWindow *sw_chat;
+    GtkTextView *tv_logs;
+
+    char qr_text[512];
+    uint8_t qr_modules[qrcodegen_BUFFER_LEN_MAX];
+    bool has_qr;
+    char active_jid[128];
+    char search_query[128];
+    int filter_mode; /* 0=all, 1=groups, 2=direct */
+    guint sync_timer;
+
+    wa_worker_fn worker;
+    void *worker_arg;
+    wa_send_fn send_cb;
+    wa_lookup_fn lookup_cb;
+    wa_lookup_fn pp_cb;
+} ui_app_t;
+
+extern ui_app_t g_ui;
+
+void ui_apply_theme(void);
+GtkWidget *ui_build_rail(void);
+GtkWidget *ui_build_sidebar(void);
+GtkWidget *ui_build_chat_header(void);
+GtkWidget *ui_build_chat_view(void);
+GtkWidget *ui_build_composer(void);
+GtkWidget *ui_make_avatar(const char *pp_path, int size);
+
+void ui_format_jid(const char *jid, char *out, size_t cap);
+void ui_render_contacts(void);
+void ui_render_messages(void);
+void ui_update_chat_header(void);
+void ui_select_chat(const char *jid);
+
+void ui_on_copy_qr(GtkButton *btn, gpointer data);
+void ui_on_reset_session(GtkButton *btn, gpointer data);
+void ui_on_toggle_add(GtkButton *btn, gpointer data);
+void ui_on_toggle_logs(GtkButton *btn, gpointer data);
+void ui_on_add_chat(GtkButton *btn, gpointer data);
+void ui_on_search_changed(GtkEditable *ed, gpointer data);
+void ui_on_filter_chip(GtkButton *btn, gpointer data);
+void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data);
+void ui_on_send_btn(GtkButton *btn, gpointer data);
+void ui_on_msg_activate(GtkEntry *entry, gpointer data);
+void ui_on_draw_qr(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data);
+
+#endif

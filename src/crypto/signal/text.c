@@ -1,0 +1,68 @@
+#include "signal.h"
+#include "proto/protobuf/pb.h"
+
+#include <string.h>
+
+int signal_encode_text_msg(const char *text, uint8_t **out, size_t *out_len) {
+    pb_buf_t b;
+    pb_buf_init(&b);
+    if (pb_write_string(&b, 1, text) != 0) { pb_buf_free(&b); return -1; }
+    uint8_t pad = 0x01;
+    if (pb_buf_append(&b, &pad, 1) != 0) { pb_buf_free(&b); return -1; }
+    *out = b.data;
+    *out_len = b.len;
+    return 0;
+}
+
+static int decode_msg_pb(const uint8_t *buf, size_t len, char *out, size_t cap) {
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) return -1;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 0) {
+            uint64_t v = 0;
+            if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
+        } else if (wire == 2) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
+            const uint8_t *p = buf + pos;
+            pos += (size_t)blen;
+            if (field == 1) {
+                size_t n = (size_t)blen < cap - 1 ? (size_t)blen : cap - 1;
+                memcpy(out, p, n);
+                out[n] = '\0';
+                return 0;
+            } else if (field == 6) {
+                if (decode_msg_pb(p, (size_t)blen, out, cap) == 0) return 0;
+            } else if (field == 31) {
+                size_t ipos = 0;
+                while (ipos < (size_t)blen) {
+                    uint64_t itag = 0;
+                    if (pb_read_varint(p, (size_t)blen, &ipos, &itag) != 0) break;
+                    uint32_t ifield = (uint32_t)(itag >> 3);
+                    uint8_t iwire = (uint8_t)(itag & 7);
+                    if (iwire == 2) {
+                        uint64_t ilen = 0;
+                        if (pb_read_varint(p, (size_t)blen, &ipos, &ilen) != 0 || ipos + ilen > (size_t)blen) break;
+                        if (ifield == 2 && decode_msg_pb(p + ipos, (size_t)ilen, out, cap) == 0) return 0;
+                        ipos += (size_t)ilen;
+                    } else if (pb_skip_field(p, (size_t)blen, &ipos, iwire) != 0) break;
+                }
+            }
+        } else return -1;
+    }
+    return -1;
+}
+
+int signal_decode_msg_pb_raw(const uint8_t *buf, size_t len, char *out, size_t cap) {
+    return decode_msg_pb(buf, len, out, cap);
+}
+
+int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap) {
+    if (len == 0 || cap == 0) return -1;
+    uint8_t pad = buf[len - 1];
+    size_t unpadded = (pad >= 1 && pad <= 16 && pad <= len) ? (len - pad) : len;
+    return decode_msg_pb(buf, unpadded, out, cap);
+}

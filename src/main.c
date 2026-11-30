@@ -1,5 +1,5 @@
 #include "store/store.h"
-#include "ui/ui_gtk.h"
+#include "ui/ui.h"
 #include "wa/wa.h"
 
 #include <stdio.h>

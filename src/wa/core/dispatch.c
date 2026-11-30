@@ -1,0 +1,99 @@
+#include "wa/internal.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
+    char jid_buf[64];
+    snprintf(jid_buf, sizeof(jid_buf), "%llu:%u@s.whatsapp.net", (unsigned long long)sess->username, sess->device);
+    wa_emit_state("CONNECTED", jid_buf);
+    session_load_or_init_prekeys();
+    if (!g_prekeys.uploaded) wa_upload_prekeys(noise, ws, sess);
+    wa_node_t *iq = wa_node_new("iq");
+    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "set");
+    wa_node_set_attr(iq, "xmlns", "passive"); wa_node_set_attr(iq, "id", "active_1");
+    wa_node_add_child(iq, wa_node_new("active"));
+    wa_send_node(noise, ws, iq); wa_node_free(iq);
+    wa_emit_log("logged in!");
+    wa_request_appstate_sync(noise, ws);
+}
+
+static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node) {
+    const char *id = wa_node_get_attr(node, "id");
+    const char *from = wa_node_get_attr(node, "from");
+    const char *stype = wa_node_get_attr(node, "type");
+    const char *part = wa_node_get_attr(node, "participant");
+    if (id && from) {
+        wa_node_t *ack = wa_node_new("ack");
+        wa_node_set_attr(ack, "id", id);
+        wa_node_set_attr(ack, "to", from);
+        wa_node_set_attr(ack, "class", node->tag);
+        if (stype) wa_node_set_attr(ack, "type", stype);
+        if (part) wa_node_set_attr(ack, "participant", part);
+        wa_send_node(noise, ws, ack);
+        wa_node_free(ack);
+    }
+    if (strcmp(node->tag, "notification") == 0 && stype && strcmp(stype, "server_sync") == 0) {
+        for (size_t i = 0; i < node->child_count; ++i) {
+            const char *cname = wa_node_get_attr(node->children[i], "name");
+            if (cname && strcmp(cname, "critical_unblock_low") == 0) {
+                wa_request_appstate_sync(noise, ws);
+                break;
+            }
+        }
+    }
+}
+
+int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess) {
+    wa_node_dump(node, 0);
+    if (strcmp(node->tag, "failure") == 0) {
+        const char *r = wa_node_get_attr(node, "reason");
+        if (r && (strcmp(r, "401") == 0 || strcmp(r, "403") == 0 || strcmp(r, "405") == 0)) {
+            session_clear();
+            wa_emit_state("DISCONNECTED", "logged out, re-pairing");
+        } else {
+            wa_emit_state("DISCONNECTED", "login failed, retrying");
+        }
+        return 1;
+    }
+    if (strcmp(node->tag, "stream:error") == 0) {
+        const char *code = wa_node_get_attr(node, "code");
+        const char *ctype = wa_node_get_attr(wa_node_find_child(node, "conflict"), "type");
+        if ((code && strcmp(code, "401") == 0) || (ctype && strcmp(ctype, "device_removed") == 0)) {
+            session_clear();
+            wa_emit_state("DISCONNECTED", "device removed, re-pairing");
+            return 1;
+        }
+        wa_emit_log("stream:error -> reconnecting with session.bin");
+        return 1;
+    }
+    if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, sess); return 0; }
+
+    const wa_node_t *pd = wa_node_find_child(node, "pair-device");
+    if (pd) { wa_handle_pair_device(noise, ws, node, pd, sess); return 0; }
+    if (wa_node_find_child(node, "pair-success")) { wa_handle_pair_success(noise, ws, node, sess); return 0; }
+    if (strcmp(node->tag, "message") == 0) { wa_handle_incoming_message(noise, ws, node, sess); return 0; }
+    if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
+        handle_stanza_ack(noise, ws, node);
+        return 0;
+    }
+
+    const char *xmlns = wa_node_get_attr(node, "xmlns");
+    const char *type = wa_node_get_attr(node, "type");
+    const char *iq_id = wa_node_get_attr(node, "id");
+    if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
+        if (strcmp(iq_id, "getkey_1") == 0) wa_handle_getkey_result(noise, ws, node, sess);
+        else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
+        else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
+        else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
+        return 0;
+    }
+    if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 &&
+        type && strcmp(type, "get") == 0 && iq_id) {
+        wa_node_t *pong = wa_node_new("iq");
+        wa_node_set_attr(pong, "to", "s.whatsapp.net"); wa_node_set_attr(pong, "type", "result");
+        wa_node_set_attr(pong, "id", iq_id);
+        wa_send_node(noise, ws, pong); wa_node_free(pong);
+    }
+    return 0;
+}

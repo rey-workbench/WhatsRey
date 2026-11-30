@@ -1,5 +1,5 @@
-#include "proto/pb.h"
-#include "proto/wabinary.h"
+#include "proto/protobuf/pb.h"
+#include "proto/wabinary/wabinary.h"
 
 #include <assert.h>
 #include <stdlib.h>

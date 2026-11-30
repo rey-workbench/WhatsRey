@@ -1,0 +1,86 @@
+#include "wa/internal.h"
+
+#include "proto/protobuf/pb.h"
+#include "store/store.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#define LID_MAP_MAX 512
+
+typedef struct { char lid[64], pn[64]; } lid_map_entry_t;
+
+static lid_map_entry_t g_lid_map[LID_MAP_MAX];
+static size_t g_lid_map_cnt = 0;
+
+void hist_lid_add(const char *lid, const char *pn) {
+    if (!lid[0] || !pn[0]) return;
+    store_merge_jid(lid, pn);
+    if (g_lid_map_cnt >= LID_MAP_MAX) return;
+    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
+        if (strcmp(g_lid_map[i].lid, lid) == 0) return;
+    }
+    snprintf(g_lid_map[g_lid_map_cnt].lid, 64, "%s", lid);
+    snprintf(g_lid_map[g_lid_map_cnt].pn, 64, "%s", pn);
+    g_lid_map_cnt++;
+}
+
+const char *hist_resolve_jid(const char *jid) {
+    if (!jid || !strstr(jid, "@lid")) return jid;
+    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
+        if (strcmp(g_lid_map[i].lid, jid) == 0) return g_lid_map[i].pn;
+    }
+    return jid;
+}
+
+int hist_is_ignored(const char *jid) {
+    return !jid || !jid[0] ||
+           strcmp(jid, "0@s.whatsapp.net") == 0 ||
+           strcmp(jid, "status@broadcast") == 0;
+}
+
+void hist_parse_lid_mapping(const uint8_t *buf, size_t len) {
+    char f1[64] = {0}, f2[64] = {0};
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 2 && (field == 1 || field == 2)) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
+            char *dst = (field == 1) ? f1 : f2;
+            size_t n = (size_t)blen < 47 ? (size_t)blen : 47;
+            memcpy(dst, buf + pos, n); dst[n] = '\0';
+            pos += (size_t)blen;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
+    }
+    char *pn = f1, *lid = f2;
+    if (strstr(f1, "@lid") || strstr(f2, "@s.whatsapp.net")) { lid = f1; pn = f2; }
+    if (lid[0] && !strchr(lid, '@')) strncat(lid, "@lid", 63 - strlen(lid));
+    if (pn[0] && !strchr(pn, '@')) strncat(pn, "@s.whatsapp.net", 63 - strlen(pn));
+    hist_lid_add(lid, pn);
+}
+
+void hist_parse_pushname(const uint8_t *buf, size_t len) {
+    char jid[128] = {0}, name[128] = {0};
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 2 && (field == 1 || field == 2)) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
+            char *dst = (field == 1) ? jid : name;
+            size_t cap = (field == 1) ? sizeof(jid) : sizeof(name);
+            size_t n = (size_t)blen < cap - 1 ? (size_t)blen : cap - 1;
+            memcpy(dst, buf + pos, n); dst[n] = '\0';
+            pos += (size_t)blen;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
+    }
+    const char *rjid = hist_resolve_jid(jid);
+    if (!hist_is_ignored(rjid) && name[0]) store_upsert_contact(rjid, name);
+}

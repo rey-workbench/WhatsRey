@@ -1,4 +1,4 @@
-#include "net_internal.h"
+#include "internal.h"
 
 #include <openssl/evp.h>
 #include <openssl/rand.h>

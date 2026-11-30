@@ -1,5 +1,5 @@
-#include "crypto/signal_wa.h"
-#include "proto/pb.h"
+#include "crypto/signal/signal.h"
+#include "proto/protobuf/pb.h"
 
 #include <assert.h>
 #include <stdlib.h>

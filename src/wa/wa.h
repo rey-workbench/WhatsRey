@@ -1,9 +1,9 @@
 #ifndef WA_CLIENT_H
 #define WA_CLIENT_H
 
-#include "crypto/noise.h"
-#include "net/ws_tls.h"
-#include "proto/wabinary.h"
+#include "crypto/noise/noise.h"
+#include "net/net.h"
+#include "proto/wabinary/wabinary.h"
 #include "store/session.h"
 
 typedef struct {
