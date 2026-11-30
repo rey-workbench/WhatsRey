@@ -198,7 +198,7 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
 }
 
 static void parse_lid_mapping(const uint8_t *buf, size_t len) {
-    char pn[64] = {0}, lid[64] = {0};
+    char lid[64] = {0}, pn[64] = {0};
     size_t pos = 0;
     while (pos < len) {
         uint64_t tag = 0;
@@ -208,13 +208,15 @@ static void parse_lid_mapping(const uint8_t *buf, size_t len) {
         if (wire == 2 && (field == 1 || field == 2)) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            char *dst = (field == 1) ? pn : lid;
-            size_t n = (size_t)blen < 63 ? (size_t)blen : 63;
+            char *dst = (field == 1) ? lid : pn;
+            size_t n = (size_t)blen < 47 ? (size_t)blen : 47;
             memcpy(dst, buf + pos, n);
             dst[n] = '\0';
             pos += (size_t)blen;
         } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
+    if (lid[0] && !strchr(lid, '@')) strncat(lid, "@lid", sizeof(lid) - strlen(lid) - 1);
+    if (pn[0] && !strchr(pn, '@')) strncat(pn, "@s.whatsapp.net", sizeof(pn) - strlen(pn) - 1);
     lid_map_add(lid, pn);
 }
 
@@ -276,13 +278,13 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
     free(notif->inline_payload);
 
     size_t pos = 0, convs = 0;
-    /* Pass 1: LID->PN mappings */
+    /* Pass 1: LID->PN mappings (HistorySync field 15) */
     while (pos < raw_len) {
         uint64_t tag = 0;
         if (pb_read_varint(raw, raw_len, &pos, &tag) != 0) break;
         uint32_t field = (uint32_t)(tag >> 3);
         uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 2 && field == 7) {
+        if (wire == 2 && field == 15) {
             uint64_t blen = 0;
             if (pb_read_varint(raw, raw_len, &pos, &blen) != 0 || pos + blen > raw_len) break;
             parse_lid_mapping(raw + pos, (size_t)blen);
