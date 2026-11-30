@@ -21,7 +21,7 @@ void store_flatten_preview(const char *in, char *out, size_t cap) {
 wa_contact_t *store_find_or_add_locked(const char *jid) {
     for (size_t i = 0; i < g_contact_count; ++i)
         if (strcmp(g_contacts[i].jid, jid) == 0) return &g_contacts[i];
-    if (g_contact_count >= STORE_MAX_CONTACTS) return NULL;
+    if (store_ensure_contacts_locked(g_contact_count + 1) != 0) return NULL;
     wa_contact_t *c = &g_contacts[g_contact_count++];
     memset(c, 0, sizeof(*c)); snprintf(c->jid, sizeof(c->jid), "%s", jid);
     return c;

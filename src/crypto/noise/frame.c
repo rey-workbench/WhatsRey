@@ -30,7 +30,7 @@ int noise_recv_wa_frame(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **data_out, size
                 if (flen > 0) memcpy(out, p + 3, flen);
                 ctx->in_pos += 3 + flen;
                 if (ctx->in_pos == ctx->in_len) {
-                    if (ctx->in_len > 65536) { free(ctx->in_buf); ctx->in_buf = NULL; }
+                    if (ctx->in_len > 8192) { free(ctx->in_buf); ctx->in_buf = NULL; }
                     ctx->in_pos = ctx->in_len = 0;
                 }
                 *data_out = out;

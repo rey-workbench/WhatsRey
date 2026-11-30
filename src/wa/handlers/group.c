@@ -5,12 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct { char gid[128]; char members[32][96]; size_t count; } grp_cache_t;
-static grp_cache_t g_grps[16] = {0};
+typedef struct { char gid[128]; char members[16][96]; size_t count; } grp_cache_t;
+static grp_cache_t g_grps[8] = {0};
 
 static grp_cache_t *find_or_alloc_grp(const char *gid) {
-    for (int i = 0; i < 16; ++i) if (strcmp(g_grps[i].gid, gid) == 0) return &g_grps[i];
-    for (int i = 0; i < 16; ++i) if (!g_grps[i].gid[0]) { snprintf(g_grps[i].gid, 128, "%s", gid); return &g_grps[i]; }
+    for (int i = 0; i < 8; ++i) if (strcmp(g_grps[i].gid, gid) == 0) return &g_grps[i];
+    for (int i = 0; i < 8; ++i) if (!g_grps[i].gid[0]) { snprintf(g_grps[i].gid, 128, "%s", gid); return &g_grps[i]; }
     return &g_grps[0];
 }
 
@@ -33,7 +33,7 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
     if (subj && subj[0]) store_upsert_contact(gid, subj);
     grp_cache_t *gc = find_or_alloc_grp(gid);
     gc->count = 0;
-    for (size_t i = 0; i < g->child_count && gc->count < 32; ++i) {
+    for (size_t i = 0; i < g->child_count && gc->count < 16; ++i) {
         const wa_node_t *c = g->children[i];
         if (strcmp(c->tag, "participant") == 0) {
             const char *pj = wa_node_get_attr(c, "jid");

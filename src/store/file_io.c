@@ -1,8 +1,31 @@
-#include "store.h"
+#include "internal.h"
 
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
+
+int store_ensure_contacts_locked(size_t need) {
+    if (need <= g_contact_cap) return 0;
+    if (need > STORE_MAX_CONTACTS) return -1;
+    size_t nc = g_contact_cap ? g_contact_cap * 2 : 16;
+    while (nc < need) nc *= 2;
+    if (nc > STORE_MAX_CONTACTS) nc = STORE_MAX_CONTACTS;
+    wa_contact_t *p = realloc(g_contacts, nc * sizeof(*p));
+    if (!p) return -1;
+    g_contacts = p; g_contact_cap = nc; return 0;
+}
+
+int store_ensure_msgs_locked(size_t need) {
+    if (need <= g_msg_cap) return 0;
+    if (need > STORE_MAX_MSGS) return -1;
+    size_t nc = g_msg_cap ? g_msg_cap * 2 : 32;
+    while (nc < need) nc *= 2;
+    if (nc > STORE_MAX_MSGS) nc = STORE_MAX_MSGS;
+    wa_chat_msg_t *p = realloc(g_msgs, nc * sizeof(*p));
+    if (!p) return -1;
+    g_msgs = p; g_msg_cap = nc; return 0;
+}
 
 int store_write_atomic(const char *path, const void *buf, size_t len) {
     char tmp[600];

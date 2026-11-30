@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define OUTBOX_CAP 32
+#define OUTBOX_CAP 8
 
 typedef struct {
     int is_media, is_ptt, act, target_from_me;

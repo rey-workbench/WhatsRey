@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -35,6 +36,8 @@ void store_add_message_ex(const char *jid, const char *id, int from_me,
     if (g_msg_count >= STORE_MAX_MSGS) {
         memmove(&g_msgs[0], &g_msgs[1], (STORE_MAX_MSGS - 1) * sizeof(wa_chat_msg_t));
         g_msg_count = STORE_MAX_MSGS - 1;
+    } else if (store_ensure_msgs_locked(g_msg_count + 1) != 0) {
+        pthread_mutex_unlock(&g_store_mu); return;
     }
     wa_chat_msg_t *m = &g_msgs[g_msg_count++];
     memset(m, 0, sizeof(*m));
@@ -78,7 +81,9 @@ size_t store_search_messages(const char *query, wa_chat_msg_t *out, size_t max_o
 }
 
 void store_clear(void) {
-    pthread_mutex_lock(&g_store_mu); g_contact_count = g_msg_count = 0;
+    pthread_mutex_lock(&g_store_mu);
+    free(g_contacts); g_contacts = NULL; g_contact_count = g_contact_cap = 0;
+    free(g_msgs); g_msgs = NULL; g_msg_count = g_msg_cap = 0;
     char path[576]; store_path("store.bin", path, sizeof(path)); remove(path);
     pthread_mutex_unlock(&g_store_mu);
 }
