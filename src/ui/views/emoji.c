@@ -49,6 +49,11 @@ static void on_tab_click(GtkButton *b, gpointer d) {
 
 static void on_em_search(GtkEditable *ed, gpointer d) { (void)d; render_grid(gtk_editable_get_text(ed)); }
 
+static void on_em_map(GtkWidget *w, gpointer d) {
+    (void)w; (void)d;
+    if (g_em_grid && !gtk_widget_get_first_child(g_em_grid)) render_grid(NULL);
+}
+
 GtkWidget *ui_build_emoji_popover(void) {
     GtkWidget *pop = gtk_popover_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     GtkWidget *tabs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
@@ -85,6 +90,7 @@ GtkWidget *ui_build_emoji_popover(void) {
     gtk_box_append(GTK_BOX(bar), b1); gtk_box_append(GTK_BOX(bar), b2); gtk_box_append(GTK_BOX(bar), b3);
     gtk_box_append(GTK_BOX(vb), bar);
 
-    render_grid(NULL); gtk_popover_set_child(GTK_POPOVER(pop), vb);
+    g_signal_connect(pop, "map", G_CALLBACK(on_em_map), NULL);
+    gtk_popover_set_child(GTK_POPOVER(pop), vb);
     return pop;
 }

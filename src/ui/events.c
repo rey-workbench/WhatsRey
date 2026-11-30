@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,9 +76,7 @@ static gboolean on_idle_msg(gpointer data) {
         gtk_text_buffer_insert(tb, &end, "\n", 1);
     } else if (m->kind == 3) {
         __sync_lock_release(&g_refresh_pending);
-        ui_render_contacts();
-        ui_update_chat_header();
-        ui_render_messages();
+        ui_render_contacts(); ui_update_chat_header(); ui_render_messages(); malloc_trim(0);
     }
     free(m);
     return G_SOURCE_REMOVE;
