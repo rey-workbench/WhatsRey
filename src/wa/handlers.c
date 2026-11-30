@@ -400,6 +400,15 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
             wa_send_node(noise, ws, ack);
             wa_node_free(ack);
         }
+        if (strcmp(node->tag, "notification") == 0 && stype && strcmp(stype, "server_sync") == 0) {
+            for (size_t i = 0; i < node->child_count; ++i) {
+                const char *cname = wa_node_get_attr(node->children[i], "name");
+                if (cname && strcmp(cname, "critical_unblock_low") == 0) {
+                    wa_request_appstate_sync(noise, ws);
+                    break;
+                }
+            }
+        }
         return 0;
     }
 
