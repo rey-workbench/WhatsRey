@@ -35,25 +35,50 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
     if (!etype) return;
 
     wa_signal_session_t sig = {0};
+    wa_sender_key_t sk = {0};
     uint8_t *pt = NULL;
     size_t pt_len = 0;
-    int rc = -1;
+    int rc = -1, is_sk = 0;
     if (strcmp(etype, "pkmsg") == 0) {
         rc = signal_decrypt_pkmsg(&sig, &sess->ident_kp, &sess->skey_kp,
                                   g_prekeys.keys, WA_PREKEY_COUNT,
                                   enc->content, enc->content_len, &pt, &pt_len);
     } else if (strcmp(etype, "msg") == 0 && session_load_sig(sender, &sig) == 0) {
         rc = signal_decrypt_msg(&sig, &sess->ident_kp, enc->content, enc->content_len, &pt, &pt_len);
+    } else if (strcmp(etype, "skmsg") == 0 && session_load_sk(from, sender, &sk) == 0) {
+        rc = signal_sk_decrypt(&sk, enc->content, enc->content_len, &pt, &pt_len);
+        is_sk = 1;
     }
 
     if (rc == 0) {
-        session_save_sig(sender, &sig);
-        char text[512], dest_jid[128] = {0};
+        if (is_sk) session_save_sk(from, sender, &sk);
+        else session_save_sig(sender, &sig);
+        char sk_gid[128];
+        if (!is_sk && signal_sk_parse_dist(pt, pt_len, sk_gid, sizeof(sk_gid), &sk) == 0)
+            session_save_sk(sk_gid, sender, &sk);
+        char text[512], dest_jid[128] = {0}, tid[96] = {0}, act_arg[256] = {0};
         int from_me = (signal_extract_device_sent_jid(pt, pt_len, dest_jid, sizeof(dest_jid)) == 0);
         const char *target = from_me ? dest_jid : chat_jid;
-        if (signal_decode_text_msg(pt, pt_len, text, sizeof(text)) == 0) {
-            if (!from_me) store_upsert_contact(target, notify);
+        int act = 0; wa_media_desc_t md;
+        if (signal_extract_msg_action(pt, pt_len, &act, tid, sizeof(tid), act_arg, sizeof(act_arg)) == 0 && act >= 2) {
+            if (act == 2) store_set_msg_reaction(tid, act_arg);
+            else store_edit_msg(tid, act == 3 ? act_arg : "[Pesan dihapus]");
+            wa_emit_refresh();
+        } else if (signal_extract_media_msg(pt, pt_len, &md) == 0) {
+            static const char *LBL[] = {"[Gambar]", "[Dokumen]", "[Audio]", "[Voice Note]", "[Video]"};
+            char prev[512];
+            int t = (md.type >= 0 && md.type <= 4) ? md.type : 1;
+            if (t == WA_MEDIA_DOCUMENT && md.filename[0]) snprintf(prev, sizeof(prev), "[Dokumen] %s", md.filename);
+            else if (md.caption[0]) snprintf(prev, sizeof(prev), "%s %s", LBL[t], md.caption);
+            else snprintf(prev, sizeof(prev), "%s", LBL[t]);
+            if (!from_me) { store_upsert_contact(target, notify); store_inc_unread(target, 1); }
+            store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, prev);
+            wa_download_media_async(msg_id, &md);
+            wa_emit_refresh();
+        } else if (signal_decode_text_msg(pt, pt_len, text, sizeof(text)) == 0) {
+            if (!from_me) { store_upsert_contact(target, notify); store_inc_unread(target, 1); }
             store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, text);
+            if (act == 1) store_set_msg_extra(msg_id, NULL, act_arg[0] ? act_arg : "Pesan dibalas");
             wa_emit_refresh();
         } else {
             wa_history_notif_t hn;

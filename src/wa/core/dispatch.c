@@ -84,6 +84,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
         if (strcmp(iq_id, "getkey_1") == 0) wa_handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
         else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
+        else if (strncmp(iq_id, "gmeta_", 6) == 0) wa_handle_group_meta_iq(node);
         else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
         else if (strcmp(iq_id, "mconn_1") == 0) wa_handle_media_conn_iq(node);
         return 0;

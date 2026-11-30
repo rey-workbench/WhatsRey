@@ -51,19 +51,6 @@ void store_add_message(const char *jid, int from_me, int64_t ts, const char *tex
     store_add_message_ex(jid, NULL, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, text);
 }
 
-int store_update_msg_status(const char *msg_id, int status) {
-    if (!msg_id || !msg_id[0] || status <= 0) return 0;
-    int changed = 0;
-    pthread_mutex_lock(&g_store_mu);
-    for (size_t i = 0; i < g_msg_count; ++i)
-        if (g_msgs[i].id[0] && strcmp(g_msgs[i].id, msg_id) == 0 && status > g_msgs[i].status) {
-            g_msgs[i].status = status; changed = 1;
-        }
-    if (changed) store_save_locked();
-    pthread_mutex_unlock(&g_store_mu);
-    return changed;
-}
-
 size_t store_get_messages(const char *jid, wa_chat_msg_t *out, size_t max_out) {
     if (!jid) return 0;
     pthread_mutex_lock(&g_store_mu);
@@ -90,8 +77,7 @@ size_t store_search_messages(const char *query, wa_chat_msg_t *out, size_t max_o
 }
 
 void store_clear(void) {
-    pthread_mutex_lock(&g_store_mu);
-    g_contact_count = g_msg_count = 0;
+    pthread_mutex_lock(&g_store_mu); g_contact_count = g_msg_count = 0;
     char path[576]; store_path("store.bin", path, sizeof(path)); remove(path);
     pthread_mutex_unlock(&g_store_mu);
 }

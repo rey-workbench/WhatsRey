@@ -93,5 +93,6 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
         snprintf(preview, sizeof(preview), "[Dokumen] %s | %s · %zu kB", base, ext, (flen + 1023) / 1024);
     } else snprintf(preview, sizeof(preview), "%s %s", LBL[mtype], (caption && caption[0]) ? caption : base);
     store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, preview);
+    store_set_msg_extra(msg_id, filepath, NULL);
     wa_emit_refresh();
 }

@@ -24,6 +24,16 @@ static void test_store_roundtrip(void) {
     assert(store_get_messages("628111@s.whatsapp.net", ms, 8) == 2);
     assert(ms[0].from_me == 1 && ms[0].status == WA_STATUS_READ && strcmp(ms[0].text, "halo dunia") == 0);
     assert(store_search_messages("HALO", ms, 8) == 1 && strcmp(ms[0].id, "MSG1") == 0);
+    store_inc_unread("628111@s.whatsapp.net", 2);
+    assert(store_get_contacts(cs, 8) == 1 && cs[0].unread == 2);
+    store_mark_read("628111@s.whatsapp.net");
+    assert(store_get_contacts(cs, 8) == 1 && cs[0].unread == 0);
+    store_set_msg_extra("MSG1", "/tmp/a.jpg", "prev");
+    store_set_msg_reaction("MSG1", "\xF0\x9F\x91\x8D");
+    store_edit_msg("MSG1", "halo edited");
+    assert(store_get_messages("628111@s.whatsapp.net", ms, 8) == 2);
+    assert(strcmp(ms[0].media_path, "/tmp/a.jpg") == 0 && strcmp(ms[0].quoted, "prev") == 0);
+    assert(strcmp(ms[0].reaction, "\xF0\x9F\x91\x8D") == 0 && strcmp(ms[0].text, "halo edited") == 0);
     store_clear();
 }
 

@@ -42,4 +42,8 @@ void session_save_sig(const char *jid, const wa_signal_session_t *s);
 size_t session_load_adv_acc(uint8_t *buf, size_t cap);
 void session_save_adv_acc(const uint8_t *buf, size_t len);
 
+#include "crypto/signal/sender_key.h"
+int session_load_sk(const char *group_id, const char *sender_jid, wa_sender_key_t *sk);
+void session_save_sk(const char *group_id, const char *sender_jid, const wa_sender_key_t *sk);
+
 #endif

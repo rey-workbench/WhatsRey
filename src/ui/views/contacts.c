@@ -8,29 +8,6 @@
 #include <string.h>
 #include <time.h>
 
-void ui_format_jid(const char *jid, char *out, size_t cap) {
-    snprintf(out, cap, "%s", jid);
-    char *at = strchr(out, '@'); if (at) *at = '\0';
-    char *col = strchr(out, ':'); if (col) *col = '\0';
-}
-
-GtkWidget *ui_make_avatar(const char *pp_path, int size) {
-    GtkWidget *slot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_set_size_request(slot, size, size);
-    gtk_widget_set_hexpand(slot, FALSE); gtk_widget_set_vexpand(slot, FALSE);
-    gtk_widget_set_halign(slot, GTK_ALIGN_START); gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
-    gtk_widget_set_overflow(slot, GTK_OVERFLOW_HIDDEN);
-    int has_pp = pp_path && g_file_test(pp_path, G_FILE_TEST_EXISTS);
-    GtkWidget *img = has_pp ? gtk_image_new_from_file(pp_path)
-                            : gtk_image_new_from_icon_name("avatar-default-symbolic");
-    gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? size : size / 2);
-    gtk_widget_set_size_request(img, size, size);
-    gtk_widget_set_halign(img, GTK_ALIGN_CENTER); gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
-    gtk_widget_add_css_class(slot, has_pp ? "avatar" : "avatar-default");
-    gtk_box_append(GTK_BOX(slot), img);
-    return slot;
-}
-
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap) {
     if (ts <= 0) { out[0] = '\0'; return; }
     time_t now = time(NULL), t = (time_t)ts;
@@ -54,7 +31,13 @@ void ui_render_contacts(void) {
     wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
     if (!cs) { g_ui.rendering_contacts = false; return; }
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
-    if (g_ui.lbl_badge) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), FALSE);
+    int total_unread = 0;
+    for (size_t i = 0; i < n; ++i) total_unread += cs[i].unread;
+    if (g_ui.lbl_badge) {
+        char bstr[16]; snprintf(bstr, sizeof(bstr), "%d", total_unread);
+        gtk_label_set_text(g_ui.lbl_badge, bstr);
+        gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), total_unread > 0);
+    }
     GtkWidget *active_row = NULL;
     for (size_t i = 0; i < n; ++i) {
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
@@ -78,7 +61,15 @@ void ui_render_contacts(void) {
         gtk_label_set_xalign(GTK_LABEL(lp), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(lp), PANGO_ELLIPSIZE_END);
         gtk_widget_set_halign(lp, GTK_ALIGN_FILL); gtk_widget_set_hexpand(lp, TRUE);
         gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
-        gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), lp); gtk_box_append(GTK_BOX(hb), vb);
+        GtkWidget *bot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+        gtk_box_append(GTK_BOX(bot), lp);
+        if (cs[i].unread > 0) {
+            char ustr[16]; snprintf(ustr, sizeof(ustr), "%d", cs[i].unread);
+            GtkWidget *ub = gtk_label_new(ustr);
+            gtk_widget_add_css_class(ub, "unread-badge");
+            gtk_box_append(GTK_BOX(bot), ub);
+        }
+        gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), bot); gtk_box_append(GTK_BOX(hb), vb);
 
         GtkWidget *row = gtk_list_box_row_new();
         gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);

@@ -74,6 +74,18 @@ void wa_handle_usync_result(const wa_node_t *node) {
             char *at = strchr(pn, '@'); if (at) *at = '\0';
             store_update_contact_name(lid, pn);
         }
+        const wa_node_t *dl = wa_node_find_child(wa_node_find_child(u, "devices"), "device-list");
+        if (dl && strstr(jid, "@")) {
+            char devs[8][96]; size_t dn = 0;
+            char user[64]; snprintf(user, sizeof(user), "%s", jid);
+            char *at = strchr(user, '@'); if (at) *at = '\0';
+            for (size_t k = 0; k < dl->child_count && dn < 8; ++k) {
+                const char *did = wa_node_get_attr(dl->children[k], "id");
+                if (did && strcmp(did, "0") != 0)
+                    snprintf(devs[dn++], 96, "%s:%s@s.whatsapp.net", user, did);
+            }
+            if (dn > 0) wa_md_set_devices(jid, devs, dn);
+        }
     }
     wa_emit_refresh();
 }

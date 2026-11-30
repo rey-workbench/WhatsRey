@@ -1,21 +1,14 @@
 #include "internal.h"
-
 #include "store/session.h"
 #include "store/store.h"
-
 #include <stdio.h>
 #include <string.h>
-
 void ui_on_copy_qr(GtkButton *btn, gpointer data) {
-    (void)data;
-    if (g_ui.qr_text[0]) gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), g_ui.qr_text);
+    (void)data; if (g_ui.qr_text[0]) gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), g_ui.qr_text);
 }
-
 void ui_on_reset_session(GtkButton *btn, gpointer data) {
-    (void)btn; (void)data;
-    session_clear(); store_clear(); g_ui.active_jid[0] = '\0';
-    ui_render_contacts(); ui_render_messages();
-    ui_gtk_set_state("RESET", "restart app untuk scan ulang QR");
+    (void)btn; (void)data; session_clear(); store_clear(); g_ui.active_jid[0] = '\0';
+    ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "restart app untuk scan ulang QR");
 }
 
 void ui_on_toggle_add(GtkButton *btn, gpointer data) {
@@ -79,7 +72,13 @@ static void trigger_send(void) {
     if (!g_ui.ent_msg || !g_ui.active_jid[0] || !g_ui.send_cb) return;
     const char *txt = gtk_editable_get_text(GTK_EDITABLE(g_ui.ent_msg));
     if (!txt || !txt[0]) return;
-    g_ui.send_cb(g_ui.active_jid, txt);
+    if (g_ui.edit_id[0] && g_ui.action_cb) {
+        g_ui.action_cb(g_ui.active_jid, 3, g_ui.edit_id, 1, txt);
+        ui_set_composer_mode(0, NULL, 0, NULL);
+    } else if (g_ui.reply_id[0] && g_ui.action_cb) {
+        g_ui.action_cb(g_ui.active_jid, 1, g_ui.reply_id, g_ui.reply_from_me, txt);
+        ui_set_composer_mode(0, NULL, 0, NULL);
+    } else g_ui.send_cb(g_ui.active_jid, txt);
     gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_msg), "");
 }
 

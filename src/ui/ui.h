@@ -5,6 +5,8 @@ typedef void *(*wa_worker_fn)(void *);
 typedef void (*wa_send_fn)(const char *jid, const char *text);
 typedef void (*wa_media_fn)(const char *jid, const char *filepath, int is_ptt, const char *caption);
 typedef void (*wa_lookup_fn)(const char *jid);
+typedef void (*wa_chatstate_fn)(const char *jid, int composing);
+typedef void (*wa_action_fn)(const char *jid, int act, const char *target_id, int from_me, const char *arg);
 
 int ui_gtk_run(int argc, char **argv, wa_worker_fn worker, void *arg);
 void ui_gtk_set_state(const char *state, const char *jid);
@@ -15,6 +17,10 @@ void ui_gtk_set_media_cb(wa_media_fn cb);
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb);
 void ui_gtk_set_pp_cb(wa_lookup_fn cb);
 void ui_gtk_set_presence_cb(wa_lookup_fn cb);
+void ui_gtk_set_read_cb(wa_lookup_fn cb);
+void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb);
+void ui_gtk_set_action_cb(wa_action_fn cb);
+void ui_gtk_set_pair_code_cb(wa_lookup_fn cb);
 void ui_gtk_refresh_chats(void);
 
 #endif

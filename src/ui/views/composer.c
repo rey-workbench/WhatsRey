@@ -4,13 +4,31 @@ static GtkWidget *g_btn_mic = NULL, *g_btn_send = NULL;
 
 static void on_msg_changed(GtkEditable *ed, gpointer data) {
     (void)data;
+    static int last_state = -1;
     const char *t = gtk_editable_get_text(ed);
     int has_txt = (t && t[0] != '\0');
     if (g_btn_mic) gtk_widget_set_visible(g_btn_mic, !has_txt);
     if (g_btn_send) gtk_widget_set_visible(g_btn_send, has_txt);
+    if (g_ui.active_jid[0] && g_ui.chatstate_cb && has_txt != last_state) {
+        last_state = has_txt;
+        g_ui.chatstate_cb(g_ui.active_jid, has_txt);
+    }
 }
 
+static void on_cancel_reply(GtkButton *b, gpointer d) { (void)b; (void)d; ui_set_composer_mode(0, NULL, 0, NULL); }
+
 GtkWidget *ui_build_composer(void) {
+    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    GtkWidget *rbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_widget_add_css_class(rbar, "wa-reply-bar"); gtk_widget_set_visible(rbar, FALSE);
+    GtkWidget *rlbl = gtk_label_new(""); gtk_widget_set_hexpand(rlbl, TRUE); gtk_label_set_xalign(GTK_LABEL(rlbl), 0.0f);
+    GtkWidget *rcls = gtk_button_new_from_icon_name("window-close-symbolic");
+    gtk_widget_add_css_class(rcls, "icon-btn");
+    g_signal_connect(rcls, "clicked", G_CALLBACK(on_cancel_reply), NULL);
+    gtk_box_append(GTK_BOX(rbar), rlbl); gtk_box_append(GTK_BOX(rbar), rcls);
+    g_ui.box_reply_bar = rbar; g_ui.lbl_reply_bar = GTK_LABEL(rlbl);
+    gtk_box_append(GTK_BOX(outer), rbar);
+
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(wrap, "wa-composer-wrap");
 
@@ -55,5 +73,6 @@ GtkWidget *ui_build_composer(void) {
     gtk_box_append(GTK_BOX(pill), entry);
     gtk_box_append(GTK_BOX(pill), btn_mic); gtk_box_append(GTK_BOX(pill), btn_send);
     gtk_box_append(GTK_BOX(wrap), pill);
-    return wrap;
+    gtk_box_append(GTK_BOX(outer), wrap);
+    return outer;
 }

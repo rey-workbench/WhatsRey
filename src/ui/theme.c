@@ -27,6 +27,7 @@ static const char WA_DARK_CSS[] =
     ".contact-name { font-size: 14px; font-weight: 600; color: #e9edef; }"
     ".contact-preview { font-size: 12px; color: #8696a0; }"
     ".contact-time { font-size: 11px; color: #8696a0; }"
+    ".unread-badge { background: #25d366; color: #111b21; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 6px; min-width: 18px; }"
     ".avatar { border-radius: 999px; }"
     ".avatar-default { background: #2a3942; color: #8696a0; border-radius: 999px; }"
     ".wa-chat-hdr { background: #161717; border-bottom: 1px solid #222e35; padding: 6px 16px; min-height: 54px; }"

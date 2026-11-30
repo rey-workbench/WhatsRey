@@ -3,6 +3,7 @@
 
 #include "ui.h"
 #include "qrcodegen.h"
+#include "store/store.h"
 
 #include <gtk/gtk.h>
 #include <stdbool.h>
@@ -12,7 +13,8 @@ typedef struct {
     GtkLabel *lbl_status, *lbl_chat_hdr, *lbl_chat_sub, *lbl_sync, *lbl_badge;
     GtkImage *img_chat_hdr;
     GtkEntry *ent_search, *ent_add_jid, *ent_msg;
-    GtkWidget *box_add_bar, *sync_bar, *qr_box, *qr_area, *logs_revealer;
+    GtkWidget *box_add_bar, *sync_bar, *qr_box, *qr_area, *logs_revealer, *box_reply_bar;
+    GtkLabel *lbl_reply_bar;
     GtkWidget *chip_all, *chip_groups, *chip_direct;
     GtkSpinner *sync_spin;
     GtkProgressBar *sync_pb;
@@ -25,7 +27,8 @@ typedef struct {
     uint8_t qr_modules[qrcodegen_BUFFER_LEN_MAX];
     bool has_qr;
     bool rendering_contacts;
-    char active_jid[128];
+    char active_jid[128], reply_id[96], edit_id[96];
+    int reply_from_me;
     char search_query[128];
     int filter_mode; /* 0=all, 1=groups, 2=direct */
     guint sync_timer;
@@ -37,6 +40,9 @@ typedef struct {
     wa_lookup_fn lookup_cb;
     wa_lookup_fn pp_cb;
     wa_lookup_fn presence_cb;
+    wa_lookup_fn read_cb, pair_code_cb;
+    wa_chatstate_fn chatstate_cb;
+    wa_action_fn action_cb;
 } ui_app_t;
 
 extern ui_app_t g_ui;
@@ -48,6 +54,9 @@ GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_make_doc_card(const char *raw);
+GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m);
+GtkWidget *ui_make_action_btn(const wa_chat_msg_t *m);
+void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview);
 GtkWidget *ui_build_chat_view(void);
 GtkWidget *ui_build_composer(void);
 GtkWidget *ui_build_emoji_popover(void);

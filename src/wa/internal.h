@@ -14,6 +14,10 @@ void wa_handle_pp_result(const wa_node_t *node, const char *target_jid);
 void wa_handle_presence_node(const wa_node_t *node);
 void wa_handle_receipt_node(const wa_node_t *node);
 void wa_send_presence_subscribe(noise_ctx_t *noise, ws_tls_t *ws, const char *jid);
+void wa_send_read_receipts(noise_ctx_t *noise, ws_tls_t *ws, const char *jid);
+void wa_send_chatstate(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *jid, int composing);
+void wa_send_usync(noise_ctx_t *noise, ws_tls_t *ws, const char *jid);
+void wa_send_pp_req(noise_ctx_t *noise, ws_tls_t *ws, const char *jid);
 void wa_request_media_conn(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_handle_media_conn_iq(const wa_node_t *node);
 int wa_media_upload(wa_media_type_t type, const wa_media_enc_t *enc,
@@ -21,6 +25,19 @@ int wa_media_upload(wa_media_type_t type, const wa_media_enc_t *enc,
 void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                         const char *to_jid, wa_signal_session_t *sig,
                         const char *filepath, int force_ptt, const char *caption);
+void wa_download_media_async(const char *msg_id, const wa_media_desc_t *desc);
+void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
+                              const char *to_jid, wa_signal_session_t *sig, int act,
+                              const char *target_id, int from_me, const char *arg);
+void wa_md_set_devices(const char *jid, const char devs[][96], size_t n);
+size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n);
+void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
+                         const uint8_t *pt, size_t pt_len);
+void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
+void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid);
+void wa_handle_group_meta_iq(const wa_node_t *node);
+void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
+                        const char *group_jid, const char *text);
 void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                 const wa_session_t *sess);
 

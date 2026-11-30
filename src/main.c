@@ -50,5 +50,9 @@ int main(int argc, char **argv) {
     ui_gtk_set_lookup_cb(wa_on_ui_lookup);
     ui_gtk_set_pp_cb(wa_on_ui_pp);
     ui_gtk_set_presence_cb(wa_on_ui_presence);
+    ui_gtk_set_read_cb(wa_on_ui_read);
+    ui_gtk_set_chatstate_cb(wa_on_ui_chatstate);
+    ui_gtk_set_action_cb(wa_on_ui_action);
+    ui_gtk_set_pair_code_cb(wa_on_ui_pair_code);
     return ui_gtk_run(1, argv, wa_worker, &wa);
 }

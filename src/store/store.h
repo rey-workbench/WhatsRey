@@ -12,6 +12,7 @@ typedef struct {
     char name[128];
     char last_msg[256];
     int64_t last_ts;
+    int unread;
 } wa_contact_t;
 
 typedef enum {
@@ -29,6 +30,9 @@ typedef struct {
     int status;
     int64_t ts;
     char text[512];
+    char media_path[192];
+    char reaction[16];
+    char quoted[128];
 } wa_chat_msg_t;
 
 void store_init(void);
@@ -42,7 +46,12 @@ void store_merge_jid(const char *old_jid, const char *new_jid);
 int store_get_contact_name(const char *jid, char *out, size_t cap);
 void store_add_message(const char *jid, int from_me, int64_t ts, const char *text);
 void store_add_message_ex(const char *jid, const char *id, int from_me, int64_t ts, int status, const char *text);
+void store_set_msg_extra(const char *msg_id, const char *media_path, const char *quoted);
+void store_set_msg_reaction(const char *msg_id, const char *emoji);
+void store_edit_msg(const char *msg_id, const char *new_text);
 int store_update_msg_status(const char *msg_id, int status);
+void store_mark_read(const char *jid);
+void store_inc_unread(const char *jid, int delta);
 size_t store_get_contacts(wa_contact_t *out, size_t max_out);
 size_t store_get_messages(const char *jid, wa_chat_msg_t *out, size_t max_out);
 size_t store_search_messages(const char *query, wa_chat_msg_t *out, size_t max_out);

@@ -3,11 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void store_begin_batch(void) {
-    pthread_mutex_lock(&g_store_mu);
-    g_batch_depth++;
-    pthread_mutex_unlock(&g_store_mu);
-}
+void store_begin_batch(void) { pthread_mutex_lock(&g_store_mu); g_batch_depth++; pthread_mutex_unlock(&g_store_mu); }
 
 void store_end_batch(void) {
     pthread_mutex_lock(&g_store_mu);
@@ -18,21 +14,16 @@ void store_end_batch(void) {
 
 void store_flatten_preview(const char *in, char *out, size_t cap) {
     size_t j = 0;
-    for (size_t i = 0; in[i] && j + 1 < cap; ++i) {
-        char c = in[i];
-        out[j++] = (c == '\n' || c == '\r' || c == '\t') ? ' ' : c;
-    }
+    for (size_t i = 0; in[i] && j + 1 < cap; ++i) out[j++] = (in[i] == '\n' || in[i] == '\r' || in[i] == '\t') ? ' ' : in[i];
     out[j] = '\0';
 }
 
 wa_contact_t *store_find_or_add_locked(const char *jid) {
-    for (size_t i = 0; i < g_contact_count; ++i) {
+    for (size_t i = 0; i < g_contact_count; ++i)
         if (strcmp(g_contacts[i].jid, jid) == 0) return &g_contacts[i];
-    }
     if (g_contact_count >= STORE_MAX_CONTACTS) return NULL;
     wa_contact_t *c = &g_contacts[g_contact_count++];
-    memset(c, 0, sizeof(*c));
-    snprintf(c->jid, sizeof(c->jid), "%s", jid);
+    memset(c, 0, sizeof(*c)); snprintf(c->jid, sizeof(c->jid), "%s", jid);
     return c;
 }
 
@@ -41,20 +32,14 @@ void store_upsert_contact(const char *jid, const char *name) {
     pthread_mutex_lock(&g_store_mu);
     wa_contact_t *c = store_find_or_add_locked(jid);
     if (c && name && name[0]) snprintf(c->name, sizeof(c->name), "%s", name);
-    store_save_locked();
-    pthread_mutex_unlock(&g_store_mu);
+    store_save_locked(); pthread_mutex_unlock(&g_store_mu);
 }
 
 void store_update_contact_name(const char *jid, const char *name) {
     if (!jid || !jid[0] || !name || !name[0]) return;
     pthread_mutex_lock(&g_store_mu);
-    for (size_t i = 0; i < g_contact_count; ++i) {
-        if (strcmp(g_contacts[i].jid, jid) == 0) {
-            snprintf(g_contacts[i].name, sizeof(g_contacts[i].name), "%s", name);
-            store_save_locked();
-            break;
-        }
-    }
+    for (size_t i = 0; i < g_contact_count; ++i)
+        if (strcmp(g_contacts[i].jid, jid) == 0) { snprintf(g_contacts[i].name, sizeof(g_contacts[i].name), "%s", name); store_save_locked(); break; }
     pthread_mutex_unlock(&g_store_mu);
 }
 
@@ -72,6 +57,25 @@ int store_get_contact_name(const char *jid, char *out, size_t cap) {
     }
     pthread_mutex_unlock(&g_store_mu);
     return found;
+}
+
+void store_mark_read(const char *jid) {
+    if (!jid || !jid[0]) return;
+    pthread_mutex_lock(&g_store_mu);
+    for (size_t i = 0; i < g_contact_count; ++i) {
+        if (strcmp(g_contacts[i].jid, jid) == 0 && g_contacts[i].unread > 0) {
+            g_contacts[i].unread = 0; store_save_locked(); break;
+        }
+    }
+    pthread_mutex_unlock(&g_store_mu);
+}
+
+void store_inc_unread(const char *jid, int delta) {
+    if (!jid || !jid[0] || delta <= 0) return;
+    pthread_mutex_lock(&g_store_mu);
+    wa_contact_t *c = store_find_or_add_locked(jid);
+    if (c) { c->unread += delta; store_save_locked(); }
+    pthread_mutex_unlock(&g_store_mu);
 }
 
 size_t store_get_contacts(wa_contact_t *out, size_t max_out) {

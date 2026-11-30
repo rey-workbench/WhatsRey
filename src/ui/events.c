@@ -1,11 +1,8 @@
 #include "internal.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 typedef struct { int kind; char a[512]; char b[128]; } ui_msg_t;
-
 static volatile int g_refresh_pending = 0;
 
 void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
@@ -13,7 +10,10 @@ void ui_gtk_set_media_cb(wa_media_fn cb) { g_ui.media_cb = cb; }
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; }
 void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
 void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; }
-
+void ui_gtk_set_read_cb(wa_lookup_fn cb) { g_ui.read_cb = cb; }
+void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb) { g_ui.chatstate_cb = cb; }
+void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
+void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; }
 static gboolean on_sync_pulse(gpointer data) {
     (void)data;
     if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) {

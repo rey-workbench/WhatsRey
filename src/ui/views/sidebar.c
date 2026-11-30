@@ -2,25 +2,29 @@
 #include "config/app.h"
 
 static GtkWidget *make_chip(const char *label, int mode, int active) {
-    GtkWidget *b = gtk_button_new_with_label(label);
-    gtk_widget_add_css_class(b, "wa-chip");
+    GtkWidget *b = gtk_button_new_with_label(label); gtk_widget_add_css_class(b, "wa-chip");
     if (active) gtk_widget_add_css_class(b, "wa-chip-active");
-    g_signal_connect(b, "clicked", G_CALLBACK(ui_on_filter_chip), GINT_TO_POINTER(mode));
-    return b;
+    g_signal_connect(b, "clicked", G_CALLBACK(ui_on_filter_chip), GINT_TO_POINTER(mode)); return b;
 }
-
+static void on_req_pair_code(GtkButton *b, gpointer d) {
+    (void)b; const char *p = gtk_editable_get_text(GTK_EDITABLE(d));
+    if (p && p[0] && g_ui.pair_code_cb) g_ui.pair_code_cb(p);
+}
 static GtkWidget *build_qr_card(void) {
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8), *area = gtk_drawing_area_new();
     gtk_widget_add_css_class(box, "qr-card"); gtk_widget_set_visible(box, FALSE);
-    GtkWidget *area = gtk_drawing_area_new();
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(area), 210);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(area), 210);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), ui_on_draw_qr, NULL, NULL);
     gtk_widget_set_halign(area, GTK_ALIGN_CENTER); g_ui.qr_area = area;
-    GtkWidget *btn = gtk_button_new_with_label("Copy QR Payload");
-    gtk_widget_add_css_class(btn, "wa-chip");
+    GtkWidget *btn = gtk_button_new_with_label("Copy QR Payload"), *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    GtkWidget *ep = gtk_entry_new(), *bp = gtk_button_new_with_label("Kode");
+    gtk_entry_set_placeholder_text(GTK_ENTRY(ep), "628xxx (OTP)"); gtk_widget_set_hexpand(ep, TRUE);
+    gtk_widget_add_css_class(btn, "wa-chip"); gtk_widget_add_css_class(bp, "wa-chip");
     g_signal_connect(btn, "clicked", G_CALLBACK(ui_on_copy_qr), NULL);
-    gtk_box_append(GTK_BOX(box), area); gtk_box_append(GTK_BOX(box), btn);
+    g_signal_connect(bp, "clicked", G_CALLBACK(on_req_pair_code), ep);
+    gtk_box_append(GTK_BOX(row), ep); gtk_box_append(GTK_BOX(row), bp);
+    gtk_box_append(GTK_BOX(box), area); gtk_box_append(GTK_BOX(box), btn); gtk_box_append(GTK_BOX(box), row);
     g_ui.qr_box = box; return box;
 }
 

@@ -38,10 +38,14 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
                             const char *to_jid, wa_signal_session_t *sig, const char *text);
 
 void wa_on_ui_send(const char *jid, const char *text);
+void wa_on_ui_action(const char *jid, int act, const char *target_id, int from_me, const char *arg);
 void wa_on_ui_send_media(const char *jid, const char *filepath, int is_ptt, const char *caption);
 void wa_on_ui_lookup(const char *jid);
 void wa_on_ui_pp(const char *jid);
 void wa_on_ui_presence(const char *jid);
+void wa_on_ui_read(const char *jid);
+void wa_on_ui_chatstate(const char *jid, int composing);
+void wa_on_ui_pair_code(const char *phone);
 void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
 int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
