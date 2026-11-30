@@ -20,13 +20,6 @@ static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, s
     else snprintf(out, cap, "%02d/%02d/%04d", tv->tm_mday, tv->tm_mon + 1, tv->tm_year + 1900);
 }
 
-static GtkWidget *make_tick_label(int st) {
-    GtkWidget *tl = gtk_label_new(st >= WA_STATUS_DELIVERY_ACK ? "✓✓" : (st == WA_STATUS_PENDING ? "🕒" : "✓"));
-    gtk_widget_add_css_class(tl, st >= WA_STATUS_READ ? "tick-blue" : "tick-grey");
-    gtk_widget_set_valign(tl, GTK_ALIGN_END);
-    return tl;
-}
-
 GtkWidget *ui_build_chat_view(void) {
     GtkWidget *ov = gtk_overlay_new(), *sw = gtk_scrolled_window_new();
     gtk_widget_set_hexpand(ov, TRUE); gtk_widget_set_vexpand(ov, TRUE);
@@ -83,8 +76,11 @@ void ui_render_messages(void) {
         gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
         gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
         gtk_label_set_selectable(GTK_LABEL(lt), TRUE); gtk_widget_set_valign(ts, GTK_ALIGN_END);
-        gtk_box_append(GTK_BOX(bubble), lt); gtk_box_append(GTK_BOX(bubble), ts);
-        if (msgs[i].from_me) gtk_box_append(GTK_BOX(bubble), make_tick_label(msgs[i].status));
+        GtkWidget *meta = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
+        gtk_widget_set_valign(meta, GTK_ALIGN_END);
+        gtk_box_append(GTK_BOX(meta), ts);
+        if (msgs[i].from_me) gtk_box_append(GTK_BOX(meta), ui_make_tick_widget(msgs[i].status));
+        gtk_box_append(GTK_BOX(bubble), lt); gtk_box_append(GTK_BOX(bubble), meta);
         gtk_box_append(g_ui.box_chat, bubble);
     }
     free(msgs);

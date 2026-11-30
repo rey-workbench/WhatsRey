@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#include "store/store.h"
 
 #include <math.h>
 
@@ -56,4 +57,34 @@ GtkWidget *ui_build_chat_bg(void) {
     gtk_widget_set_vexpand(bg, TRUE);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(bg), on_draw_chat_bg, NULL, NULL);
     return bg;
+}
+
+static void on_draw_tick(GtkDrawingArea *a, cairo_t *cr, int w, int h, gpointer data) {
+    (void)a; (void)w; (void)h;
+    int st = GPOINTER_TO_INT(data);
+    if (st >= WA_STATUS_READ) cairo_set_source_rgb(cr, 0.325, 0.741, 0.922); /* #53bdeb */
+    else cairo_set_source_rgba(cr, 0.682, 0.729, 0.757, 0.85); /* #aebac1 */
+    cairo_set_line_width(cr, 1.5);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    if (st == WA_STATUS_PENDING) {
+        cairo_arc(cr, 8, 6, 4.2, 0, 2 * 3.14159265);
+        cairo_move_to(cr, 8, 3.6); cairo_line_to(cr, 8, 6.2); cairo_line_to(cr, 10, 7.2);
+    } else if (st >= WA_STATUS_DELIVERY_ACK) {
+        cairo_move_to(cr, 1.5, 6.2); cairo_line_to(cr, 4.8, 9.4); cairo_line_to(cr, 10.6, 2.4);
+        cairo_move_to(cr, 7.6, 7.8); cairo_line_to(cr, 8.9, 9.4); cairo_line_to(cr, 14.7, 2.4);
+    } else {
+        cairo_move_to(cr, 3.5, 6.2); cairo_line_to(cr, 6.8, 9.4); cairo_line_to(cr, 12.6, 2.4);
+    }
+    cairo_stroke(cr);
+}
+
+GtkWidget *ui_make_tick_widget(int status) {
+    GtkWidget *da = gtk_drawing_area_new();
+    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(da), 16);
+    gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(da), 11);
+    gtk_widget_set_valign(da, GTK_ALIGN_END);
+    gtk_widget_set_margin_bottom(da, 2);
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(da), on_draw_tick, GINT_TO_POINTER(status), NULL);
+    return da;
 }
