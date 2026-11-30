@@ -2,6 +2,13 @@
 #include "store.h"
 
 #include <stdio.h>
+#include <string.h>
+
+static void norm_sig_jid(const char *jid, char *out, size_t cap) {
+    snprintf(out, cap, "%s", jid ? jid : "");
+    char *z = strstr(out, ":0@");
+    if (z) memmove(z, z + 2, strlen(z + 2) + 1);
+}
 
 static int read_migrating(const char *name, void *buf, size_t len) {
     char path[576];
@@ -24,14 +31,21 @@ int session_save(const wa_session_t *s) {
 }
 
 int session_load_sig(const char *jid, wa_signal_session_t *s) {
-    char path[576];
-    store_jid_path("sig_", jid, ".bin", path, sizeof(path));
-    return store_read_exact(path, s, sizeof(*s));
+    char norm[160], path[576];
+    norm_sig_jid(jid, norm, sizeof(norm));
+    store_jid_path("sig_", norm, ".bin", path, sizeof(path));
+    if (store_read_exact(path, s, sizeof(*s)) == 0) return 0;
+    if (strcmp(norm, jid) != 0) {
+        store_jid_path("sig_", jid, ".bin", path, sizeof(path));
+        return store_read_exact(path, s, sizeof(*s));
+    }
+    return -1;
 }
 
 void session_save_sig(const char *jid, const wa_signal_session_t *s) {
-    char path[576];
-    store_jid_path("sig_", jid, ".bin", path, sizeof(path));
+    char norm[160], path[576];
+    norm_sig_jid(jid, norm, sizeof(norm));
+    store_jid_path("sig_", norm, ".bin", path, sizeof(path));
     store_write_atomic(path, s, sizeof(*s));
 }
 

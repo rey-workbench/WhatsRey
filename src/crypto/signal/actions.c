@@ -51,6 +51,9 @@ static void parse_key_id(const uint8_t *p, size_t n, char *id, size_t cap) {
 int signal_extract_msg_action(const uint8_t *pb, size_t len, int *act_out, char *target_id,
                               size_t tid_cap, char *arg, size_t arg_cap) {
     *act_out = 0; if (tid_cap) target_id[0] = '\0'; if (arg_cap) arg[0] = '\0';
+    if (!pb || len == 0) return -1;
+    uint8_t pad = pb[len - 1];
+    if (pad >= 1 && pad <= 16 && pad <= len) len -= pad;
     size_t pos = 0, sn = 0, kn = 0, cn = 0; uint32_t fn, sfn, cfn; uint8_t wt, swt, cwt;
     const uint8_t *s, *k, *cx; uint64_t ptype = 99;
     while (pos < len && pb_read_tag(pb, len, &pos, &fn, &wt) == 0) {
