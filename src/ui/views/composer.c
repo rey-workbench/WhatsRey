@@ -81,6 +81,7 @@ GtkWidget *ui_build_composer(void) {
     gtk_box_append(GTK_BOX(pill), entry);
     gtk_box_append(GTK_BOX(pill), btn_mic); gtk_box_append(GTK_BOX(pill), btn_send);
     gtk_box_append(GTK_BOX(wrap), pill);
+    gtk_box_append(GTK_BOX(wrap), ui_build_rec_bar(pill));
     gtk_box_append(GTK_BOX(outer), wrap);
     return outer;
 }

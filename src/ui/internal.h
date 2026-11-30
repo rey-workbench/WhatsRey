@@ -62,6 +62,7 @@ GtkWidget *ui_build_composer(void);
 GtkWidget *ui_build_emoji_popover(void);
 GtkWidget *ui_build_attach_popover(void);
 void ui_show_media_preview(GtkWindow *parent, const char *filepath);
+GtkWidget *ui_build_rec_bar(GtkWidget *pill);
 void ui_on_voice_clicked(GtkButton *btn, gpointer data);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
 

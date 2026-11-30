@@ -24,16 +24,25 @@ static void add_act_item(GtkBox *box, GtkWidget *pop, const char *ico, const cha
     if (emo) snprintf(c->emoji, sizeof(c->emoji), "%s", emo);
     g_signal_connect_data(b, "clicked", G_CALLBACK(on_act_click), c, free_ctx, 0); gtk_box_append(box, b);
 }
+static GtkWidget *make_react_card(GtkWidget *pop, const wa_chat_msg_t *m) {
+    GtkWidget *erow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2); gtk_widget_add_css_class(erow, "wa-react-card");
+    static const char *EM[6] = {"\xF0\x9F\x91\x8D", "\xE2\x9D\xA4\xEF\xB8\x8F", "\xF0\x9F\x98\x82",
+                                "\xF0\x9F\x98\xAE", "\xF0\x9F\x98\xA2", "\xF0\x9F\x99\x8F"};
+    for (int i = 0; i < 6; ++i) {
+        add_act_item(GTK_BOX(erow), pop, NULL, EM[i], "emoji-btn", m, 2, EM[i]);
+        if (m->reaction[0] && strcmp(m->reaction, EM[i]) == 0)
+            gtk_widget_add_css_class(gtk_widget_get_last_child(erow), "react-active");
+    }
+    return erow;
+}
 static GtkWidget *make_react_btn(const wa_chat_msg_t *m) {
     GtkWidget *mb = gtk_menu_button_new(), *pop = gtk_popover_new();
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(mb), "face-smile-symbolic");
     gtk_widget_add_css_class(mb, "msg-react-btn"); gtk_widget_set_valign(mb, GTK_ALIGN_CENTER);
-    GtkWidget *erow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2); gtk_widget_add_css_class(erow, "react-bar");
-    static const char *EM[6] = {"\xF0\x9F\x91\x8D", "\xE2\x9D\xA4\xEF\xB8\x8F", "\xF0\x9F\x98\x82",
-                                "\xF0\x9F\x98\xAE", "\xF0\x9F\x98\xA2", "\xF0\x9F\x99\x8F"};
-    for (int i = 0; i < 6; ++i) add_act_item(GTK_BOX(erow), pop, NULL, EM[i], "emoji-btn", m, 2, EM[i]);
-    gtk_popover_set_child(GTK_POPOVER(pop), erow); gtk_menu_button_set_popover(GTK_MENU_BUTTON(mb), pop);
-    return mb;
+    gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
+    gtk_popover_set_position(GTK_POPOVER(pop), GTK_POS_TOP);
+    gtk_popover_set_child(GTK_POPOVER(pop), make_react_card(pop, m));
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(mb), pop); return mb;
 }
 static GtkWidget *make_menu_btn(const wa_chat_msg_t *m) {
     GtkWidget *mb = gtk_menu_button_new(), *pop = gtk_popover_new();
@@ -41,14 +50,21 @@ static GtkWidget *make_menu_btn(const wa_chat_msg_t *m) {
     gtk_widget_add_css_class(mb, "msg-hover-btn");
     gtk_widget_add_css_class(mb, m->from_me ? "msg-hover-me" : "msg-hover-them");
     gtk_widget_set_halign(mb, GTK_ALIGN_END); gtk_widget_set_valign(mb, GTK_ALIGN_START);
-    GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
+    gtk_popover_set_position(GTK_POPOVER(pop), GTK_POS_TOP);
+    GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    gtk_widget_add_css_class(col, "wa-menu-card");
+    gtk_widget_set_halign(col, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     add_act_item(GTK_BOX(col), pop, "mail-reply-sender-symbolic", "Balas", "msg-menu-item", m, 1, NULL);
     add_act_item(GTK_BOX(col), pop, "edit-copy-symbolic", "Salin", "msg-menu-item", m, 99, NULL);
     if (m->from_me) {
         add_act_item(GTK_BOX(col), pop, "document-edit-symbolic", "Edit", "msg-menu-item", m, 3, NULL);
+        GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(sep, "wa-menu-sep");
+        gtk_box_append(GTK_BOX(col), sep);
         add_act_item(GTK_BOX(col), pop, "user-trash-symbolic", "Hapus", "msg-menu-item", m, 4, NULL);
     }
-    gtk_popover_set_child(GTK_POPOVER(pop), col); gtk_menu_button_set_popover(GTK_MENU_BUTTON(mb), pop);
+    gtk_box_append(GTK_BOX(wrap), make_react_card(pop, m)); gtk_box_append(GTK_BOX(wrap), col);
+    gtk_popover_set_child(GTK_POPOVER(pop), wrap); gtk_menu_button_set_popover(GTK_MENU_BUTTON(mb), pop);
     return mb;
 }
 static void on_row_enter(GtkEventControllerMotion *c, double x, double y, gpointer d) {

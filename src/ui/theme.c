@@ -48,6 +48,7 @@ static const char WA_DARK_CSS[] =
     ".send-btn { background: #25d366; color: #111b21; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; }"
     ".send-btn:hover { background: #2fe070; }"
     ".rec-btn { background: #ef4444; color: #ffffff; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; }"
+    ".rec-dot { color: #ef4444; font-size: 12px; } .ptt-track { background: #53646e; min-height: 3px; border-radius: 2px; } .ptt-mic-badge { color: #25d366; background: #161717; border-radius: 999px; padding: 2px; }"
     ".emoji-btn { background: transparent; border: none; border-radius: 8px; font-family: \"Noto Color Emoji\"; font-size: 20px; min-width: 34px; min-height: 34px; padding: 2px; }"
     ".emoji-btn:hover { background: #2a2f32; }"
     "popover > contents { background: #233138; color: #e9edef; border: 1px solid #2b3942; border-radius: 12px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }"
@@ -82,8 +83,12 @@ static const char WA_DARK_CSS[] =
     ".msg-hover-them > button { background: linear-gradient(225deg, #202c33 58%, rgba(32,44,51,0) 100%); }"
     ".msg-react-btn, .msg-react-btn > button { background: transparent; color: #aebac1; border: none; box-shadow: none; border-radius: 999px; min-width: 28px; min-height: 28px; padding: 0; }"
     ".msg-react-btn > button:hover { background: rgba(255,255,255,0.08); color: #e9edef; } .msg-hover-btn > button:hover { color: #e9edef; }"
-    ".msg-menu-item { background: transparent; color: #e9edef; border: none; border-radius: 8px; padding: 8px 14px; min-width: 168px; font-size: 14px; }"
-    ".msg-menu-item:hover { background: #182229; } .react-bar { background: transparent; padding: 2px 4px; }"
+    ".msg-menu-item { background: transparent; color: #e9edef; border: none; border-radius: 10px; padding: 9px 14px; min-width: 175px; font-size: 14px; }"
+    ".msg-menu-item:hover { background: #26292b; }"
+    ".msg-pop > contents { background: transparent; border: none; box-shadow: none; padding: 0; }"
+    ".wa-react-card { background: #161717; border: 1px solid #2b2f31; border-radius: 999px; padding: 4px 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }"
+    ".wa-menu-card { background: #161717; border: 1px solid #2b2f31; border-radius: 16px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }"
+    ".wa-menu-sep { background: #2b2f31; min-height: 1px; margin: 4px 8px; } .react-active { background: rgba(255,255,255,0.12); border-radius: 999px; }"
     ".wa-logs { background: #0b141a; color: #8696a0; border-top: 1px solid #222e35; font-size: 11px; }";
 
 void ui_apply_theme(void) {

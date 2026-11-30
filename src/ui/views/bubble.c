@@ -1,10 +1,8 @@
 #include "ui/internal.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
 static void on_open_media(GtkButton *b, gpointer d) {
     (void)d;
     const char *path = g_object_get_data(G_OBJECT(b), "mpath");
@@ -33,18 +31,24 @@ GtkWidget *ui_make_doc_card(const char *raw) {
 }
 
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
-    if (!m->media_path[0] || !g_file_test(m->media_path, G_FILE_TEST_EXISTS)) return NULL;
-    if (strncmp(m->text, "[Gambar]", 8) == 0) {
+    int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
+    if (has_f && strncmp(m->text, "[Gambar]", 8) == 0) {
         GtkWidget *pic = gtk_picture_new_for_filename(m->media_path);
-        gtk_widget_set_size_request(pic, 240, 170);
-        return pic;
+        gtk_widget_set_size_request(pic, 240, 170); return pic;
     }
     if (strncmp(m->text, "[Audio]", 7) == 0 || strncmp(m->text, "[Voice Note]", 12) == 0) {
-        GtkWidget *b = gtk_button_new_with_label(strncmp(m->text, "[Voice", 6) == 0 ? "▶ Voice Note" : "▶ Putar Audio");
-        gtk_widget_add_css_class(b, "wa-chip");
-        g_object_set_data_full(G_OBJECT(b), "mpath", strdup(m->media_path), free);
-        g_signal_connect(b, "clicked", G_CALLBACK(on_open_media), NULL);
-        return b;
+        GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); gtk_widget_set_size_request(row, 230, -1);
+        GtkWidget *b = gtk_button_new_from_icon_name(has_f ? "media-playback-start-symbolic" : "folder-download-symbolic");
+        gtk_widget_add_css_class(b, "icon-btn");
+        if (has_f) { g_object_set_data_full(G_OBJECT(b), "mpath", strdup(m->media_path), free); g_signal_connect(b, "clicked", G_CALLBACK(on_open_media), NULL); }
+        GtkWidget *trk = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+        gtk_widget_add_css_class(trk, "ptt-track"); gtk_widget_set_hexpand(trk, TRUE); gtk_widget_set_valign(trk, GTK_ALIGN_CENTER);
+        char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
+        GtkWidget *ov = gtk_overlay_new(), *mic = gtk_image_new_from_icon_name("audio-input-microphone-symbolic");
+        gtk_widget_add_css_class(mic, "ptt-mic-badge"); gtk_widget_set_halign(mic, GTK_ALIGN_START); gtk_widget_set_valign(mic, GTK_ALIGN_END);
+        gtk_overlay_set_child(GTK_OVERLAY(ov), ui_make_avatar(pp, 38)); gtk_overlay_add_overlay(GTK_OVERLAY(ov), mic);
+        gtk_box_append(GTK_BOX(row), b); gtk_box_append(GTK_BOX(row), trk); gtk_box_append(GTK_BOX(row), ov);
+        return row;
     }
     return NULL;
 }
