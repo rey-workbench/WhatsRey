@@ -77,6 +77,19 @@ typedef struct {
 int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_notif_t *out);
 int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media_key[32],
                          const char *info, uint8_t **pt_out, size_t *pt_len);
+typedef enum { WA_MEDIA_IMAGE, WA_MEDIA_DOCUMENT, WA_MEDIA_AUDIO, WA_MEDIA_PTT, WA_MEDIA_VIDEO } wa_media_type_t;
+
+typedef struct {
+    uint8_t media_key[32], file_sha256[32], file_enc_sha256[32];
+    uint8_t *enc_data;
+    size_t enc_len, plain_len;
+} wa_media_enc_t;
+
+int signal_encrypt_media(const uint8_t *plain, size_t plain_len, const char *hkdf_info, wa_media_enc_t *out);
+int signal_encode_media_msg(wa_media_type_t type, const char *url, const char *direct_path,
+                            const char *mimetype, const char *filename, const char *caption,
+                            uint32_t seconds, const wa_media_enc_t *enc,
+                            uint8_t **out, size_t *out_len);
 int signal_aes_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16],
                            const uint8_t *ct, size_t ct_len,
                            uint8_t **pt_out, size_t *pt_len);

@@ -21,8 +21,11 @@ void wa_emit_refresh(void);
 
 typedef struct {
     int active;
+    int is_media;
+    int is_ptt;
     char jid[160];
     char text[1024];
+    char filepath[512];
 } wa_pending_t;
 
 extern wa_pending_t g_wa_pending;
@@ -35,6 +38,7 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
                             const char *to_jid, wa_signal_session_t *sig, const char *text);
 
 void wa_on_ui_send(const char *jid, const char *text);
+void wa_on_ui_send_media(const char *jid, const char *filepath, int is_ptt, const char *caption);
 void wa_on_ui_lookup(const char *jid);
 void wa_on_ui_pp(const char *jid);
 void wa_on_ui_presence(const char *jid);

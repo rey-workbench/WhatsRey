@@ -59,4 +59,14 @@ void test_history_notif_extract(void) {
     assert(strcmp(out.direct_path, "/v/t62.123-4/hist.enc") == 0);
     assert(memcmp(out.media_key, key, 32) == 0);
     pb_buf_free(&hsn); pb_buf_free(&pmsg); pb_buf_free(&msg);
+
+    const uint8_t sample[] = "hello media bytes 12345";
+    wa_media_enc_t enc;
+    assert(signal_encrypt_media(sample, sizeof(sample), "WhatsApp Image Keys", &enc) == 0);
+    uint8_t *dec = NULL, *mpb = NULL; size_t dlen = 0, mlen = 0;
+    assert(signal_decrypt_media(enc.enc_data, enc.enc_len, enc.media_key, "WhatsApp Image Keys", &dec, &dlen) == 0);
+    assert(dlen == sizeof(sample) && memcmp(dec, sample, dlen) == 0);
+    assert(signal_encode_media_msg(WA_MEDIA_PTT, "https://mmg/x", "/v/x", "audio/ogg", "vn.ogg", NULL, 5, &enc, &mpb, &mlen) == 0);
+    assert(mlen > 80);
+    free(dec); free(mpb); free(enc.enc_data);
 }

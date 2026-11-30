@@ -46,6 +46,7 @@ int main(int argc, char **argv) {
     };
     wa_set_events(&ev);
     ui_gtk_set_send_cb(wa_on_ui_send);
+    ui_gtk_set_media_cb(wa_on_ui_send_media);
     ui_gtk_set_lookup_cb(wa_on_ui_lookup);
     ui_gtk_set_pp_cb(wa_on_ui_pp);
     ui_gtk_set_presence_cb(wa_on_ui_presence);

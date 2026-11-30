@@ -17,8 +17,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available");
     wa_send_node(noise, ws, pr); wa_node_free(pr);
-    wa_emit_log("logged in!");
-    wa_request_appstate_sync(noise, ws);
+    wa_emit_log("logged in!"); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
 }
 
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node) {
@@ -86,6 +85,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
         else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
         else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
+        else if (strcmp(iq_id, "mconn_1") == 0) wa_handle_media_conn_iq(node);
         return 0;
     }
     if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 &&

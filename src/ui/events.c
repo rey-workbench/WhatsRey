@@ -9,6 +9,7 @@ typedef struct { int kind; char a[512]; char b[128]; } ui_msg_t;
 static volatile int g_refresh_pending = 0;
 
 void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
+void ui_gtk_set_media_cb(wa_media_fn cb) { g_ui.media_cb = cb; }
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; }
 void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
 void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; }

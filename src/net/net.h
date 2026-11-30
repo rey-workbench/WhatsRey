@@ -23,6 +23,9 @@ typedef struct {
 
 int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *path);
 int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **body_out, size_t *len_out);
+int tls_http_post(const char *host, uint16_t port, const char *path,
+                  const uint8_t *req_body, size_t req_len,
+                  uint8_t **resp_out, size_t *resp_len);
 int ws_tls_send_frame(ws_tls_t *ws, uint8_t opcode, const uint8_t *data, size_t len);
 int ws_tls_recv_frame(ws_tls_t *ws, uint8_t *opcode_out, uint8_t **data_out, size_t *len_out);
 void ws_tls_close(ws_tls_t *ws);

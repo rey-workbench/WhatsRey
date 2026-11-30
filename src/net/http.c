@@ -4,14 +4,23 @@
 #include <stdlib.h>
 #include <string.h>
 
-int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **body_out, size_t *len_out) {
+static int http_do(const char *method, const char *host, uint16_t port, const char *path,
+                   const uint8_t *req_body, size_t req_len,
+                   uint8_t **body_out, size_t *len_out) {
     if (net_has_crlf(host) || net_has_crlf(path)) return -1;
     ws_tls_t ws;
     if (net_tcp_tls_connect(&ws, host, port) != 0) return -1;
 
-    char req[1024];
-    int rlen = snprintf(req, sizeof(req), "GET %s HTTP/1.0\r\nHost: %s\r\n\r\n", path, host);
-    if (rlen <= 0 || net_ssl_write_exact(ws.ssl, (uint8_t *)req, (size_t)rlen) != 0) {
+    char req[2048];
+    int rlen = req_body
+        ? snprintf(req, sizeof(req),
+                   "%s %s HTTP/1.0\r\nHost: %s\r\nOrigin: https://web.whatsapp.com\r\n"
+                   "Content-Type: application/octet-stream\r\nContent-Length: %zu\r\n\r\n",
+                   method, path, host, req_len)
+        : snprintf(req, sizeof(req), "%s %s HTTP/1.0\r\nHost: %s\r\n\r\n", method, path, host);
+    if (rlen <= 0 || (size_t)rlen >= sizeof(req) ||
+        net_ssl_write_exact(ws.ssl, (uint8_t *)req, (size_t)rlen) != 0 ||
+        (req_body && req_len > 0 && net_ssl_write_exact(ws.ssl, req_body, req_len) != 0)) {
         ws_tls_close(&ws);
         return -1;
     }
@@ -36,22 +45,29 @@ int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **bo
 
     uint8_t *hdr_end = (uint8_t *)strstr((char *)buf, "\r\n\r\n");
     char *line_end = strstr((char *)buf, "\r\n");
-    if (!hdr_end || !line_end || strncmp((char *)buf, "HTTP/1.", 7) != 0) {
-        free(buf);
-        return -1;
-    }
+    if (!hdr_end || !line_end || strncmp((char *)buf, "HTTP/1.", 7) != 0) { free(buf); return -1; }
     *line_end = '\0';
     int is_200 = strstr((char *)buf, " 200 ") != NULL;
     *line_end = '\r';
     if (!is_200) { free(buf); return -1; }
 
-    size_t off = (size_t)(hdr_end + 4 - buf);
-    size_t blen = len - off;
-    uint8_t *body = malloc(blen ? blen : 1);
+    size_t off = (size_t)(hdr_end + 4 - buf), blen = len - off;
+    uint8_t *body = malloc(blen + 1);
     if (!body) { free(buf); return -1; }
     if (blen > 0) memcpy(body, buf + off, blen);
+    body[blen] = '\0';
     free(buf);
     *body_out = body;
     *len_out = blen;
     return 0;
+}
+
+int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **body_out, size_t *len_out) {
+    return http_do("GET", host, port, path, NULL, 0, body_out, len_out);
+}
+
+int tls_http_post(const char *host, uint16_t port, const char *path,
+                  const uint8_t *req_body, size_t req_len,
+                  uint8_t **resp_out, size_t *resp_len) {
+    return http_do("POST", host, port, path, req_body, req_len, resp_out, resp_len);
 }

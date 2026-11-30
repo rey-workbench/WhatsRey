@@ -33,6 +33,7 @@ typedef struct {
     wa_worker_fn worker;
     void *worker_arg;
     wa_send_fn send_cb;
+    wa_media_fn media_cb;
     wa_lookup_fn lookup_cb;
     wa_lookup_fn pp_cb;
     wa_lookup_fn presence_cb;
@@ -48,6 +49,9 @@ GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_build_chat_view(void);
 GtkWidget *ui_build_composer(void);
+GtkWidget *ui_build_emoji_popover(void);
+void ui_on_attach_clicked(GtkButton *btn, gpointer data);
+void ui_on_voice_clicked(GtkButton *btn, gpointer data);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
 
 void ui_format_jid(const char *jid, char *out, size_t cap);

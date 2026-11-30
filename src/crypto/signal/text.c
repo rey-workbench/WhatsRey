@@ -34,6 +34,12 @@ static int decode_msg_pb(const uint8_t *buf, size_t len, char *out, size_t cap) 
                 memcpy(out, p, n);
                 out[n] = '\0';
                 return 0;
+            } else if (field == 3 || field == 7 || field == 8 || field == 9) {
+                const char *tag = (field == 3) ? "[Gambar]" : (field == 7) ? "[Dokumen]"
+                                : (field == 8) ? "[Audio]" : "[Video]";
+                size_t n = strlen(tag) < cap - 1 ? strlen(tag) : cap - 1;
+                memcpy(out, tag, n); out[n] = '\0';
+                return 0;
             } else if (field == 6) {
                 if (decode_msg_pb(p, (size_t)blen, out, cap) == 0) return 0;
             } else if (field == 31) {
