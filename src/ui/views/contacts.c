@@ -45,15 +45,17 @@ void ui_fmt_contact_time(int64_t ts, char *out, size_t cap) {
 
 void ui_render_contacts(void) {
     if (!g_ui.lb_contacts) return;
+    g_ui.rendering_contacts = true;
     for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.lb_contacts)); c;) {
         GtkWidget *nx = gtk_widget_get_next_sibling(c);
         gtk_list_box_remove(g_ui.lb_contacts, c); c = nx;
     }
-    if (g_ui.search_query[0]) { ui_render_search_results(); return; }
+    if (g_ui.search_query[0]) { ui_render_search_results(); g_ui.rendering_contacts = false; return; }
     wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
-    if (!cs) return;
+    if (!cs) { g_ui.rendering_contacts = false; return; }
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
     if (g_ui.lbl_badge) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), FALSE);
+    GtkWidget *active_row = NULL;
     for (size_t i = 0; i < n; ++i) {
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
         if ((g_ui.filter_mode == 1 && !is_grp) || (g_ui.filter_mode == 2 && is_grp)) continue;
@@ -82,6 +84,9 @@ void ui_render_contacts(void) {
         gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);
         g_object_set_data_full(G_OBJECT(row), "jid", strdup(cs[i].jid), free);
         gtk_list_box_append(g_ui.lb_contacts, row);
+        if (g_ui.active_jid[0] && strcmp(cs[i].jid, g_ui.active_jid) == 0) active_row = row;
     }
+    if (active_row) gtk_list_box_select_row(g_ui.lb_contacts, GTK_LIST_BOX_ROW(active_row));
     free(cs);
+    g_ui.rendering_contacts = false;
 }

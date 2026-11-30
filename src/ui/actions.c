@@ -70,6 +70,7 @@ void ui_on_filter_chip(GtkButton *btn, gpointer data) {
 
 void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data) {
     (void)box; (void)data;
+    if (g_ui.rendering_contacts) return;
     const char *jid = row ? g_object_get_data(G_OBJECT(row), "jid") : NULL;
     if (jid) ui_select_chat(jid);
 }

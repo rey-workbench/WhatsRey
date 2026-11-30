@@ -24,6 +24,7 @@ typedef struct {
     char qr_text[512];
     uint8_t qr_modules[qrcodegen_BUFFER_LEN_MAX];
     bool has_qr;
+    bool rendering_contacts;
     char active_jid[128];
     char search_query[128];
     int filter_mode; /* 0=all, 1=groups, 2=direct */

@@ -90,6 +90,10 @@ void ui_render_messages(void) {
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
+    char disp[128], pp[576];
+    if (store_get_contact_name(jid, disp, sizeof(disp)) != 0 && g_ui.lookup_cb) g_ui.lookup_cb(jid);
+    store_jid_path("pp_", jid, ".jpg", pp, sizeof(pp));
+    if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) g_ui.pp_cb(jid);
     if (g_ui.presence_cb) g_ui.presence_cb(jid);
     ui_update_chat_header();
     ui_render_messages();
