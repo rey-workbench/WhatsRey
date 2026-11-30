@@ -1,0 +1,9 @@
+build/
+*.o
+*.out
+session.bin
+prekeys.bin
+adv_account.bin
+sig_*.bin
+contacts.tsv
+messages.tsv

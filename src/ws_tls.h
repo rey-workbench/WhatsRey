@@ -1,0 +1,29 @@
+#ifndef WS_TLS_H
+#define WS_TLS_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <openssl/ssl.h>
+
+#define WS_OP_CONT   0x0
+#define WS_OP_TEXT   0x1
+#define WS_OP_BINARY 0x2
+#define WS_OP_CLOSE  0x8
+#define WS_OP_PING   0x9
+#define WS_OP_PONG   0xA
+
+typedef struct {
+    int sock;
+    SSL_CTX *ctx;
+    SSL *ssl;
+    uint8_t rx_buf[4096];
+    size_t rx_pos;
+    size_t rx_len;
+} ws_tls_t;
+
+int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *path);
+int ws_tls_send_frame(ws_tls_t *ws, uint8_t opcode, const uint8_t *data, size_t len);
+int ws_tls_recv_frame(ws_tls_t *ws, uint8_t *opcode_out, uint8_t **data_out, size_t *len_out);
+void ws_tls_close(ws_tls_t *ws);
+
+#endif
