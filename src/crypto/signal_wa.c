@@ -465,6 +465,19 @@ int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap
     return decode_msg_pb(buf, unpadded, out, cap);
 }
 
+static int skip_pb_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire) {
+    if (wire == 0) { uint64_t v = 0; return pb_read_varint(buf, len, pos, &v); }
+    if (wire == 1) { if (*pos + 8 > len) return -1; *pos += 8; return 0; }
+    if (wire == 2) {
+        uint64_t blen = 0;
+        if (pb_read_varint(buf, len, pos, &blen) != 0 || *pos + blen > len) return -1;
+        *pos += (size_t)blen;
+        return 0;
+    }
+    if (wire == 5) { if (*pos + 4 > len) return -1; *pos += 4; return 0; }
+    return -1;
+}
+
 static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
     size_t pos = 0;
     while (pos < len) {
@@ -472,10 +485,7 @@ static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_
         if (pb_read_varint(buf, len, &pos, &tag) != 0) return -1;
         uint32_t field = (uint32_t)(tag >> 3);
         uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 0) {
-            uint64_t v = 0;
-            if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
-        } else if (wire == 2) {
+        if (wire == 2) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
             const uint8_t *p = buf + pos;
@@ -487,10 +497,17 @@ static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_
             } else if (field == 4 && blen == 32) {
                 memcpy(out->media_key, p, 32);
                 out->has_key = 1;
+            } else if (field == 11 && blen > 0 && !out->inline_payload) {
+                out->inline_payload = malloc((size_t)blen);
+                if (out->inline_payload) {
+                    memcpy(out->inline_payload, p, (size_t)blen);
+                    out->inline_len = (size_t)blen;
+                }
             }
-        } else return -1;
+        } else if (skip_pb_field(buf, len, &pos, wire) != 0) return -1;
     }
-    return (out->direct_path[0] && out->has_key) ? 0 : -1;
+    return ((out->inline_payload && out->inline_len > 0) ||
+            (out->direct_path[0] && out->has_key)) ? 0 : -1;
 }
 
 static int find_hist_in_proto_msg(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
@@ -500,16 +517,13 @@ static int find_hist_in_proto_msg(const uint8_t *buf, size_t len, wa_history_not
         if (pb_read_varint(buf, len, &pos, &tag) != 0) return -1;
         uint32_t field = (uint32_t)(tag >> 3);
         uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 0) {
-            uint64_t v = 0;
-            if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
-        } else if (wire == 2) {
+        if (wire == 2) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
             const uint8_t *p = buf + pos;
             pos += (size_t)blen;
             if (field == 9 && parse_hist_notif_pb(p, (size_t)blen, out) == 0) return 0;
-        } else return -1;
+        } else if (skip_pb_field(buf, len, &pos, wire) != 0) return -1;
     }
     return -1;
 }
@@ -525,16 +539,13 @@ int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_noti
         if (pb_read_varint(buf, unpadded, &pos, &tag) != 0) return -1;
         uint32_t field = (uint32_t)(tag >> 3);
         uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 0) {
-            uint64_t v = 0;
-            if (pb_read_varint(buf, unpadded, &pos, &v) != 0) return -1;
-        } else if (wire == 2) {
+        if (wire == 2) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, unpadded, &pos, &blen) != 0 || pos + blen > unpadded) return -1;
             const uint8_t *p = buf + pos;
             pos += (size_t)blen;
             if (field == 12 && find_hist_in_proto_msg(p, (size_t)blen, out) == 0) return 0;
-        } else return -1;
+        } else if (skip_pb_field(buf, unpadded, &pos, wire) != 0) return -1;
     }
     return -1;
 }

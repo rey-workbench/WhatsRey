@@ -70,6 +70,8 @@ typedef struct {
     char direct_path[256];
     uint8_t media_key[32];
     int has_key;
+    uint8_t *inline_payload;
+    size_t inline_len;
 } wa_history_notif_t;
 
 int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_notif_t *out);

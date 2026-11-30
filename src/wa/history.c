@@ -202,23 +202,35 @@ static void parse_pushname(const uint8_t *buf, size_t len) {
 void wa_process_history_sync(const wa_history_notif_t *notif) {
     uint8_t *enc = NULL, *gz = NULL, *raw = NULL;
     size_t enc_len = 0, gz_len = 0, raw_len = 0;
-    if (tls_http_get("mmg.whatsapp.net", 443, notif->direct_path, &enc, &enc_len) != 0) {
-        wa_emit_log("history sync: download failed");
-        return;
-    }
-    if (signal_decrypt_media(enc, enc_len, notif->media_key, "WhatsApp History Keys", &gz, &gz_len) != 0) {
-        free(enc);
-        wa_emit_log("history sync: decrypt failed");
-        return;
-    }
-    free(enc);
+    const uint8_t *z_in = NULL;
+    size_t z_len = 0;
 
-    if (inflate_zlib(gz, gz_len, &raw, &raw_len) != 0) {
+    if (notif->inline_payload && notif->inline_len > 0) {
+        z_in = notif->inline_payload;
+        z_len = notif->inline_len;
+    } else {
+        if (tls_http_get("mmg.whatsapp.net", 443, notif->direct_path, &enc, &enc_len) != 0) {
+            wa_emit_log("history sync: download failed");
+            return;
+        }
+        if (signal_decrypt_media(enc, enc_len, notif->media_key, "WhatsApp History Keys", &gz, &gz_len) != 0) {
+            free(enc);
+            wa_emit_log("history sync: decrypt failed");
+            return;
+        }
+        free(enc);
+        z_in = gz;
+        z_len = gz_len;
+    }
+
+    if (inflate_zlib(z_in, z_len, &raw, &raw_len) != 0) {
         free(gz);
+        free(notif->inline_payload);
         wa_emit_log("history sync: inflate failed");
         return;
     }
     free(gz);
+    free(notif->inline_payload);
 
     size_t pos = 0, convs = 0;
     while (pos < raw_len) {
