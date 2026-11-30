@@ -26,7 +26,6 @@ typedef struct {
 } wa_pending_t;
 
 extern wa_pending_t g_wa_pending;
-extern char g_wa_pp_jid[128];
 
 uint32_t wa_rand_u32(void);
 void wa_send_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node);

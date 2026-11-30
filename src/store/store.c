@@ -1,11 +1,13 @@
 #include "store.h"
 
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 static char g_data_dir[512] = {0};
 
@@ -49,52 +51,54 @@ void store_jid_path(const char *prefix, const char *jid, const char *ext, char *
     store_path(fname, out, cap);
 }
 
+#define STORE_BIN_MAGIC   0x54534157U /* "WAST" */
+#define STORE_BIN_VERSION 2U
+
+typedef struct {
+    uint32_t magic;
+    uint32_t version;
+    uint32_t contact_count;
+    uint32_t msg_count;
+} store_hdr_t;
+
 static pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 static int g_batch_depth = 0;
-static int g_dirty_contacts = 0;
-static int g_dirty_msgs = 0;
+static int g_dirty = 0;
 static wa_contact_t g_contacts[STORE_MAX_CONTACTS];
 static size_t g_contact_count = 0;
 static wa_chat_msg_t g_msgs[STORE_MAX_MSGS];
 static size_t g_msg_count = 0;
 
 static void sanitize_field(const char *in, char *out, size_t cap) {
+    snprintf(out, cap, "%s", in);
+}
+
+static void flatten_preview(const char *in, char *out, size_t cap) {
     size_t j = 0;
     for (size_t i = 0; in[i] && j + 1 < cap; ++i) {
         char c = in[i];
-        out[j++] = (c == '\t' || c == '\n' || c == '\r') ? ' ' : c;
+        out[j++] = (c == '\n' || c == '\r' || c == '\t') ? ' ' : c;
     }
     out[j] = '\0';
 }
 
-static void save_contacts_locked(void) {
-    if (g_batch_depth > 0) { g_dirty_contacts = 1; return; }
-    char path[576];
-    store_path("contacts.tsv", path, sizeof(path));
-    FILE *f = fopen(path, "w");
-    if (!f) return;
-    for (size_t i = 0; i < g_contact_count; ++i) {
-        fprintf(f, "%s\t%s\t%s\t%lld\n",
-                g_contacts[i].jid, g_contacts[i].name,
-                g_contacts[i].last_msg, (long long)g_contacts[i].last_ts);
-    }
+static void save_store_locked(void) {
+    if (g_batch_depth > 0) { g_dirty = 1; return; }
+    char path[576], tmp[592];
+    store_path("store.bin", path, sizeof(path));
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return;
+    FILE *f = fdopen(fd, "wb");
+    if (!f) { close(fd); return; }
+    store_hdr_t hdr = {STORE_BIN_MAGIC, STORE_BIN_VERSION, (uint32_t)g_contact_count, (uint32_t)g_msg_count};
+    int ok = fwrite(&hdr, sizeof(hdr), 1, f) == 1 &&
+             (g_contact_count == 0 || fwrite(g_contacts, sizeof(wa_contact_t), g_contact_count, f) == g_contact_count) &&
+             (g_msg_count == 0 || fwrite(g_msgs, sizeof(wa_chat_msg_t), g_msg_count, f) == g_msg_count);
     fclose(f);
-    g_dirty_contacts = 0;
-}
-
-static void save_messages_locked(void) {
-    if (g_batch_depth > 0) { g_dirty_msgs = 1; return; }
-    char path[576];
-    store_path("messages.tsv", path, sizeof(path));
-    FILE *f = fopen(path, "w");
-    if (!f) return;
-    for (size_t i = 0; i < g_msg_count; ++i) {
-        fprintf(f, "%s\t%d\t%lld\t%s\n",
-                g_msgs[i].jid, g_msgs[i].from_me,
-                (long long)g_msgs[i].ts, g_msgs[i].text);
-    }
-    fclose(f);
-    g_dirty_msgs = 0;
+    if (ok) rename(tmp, path);
+    else remove(tmp);
+    g_dirty = 0;
 }
 
 void store_begin_batch(void) {
@@ -106,10 +110,7 @@ void store_begin_batch(void) {
 void store_end_batch(void) {
     pthread_mutex_lock(&g_store_mu);
     if (g_batch_depth > 0) g_batch_depth--;
-    if (g_batch_depth == 0) {
-        if (g_dirty_contacts) save_contacts_locked();
-        if (g_dirty_msgs) save_messages_locked();
-    }
+    if (g_batch_depth == 0 && g_dirty) save_store_locked();
     pthread_mutex_unlock(&g_store_mu);
 }
 
@@ -117,46 +118,26 @@ void store_init(void) {
     pthread_mutex_lock(&g_store_mu);
     g_contact_count = 0;
     g_msg_count = 0;
-
     char path[576];
-    store_path("contacts.tsv", path, sizeof(path));
-    FILE *fc = fopen(path, "r");
-    if (fc) {
-        char line[1024];
-        while (fgets(line, sizeof(line), fc) && g_contact_count < STORE_MAX_CONTACTS) {
-            line[strcspn(line, "\r\n")] = '\0';
-            char *p1 = strchr(line, '\t');
-            char *p2 = p1 ? strchr(p1 + 1, '\t') : NULL;
-            char *p3 = p2 ? strchr(p2 + 1, '\t') : NULL;
-            if (!p1 || !p2 || !p3) continue;
-            *p1 = *p2 = *p3 = '\0';
-            wa_contact_t *c = &g_contacts[g_contact_count++];
-            snprintf(c->jid, sizeof(c->jid), "%.*s", (int)(sizeof(c->jid) - 1), line);
-            snprintf(c->name, sizeof(c->name), "%.*s", (int)(sizeof(c->name) - 1), p1 + 1);
-            snprintf(c->last_msg, sizeof(c->last_msg), "%.*s", (int)(sizeof(c->last_msg) - 1), p2 + 1);
-            c->last_ts = atoll(p3 + 1);
+    store_path("store.bin", path, sizeof(path));
+    FILE *f = fopen(path, "rb");
+    if (f) {
+        store_hdr_t hdr = {0};
+        int valid = fread(&hdr, sizeof(hdr), 1, f) == 1 &&
+                    hdr.magic == STORE_BIN_MAGIC && hdr.version == STORE_BIN_VERSION &&
+                    hdr.contact_count <= STORE_MAX_CONTACTS && hdr.msg_count <= STORE_MAX_MSGS;
+        if (valid) {
+            if (hdr.contact_count == 0 ||
+                fread(g_contacts, sizeof(wa_contact_t), hdr.contact_count, f) == hdr.contact_count) {
+                g_contact_count = hdr.contact_count;
+            }
+            if (hdr.msg_count == 0 ||
+                fread(g_msgs, sizeof(wa_chat_msg_t), hdr.msg_count, f) == hdr.msg_count) {
+                g_msg_count = hdr.msg_count;
+            }
         }
-        fclose(fc);
-    }
-
-    store_path("messages.tsv", path, sizeof(path));
-    FILE *fm = fopen(path, "r");
-    if (fm) {
-        char line[1024];
-        while (fgets(line, sizeof(line), fm) && g_msg_count < STORE_MAX_MSGS) {
-            line[strcspn(line, "\r\n")] = '\0';
-            char *p1 = strchr(line, '\t');
-            char *p2 = p1 ? strchr(p1 + 1, '\t') : NULL;
-            char *p3 = p2 ? strchr(p2 + 1, '\t') : NULL;
-            if (!p1 || !p2 || !p3) continue;
-            *p1 = *p2 = *p3 = '\0';
-            wa_chat_msg_t *m = &g_msgs[g_msg_count++];
-            snprintf(m->jid, sizeof(m->jid), "%.*s", (int)(sizeof(m->jid) - 1), line);
-            m->from_me = atoi(p1 + 1);
-            m->ts = atoll(p2 + 1);
-            snprintf(m->text, sizeof(m->text), "%.*s", (int)(sizeof(m->text) - 1), p3 + 1);
-        }
-        fclose(fm);
+        fclose(f);
+        if (!valid) remove(path);
     }
     pthread_mutex_unlock(&g_store_mu);
 }
@@ -179,7 +160,7 @@ void store_upsert_contact(const char *jid, const char *name) {
     if (c && name && name[0]) {
         sanitize_field(name, c->name, sizeof(c->name));
     }
-    save_contacts_locked();
+    save_store_locked();
     pthread_mutex_unlock(&g_store_mu);
 }
 
@@ -189,7 +170,7 @@ void store_update_contact_name(const char *jid, const char *name) {
     for (size_t i = 0; i < g_contact_count; ++i) {
         if (strcmp(g_contacts[i].jid, jid) == 0) {
             sanitize_field(name, g_contacts[i].name, sizeof(g_contacts[i].name));
-            save_contacts_locked();
+            save_store_locked();
             break;
         }
     }
@@ -216,6 +197,13 @@ void store_add_message(const char *jid, int from_me, int64_t ts, const char *tex
     if (!jid || !jid[0] || !text) return;
     if (ts <= 0) ts = (int64_t)time(NULL);
     pthread_mutex_lock(&g_store_mu);
+    for (size_t i = 0; i < g_msg_count; ++i) {
+        if (g_msgs[i].ts == ts && g_msgs[i].from_me == from_me &&
+            strcmp(g_msgs[i].jid, jid) == 0 && strcmp(g_msgs[i].text, text) == 0) {
+            pthread_mutex_unlock(&g_store_mu);
+            return;
+        }
+    }
     if (g_msg_count >= STORE_MAX_MSGS) {
         memmove(&g_msgs[0], &g_msgs[1], (STORE_MAX_MSGS - 1) * sizeof(wa_chat_msg_t));
         g_msg_count = STORE_MAX_MSGS - 1;
@@ -227,12 +215,11 @@ void store_add_message(const char *jid, int from_me, int64_t ts, const char *tex
     sanitize_field(text, m->text, sizeof(m->text));
 
     wa_contact_t *c = find_or_add_contact_locked(jid);
-    if (c) {
-        snprintf(c->last_msg, sizeof(c->last_msg), "%s", m->text);
+    if (c && ts >= c->last_ts) {
+        flatten_preview(m->text, c->last_msg, sizeof(c->last_msg));
         c->last_ts = ts;
     }
-    save_messages_locked();
-    save_contacts_locked();
+    save_store_locked();
     pthread_mutex_unlock(&g_store_mu);
 }
 
@@ -280,6 +267,8 @@ void store_clear(void) {
     g_contact_count = 0;
     g_msg_count = 0;
     char path[576];
+    store_path("store.bin", path, sizeof(path));
+    remove(path);
     store_path("contacts.tsv", path, sizeof(path));
     remove(path);
     store_path("messages.tsv", path, sizeof(path));

@@ -34,7 +34,6 @@ static struct {
     char jid[128];
 } g_pp_box = {0};
 
-char g_wa_pp_jid[128] = {0};
 wa_pending_t g_wa_pending = {0};
 
 static wa_events_t g_events = {0};
@@ -231,6 +230,7 @@ static void send_usync_lookup(noise_ctx_t *noise, ws_tls_t *ws, const char *jid)
     wa_node_add_child(q, wa_node_new("contact"));
     wa_node_add_child(q, wa_node_new("status"));
     wa_node_add_child(q, wa_node_new("business"));
+    wa_node_add_child(q, wa_node_new("lid"));
     wa_node_add_child(us, q);
 
     wa_node_t *lst = wa_node_new("list");
@@ -261,12 +261,13 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     pthread_mutex_unlock(&g_q_mu);
     if (l_jid[0]) send_usync_lookup(noise, ws, l_jid);
     if (pp_jid[0]) {
-        snprintf(g_wa_pp_jid, sizeof(g_wa_pp_jid), "%s", pp_jid);
+        char iq_id[140];
+        snprintf(iq_id, sizeof(iq_id), "pp_%s", pp_jid);
         wa_node_t *iq = wa_node_new("iq");
         wa_node_set_attr(iq, "to", "s.whatsapp.net");
         wa_node_set_attr(iq, "type", "get");
         wa_node_set_attr(iq, "xmlns", "w:profile:picture");
-        wa_node_set_attr(iq, "id", "pp_1");
+        wa_node_set_attr(iq, "id", iq_id);
         wa_node_set_attr(iq, "target", pp_jid);
         wa_node_t *pic = wa_node_new("picture");
         wa_node_set_attr(pic, "type", "preview");

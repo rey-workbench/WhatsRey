@@ -179,7 +179,18 @@ static void handle_usync_result(const wa_node_t *node) {
         const wa_node_t *biz = wa_node_find_child(u, "business");
         const wa_node_t *vn = wa_node_find_child(biz, "verified_name");
         const char *name = wa_node_get_attr(vn, "name");
-        store_upsert_contact(jid, name);
+        const wa_node_t *lid_n = wa_node_find_child(u, "lid");
+        const char *lid = wa_node_get_attr(lid_n, "val");
+        if (name && name[0]) {
+            store_update_contact_name(jid, name);
+            if (lid) store_update_contact_name(lid, name);
+        } else if (lid && strstr(jid, "@s.whatsapp.net")) {
+            char pn[64];
+            snprintf(pn, sizeof(pn), "%s", jid);
+            char *at = strchr(pn, '@');
+            if (at) *at = '\0';
+            store_update_contact_name(lid, pn);
+        }
     }
     wa_emit_refresh();
 }
@@ -206,10 +217,10 @@ static void *pp_download_worker(void *arg) {
     return NULL;
 }
 
-static void handle_pp_result(const wa_node_t *node) {
+static void handle_pp_result(const wa_node_t *node, const char *target_jid) {
     const wa_node_t *pic = wa_node_find_child(node, "picture");
     const char *url = wa_node_get_attr(pic, "url");
-    if (!url || strncmp(url, "https://", 8) != 0 || !g_wa_pp_jid[0]) return;
+    if (!url || strncmp(url, "https://", 8) != 0 || !target_jid || !target_jid[0]) return;
     const char *host_start = url + 8;
     const char *slash = strchr(host_start, '/');
     if (!slash) return;
@@ -220,7 +231,7 @@ static void handle_pp_result(const wa_node_t *node) {
     if (!dl) return;
     memcpy(dl->host, host_start, hlen);
     snprintf(dl->url_path, sizeof(dl->url_path), "%s", slash);
-    snprintf(dl->jid, sizeof(dl->jid), "%s", g_wa_pp_jid);
+    snprintf(dl->jid, sizeof(dl->jid), "%s", target_jid);
     pthread_t th;
     if (pthread_create(&th, NULL, pp_download_worker, dl) == 0) pthread_detach(th);
     else free(dl);
@@ -418,7 +429,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
     if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
         if (strcmp(iq_id, "getkey_1") == 0) handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) handle_usync_result(node);
-        else if (strcmp(iq_id, "pp_1") == 0) handle_pp_result(node);
+        else if (strncmp(iq_id, "pp_", 3) == 0) handle_pp_result(node, iq_id + 3);
         else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
         return 0;
     }

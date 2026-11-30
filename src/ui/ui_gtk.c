@@ -583,6 +583,8 @@ static void on_activate(GtkApplication *app, gpointer user_data) {
     gtk_box_append(GTK_BOX(vbox), exp);
 
     render_contacts_list();
+    GtkListBoxRow *first = gtk_list_box_get_row_at_index(g_app.lb_contacts, 0);
+    if (first) gtk_list_box_select_row(g_app.lb_contacts, first);
     gtk_window_present(GTK_WINDOW(win));
 
     if (g_app.worker) {

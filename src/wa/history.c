@@ -198,7 +198,7 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
 }
 
 static void parse_lid_mapping(const uint8_t *buf, size_t len) {
-    char lid[64] = {0}, pn[64] = {0};
+    char f1[64] = {0}, f2[64] = {0};
     size_t pos = 0;
     while (pos < len) {
         uint64_t tag = 0;
@@ -208,15 +208,17 @@ static void parse_lid_mapping(const uint8_t *buf, size_t len) {
         if (wire == 2 && (field == 1 || field == 2)) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            char *dst = (field == 1) ? lid : pn;
+            char *dst = (field == 1) ? f1 : f2;
             size_t n = (size_t)blen < 47 ? (size_t)blen : 47;
             memcpy(dst, buf + pos, n);
             dst[n] = '\0';
             pos += (size_t)blen;
         } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
-    if (lid[0] && !strchr(lid, '@')) strncat(lid, "@lid", sizeof(lid) - strlen(lid) - 1);
-    if (pn[0] && !strchr(pn, '@')) strncat(pn, "@s.whatsapp.net", sizeof(pn) - strlen(pn) - 1);
+    char *pn = f1, *lid = f2;
+    if (strstr(f1, "@lid") || strstr(f2, "@s.whatsapp.net")) { lid = f1; pn = f2; }
+    if (lid[0] && !strchr(lid, '@')) strncat(lid, "@lid", 63 - strlen(lid));
+    if (pn[0] && !strchr(pn, '@')) strncat(pn, "@s.whatsapp.net", 63 - strlen(pn));
     lid_map_add(lid, pn);
 }
 
