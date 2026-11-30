@@ -73,7 +73,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
 
     if (l_jid[0]) { if (strstr(l_jid, "@g.us")) wa_send_group_meta(noise, ws, l_jid); else wa_send_usync(noise, ws, l_jid); }
     if (pp_jid[0]) wa_send_pp_req(noise, ws, pp_jid);
-    if (pr_jid[0]) wa_send_presence_subscribe(noise, ws, pr_jid);
+    if (pr_jid[0]) { wa_send_presence_subscribe(noise, ws, pr_jid); if (!l_jid[0] && strstr(pr_jid, "@s.whatsapp.net")) wa_send_usync(noise, ws, pr_jid); }
     if (rd_jid[0]) wa_send_read_receipts(noise, ws, rd_jid);
     if (cs_jid[0]) wa_send_chatstate(noise, ws, sess, cs_jid, cs_comp);
     if (pc_ph[0]) wa_request_pairing_code(noise, ws, sess, pc_ph);

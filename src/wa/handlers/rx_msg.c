@@ -54,7 +54,7 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
     if (strstr(from, "status@broadcast") || strstr(from, "@newsletter")) return;
     int64_t ts = ts_str ? atoll(ts_str) : 0;
     const char *chat_jid = (sender_pn && sender_pn[0] && !part) ? sender_pn : from;
-    if (sender_pn && sender_pn[0] && !part && strcmp(from, sender_pn) != 0) store_merge_jid(from, sender_pn);
+    if (sender_pn && sender_pn[0] && !part && strcmp(from, sender_pn) != 0) hist_lid_add(from, sender_pn);
 
     int any_ok = 0;
     for (size_t i = 0; i < node->child_count; ++i) {

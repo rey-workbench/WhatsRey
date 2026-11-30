@@ -1,35 +1,48 @@
 #include "wa/internal.h"
-
 #include "proto/protobuf/pb.h"
 #include "store/store.h"
-
 #include <stdio.h>
 #include <string.h>
-
 #define LID_MAP_MAX 512
-
 typedef struct { char lid[64], pn[64]; } lid_map_entry_t;
+static struct { size_t cnt; lid_map_entry_t map[LID_MAP_MAX]; } g_lid = {0};
+static int g_lid_loaded = 0;
 
-static lid_map_entry_t g_lid_map[LID_MAP_MAX];
-static size_t g_lid_map_cnt = 0;
+static void lid_load(void) {
+    if (g_lid_loaded) return;
+    g_lid_loaded = 1;
+    char p[576]; store_path("lid_map.bin", p, sizeof(p));
+    if (store_read_exact(p, &g_lid, sizeof(g_lid)) != 0 || g_lid.cnt > LID_MAP_MAX) memset(&g_lid, 0, sizeof(g_lid));
+}
+
+static void strip_lid_dev(const char *in, char *out, size_t cap) {
+    snprintf(out, cap, "%s", in ? in : "");
+    char *col = strchr(out, ':'), *at = strchr(out, '@');
+    if (col && at && col < at) memmove(col, at, strlen(at) + 1);
+}
 
 void hist_lid_add(const char *lid, const char *pn) {
-    if (!lid[0] || !pn[0]) return;
-    store_merge_jid(lid, pn);
-    if (g_lid_map_cnt >= LID_MAP_MAX) return;
-    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
-        if (strcmp(g_lid_map[i].lid, lid) == 0) return;
-    }
-    snprintf(g_lid_map[g_lid_map_cnt].lid, 64, "%s", lid);
-    snprintf(g_lid_map[g_lid_map_cnt].pn, 64, "%s", pn);
-    g_lid_map_cnt++;
+    if (!lid || !lid[0] || !pn || !pn[0]) return;
+    lid_load();
+    char nl[64], np[64]; strip_lid_dev(lid, nl, sizeof(nl)); strip_lid_dev(pn, np, sizeof(np));
+    store_merge_jid(nl, np);
+    int st = 0; int64_t ls = 0;
+    if (store_get_presence(nl, &st, &ls) == 0) store_set_presence(np, st, ls);
+    if (g_lid.cnt >= LID_MAP_MAX) return;
+    for (size_t i = 0; i < g_lid.cnt; ++i) if (strcmp(g_lid.map[i].lid, nl) == 0) return;
+    snprintf(g_lid.map[g_lid.cnt].lid, 64, "%s", nl);
+    snprintf(g_lid.map[g_lid.cnt].pn, 64, "%s", np);
+    g_lid.cnt++;
+    char p[576]; store_path("lid_map.bin", p, sizeof(p));
+    store_write_atomic(p, &g_lid, sizeof(g_lid));
 }
 
 const char *hist_resolve_jid(const char *jid) {
     if (!jid || !strstr(jid, "@lid")) return jid;
-    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
-        if (strcmp(g_lid_map[i].lid, jid) == 0) return g_lid_map[i].pn;
-    }
+    lid_load();
+    char nl[64]; strip_lid_dev(jid, nl, sizeof(nl));
+    for (size_t i = 0; i < g_lid.cnt; ++i)
+        if (strcmp(g_lid.map[i].lid, nl) == 0) return g_lid.map[i].pn;
     return jid;
 }
 
