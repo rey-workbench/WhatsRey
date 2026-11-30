@@ -33,14 +33,12 @@ GtkWidget *ui_build_sidebar(void) {
     gtk_widget_set_margin_top(hdr, 12); gtk_widget_set_margin_start(hdr, 16);
     gtk_widget_set_margin_end(hdr, 12); gtk_widget_set_margin_bottom(hdr, 4);
     GtkWidget *title = gtk_label_new(APP_NAME);
-    gtk_widget_add_css_class(title, "sidebar-title");
-    gtk_widget_set_hexpand(title, TRUE); gtk_widget_set_halign(title, GTK_ALIGN_START);
+    gtk_widget_add_css_class(title, "sidebar-title"); gtk_widget_set_hexpand(title, TRUE);
+    gtk_widget_set_halign(title, GTK_ALIGN_START);
     GtkWidget *btn_add = gtk_button_new_from_icon_name("list-add-symbolic");
-    gtk_widget_add_css_class(btn_add, "new-chat-btn");
-    gtk_widget_set_tooltip_text(btn_add, "Obrolan baru");
+    gtk_widget_add_css_class(btn_add, "new-chat-btn"); gtk_widget_set_tooltip_text(btn_add, "Obrolan baru");
     g_signal_connect(btn_add, "clicked", G_CALLBACK(ui_on_toggle_add), NULL);
-    gtk_box_append(GTK_BOX(hdr), title); gtk_box_append(GTK_BOX(hdr), btn_add);
-    gtk_box_append(GTK_BOX(side), hdr);
+    gtk_box_append(GTK_BOX(hdr), title); gtk_box_append(GTK_BOX(hdr), btn_add); gtk_box_append(GTK_BOX(side), hdr);
 
     GtkWidget *search = gtk_entry_new();
     gtk_widget_add_css_class(search, "wa-search");

@@ -4,6 +4,7 @@
 /* Global application identity (Single Source of Truth) */
 #define APP_NAME        "WhatsRey"
 #define APP_ID          "com.rey.whatsrey"
+#define APP_ICON_PATH   "assets/hicolor/256x256/apps/" APP_ID ".png"
 #define APP_DATA_SUBDIR "wa_baileys"
 
 /* Default WhatsApp Web transport endpoint */

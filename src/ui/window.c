@@ -25,9 +25,12 @@ static GtkWidget *build_logs_drawer(void) {
 static void on_activate(GtkApplication *app, gpointer data) {
     (void)data;
     ui_apply_theme();
+    gtk_icon_theme_add_search_path(gtk_icon_theme_get_for_display(gdk_display_get_default()), "assets");
+    gtk_window_set_default_icon_name(APP_ID);
 
     GtkWidget *win = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(win), APP_NAME);
+    gtk_window_set_icon_name(GTK_WINDOW(win), APP_ID);
     gtk_window_set_default_size(GTK_WINDOW(win), 1120, 720);
 
     GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
