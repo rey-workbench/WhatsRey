@@ -45,12 +45,10 @@ static void ensure_popovers(hov_ctx_t *h) {
     gtk_popover_set_position(GTK_POPOVER(rpop), GTK_POS_TOP);
     gtk_popover_set_child(GTK_POPOVER(rpop), make_react_card(rpop, h));
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(h->rb), rpop);
-
     gtk_popover_set_has_arrow(GTK_POPOVER(mpop), FALSE); gtk_widget_add_css_class(mpop, "msg-pop");
     gtk_popover_set_position(GTK_POPOVER(mpop), GTK_POS_TOP);
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-    gtk_widget_add_css_class(col, "wa-menu-card");
-    gtk_widget_set_halign(col, h->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
+    gtk_widget_add_css_class(col, "wa-menu-card"); gtk_widget_set_halign(col, h->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     add_act_item(GTK_BOX(col), mpop, "mail-reply-sender-symbolic", "Balas", "msg-menu-item", h, 1, NULL);
     add_act_item(GTK_BOX(col), mpop, "edit-copy-symbolic", "Salin", "msg-menu-item", h, 99, NULL);
     if (h->from_me) {

@@ -1,13 +1,11 @@
 #include "internal.h"
 #include "config/app.h"
-
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
 typedef struct { char jid[128], name[128], last_msg[256]; int64_t last_ts; } contact_v4_t;
 typedef struct { char jid[128], id[64]; int from_me, status; int64_t ts; char text[512]; } msg_v4_t;
