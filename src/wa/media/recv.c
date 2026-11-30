@@ -18,17 +18,13 @@ static void *media_dl_worker(void *arg) {
     if (tls_http_get("mmg.whatsapp.net", 443, job->desc.direct_path, &enc, &elen) == 0 && elen > 10) {
         int t = (job->desc.type >= 0 && job->desc.type <= 4) ? job->desc.type : 1;
         if (signal_decrypt_media(enc, elen, job->desc.media_key, HKDF[t], &dec, &dlen) == 0 && dlen > 0) {
-            char path[576], tmp[592];
+            char path[576];
             const char *ext = (t == WA_MEDIA_DOCUMENT && strrchr(job->desc.filename, '.'))
                               ? strrchr(job->desc.filename, '.') : EXTS[t];
             store_jid_path("media_", job->msg_id, ext, path, sizeof(path));
-            snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-            FILE *f = fopen(tmp, "wb");
-            if (f) {
-                int ok = fwrite(dec, 1, dlen, f) == dlen;
-                fclose(f);
-                if (ok) { rename(tmp, path); store_set_msg_extra(job->msg_id, path, NULL); wa_emit_refresh(); }
-                else remove(tmp);
+            if (store_write_atomic(path, dec, dlen) == 0) {
+                store_set_msg_extra(job->msg_id, path, NULL);
+                wa_emit_refresh();
             }
             free(dec);
         }

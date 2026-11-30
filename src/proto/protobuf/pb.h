@@ -16,11 +16,15 @@ int pb_buf_append(pb_buf_t *b, const uint8_t *src, size_t len);
 int pb_write_varint(pb_buf_t *b, uint64_t v);
 int pb_write_tag(pb_buf_t *b, uint32_t field, uint8_t wire_type);
 int pb_write_u32(pb_buf_t *b, uint32_t field, uint32_t v);
+int pb_write_u64(pb_buf_t *b, uint32_t field, uint64_t v);
 int pb_write_bool(pb_buf_t *b, uint32_t field, int v);
 int pb_write_bytes(pb_buf_t *b, uint32_t field, const uint8_t *data, size_t len);
 int pb_write_string(pb_buf_t *b, uint32_t field, const char *s);
 
 int pb_read_varint(const uint8_t *buf, size_t len, size_t *pos, uint64_t *out);
+int pb_read_tag(const uint8_t *buf, size_t len, size_t *pos, uint32_t *fn, uint8_t *wt);
+int pb_read_sub(const uint8_t *buf, size_t len, size_t *pos, const uint8_t **sub, size_t *slen);
+int pb_read_str(const uint8_t *buf, size_t len, size_t *pos, char *out, size_t cap);
 
 int pb_encode_client_hello(const uint8_t eph[32], pb_buf_t *out);
 int pb_encode_client_finish(const uint8_t *stat, size_t stat_len,

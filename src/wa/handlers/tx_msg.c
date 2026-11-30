@@ -56,12 +56,10 @@ static int send_pb_stanza(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     if (signal_encrypt(sig, &sess->ident_kp, sess->reg_id, pt, pt_len, &ct, &ct_len, &is_pkmsg) != 0) return -1;
     session_save_sig(to_jid, sig);
     snprintf(msg_id_out, id_cap, "3EB0%08X", wa_rand_u32());
-    wa_node_t *msg = wa_node_new("message"), *parts = wa_node_new("participants"), *to_n = wa_node_new("to");
+    wa_node_t *msg = wa_node_new("message"), *parts = wa_node_new("participants");
     wa_node_set_attr(msg, "id", msg_id_out); wa_node_set_attr(msg, "to", to_jid); wa_node_set_attr(msg, "type", "text");
-    wa_node_set_attr(to_n, "jid", to_jid);
-    wa_node_t *enc = wa_make_bin_node("enc", ct, ct_len); free(ct);
-    wa_node_set_attr(enc, "v", "2"); wa_node_set_attr(enc, "type", is_pkmsg ? "pkmsg" : "msg");
-    wa_node_add_child(to_n, enc); wa_node_add_child(parts, to_n);
+    wa_node_add_child(parts, wa_make_enc_to_node(to_jid, ct, ct_len, is_pkmsg));
+    free(ct);
     wa_md_append_fanout(parts, sess, to_jid, pt, pt_len);
     wa_node_add_child(msg, parts);
     if (is_pkmsg) {

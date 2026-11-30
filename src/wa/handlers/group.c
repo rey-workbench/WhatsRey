@@ -71,10 +71,8 @@ void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
             if (session_load_sig(gc->members[i], &sig) != 0) continue;
             if (signal_encrypt(&sig, &sess->ident_kp, sess->reg_id, dist, dlen, &dct, &dcl, &pk) == 0) {
                 session_save_sig(gc->members[i], &sig);
-                wa_node_t *tn = wa_node_new("to"), *de = wa_make_bin_node("enc", dct, dcl); free(dct);
-                wa_node_set_attr(tn, "jid", gc->members[i]);
-                wa_node_set_attr(de, "v", "2"); wa_node_set_attr(de, "type", pk ? "pkmsg" : "msg");
-                wa_node_add_child(tn, de); wa_node_add_child(parts, tn);
+                wa_node_add_child(parts, wa_make_enc_to_node(gc->members[i], dct, dcl, pk));
+                free(dct);
             }
         }
         if (parts->child_count > 0) wa_node_add_child(msg, parts); else wa_node_free(parts);

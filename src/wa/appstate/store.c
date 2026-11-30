@@ -18,24 +18,14 @@ static int g_as_loaded = 0;
 static void as_load_keys(void) {
     if (g_as_loaded) return;
     g_as_loaded = 1;
-    char path[576];
-    store_path(AS_KEY_FILE, path, sizeof(path));
-    FILE *f = fopen(path, "rb");
-    if (!f) return;
-    size_t n = fread(&g_as_keys, 1, sizeof(g_as_keys), f);
-    fclose(f);
-    if (n != sizeof(g_as_keys) || g_as_keys.count > AS_MAX_KEYS) memset(&g_as_keys, 0, sizeof(g_as_keys));
+    char path[576]; store_path(AS_KEY_FILE, path, sizeof(path));
+    if (store_read_exact(path, &g_as_keys, sizeof(g_as_keys)) != 0 || g_as_keys.count > AS_MAX_KEYS)
+        memset(&g_as_keys, 0, sizeof(g_as_keys));
 }
 
 void as_save_keys(void) {
-    char path[576];
-    store_path(AS_KEY_FILE, path, sizeof(path));
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (fd < 0) return;
-    FILE *f = fdopen(fd, "wb");
-    if (!f) { close(fd); return; }
-    fwrite(&g_as_keys, 1, sizeof(g_as_keys), f);
-    fclose(f);
+    char path[576]; store_path(AS_KEY_FILE, path, sizeof(path));
+    store_write_atomic(path, &g_as_keys, sizeof(g_as_keys));
 }
 
 size_t as_key_count(void) { as_load_keys(); return g_as_keys.count; }

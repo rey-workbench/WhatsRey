@@ -21,12 +21,13 @@ void store_add_message_ex(const char *jid, const char *id, int from_me,
     if (!jid || !jid[0] || !text) return;
     if (ts <= 0) ts = (int64_t)time(NULL);
     pthread_mutex_lock(&g_store_mu);
-    for (size_t i = 0; i < g_msg_count; ++i) {
-        int id_match = (id && id[0] && g_msgs[i].id[0] && strcmp(g_msgs[i].id, id) == 0);
-        int dup = id_match || (g_msgs[i].ts == ts && g_msgs[i].from_me == from_me &&
-                               strcmp(g_msgs[i].jid, jid) == 0 && strcmp(g_msgs[i].text, text) == 0);
+    for (size_t i = g_msg_count; i > 0; --i) {
+        wa_chat_msg_t *cur = &g_msgs[i - 1];
+        int id_match = (id && id[0] && cur->id[0] && strcmp(cur->id, id) == 0);
+        int dup = id_match || (cur->ts == ts && cur->from_me == from_me &&
+                               strcmp(cur->jid, jid) == 0 && strcmp(cur->text, text) == 0);
         if (dup) {
-            if (status > g_msgs[i].status) { g_msgs[i].status = status; store_save_locked(); }
+            if (status > cur->status) { cur->status = status; store_save_locked(); }
             pthread_mutex_unlock(&g_store_mu);
             return;
         }

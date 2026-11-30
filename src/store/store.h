@@ -40,6 +40,8 @@ void store_begin_batch(void);
 void store_end_batch(void);
 void store_path(const char *name, char *out, size_t cap);
 void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap);
+int store_write_atomic(const char *path, const void *buf, size_t len);
+int store_read_exact(const char *path, void *buf, size_t len);
 void store_upsert_contact(const char *jid, const char *name);
 void store_update_contact_name(const char *jid, const char *name);
 void store_merge_jid(const char *old_jid, const char *new_jid);

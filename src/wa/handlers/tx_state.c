@@ -7,8 +7,7 @@
 
 void wa_send_read_receipts(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
     if (!jid || !jid[0]) return;
-    wa_chat_msg_t *ms = malloc(256 * sizeof(*ms));
-    if (!ms) return;
+    static wa_chat_msg_t ms[256];
     size_t n = store_get_messages(jid, ms, 256);
     int sent = 0;
     for (size_t i = n; i > 0 && sent < 8; --i) {
@@ -23,7 +22,6 @@ void wa_send_read_receipts(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
             sent++;
         }
     }
-    free(ms);
 }
 
 void wa_send_chatstate(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,

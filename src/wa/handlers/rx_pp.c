@@ -14,17 +14,9 @@ static void *pp_download_worker(void *arg) {
     uint8_t *img = NULL;
     size_t ilen = 0;
     if (tls_http_get(dl->host, 443, dl->url_path, &img, &ilen) == 0 && ilen > 0) {
-        char path[576], tmp[592];
+        char path[576];
         store_jid_path("pp_", dl->jid, ".jpg", path, sizeof(path));
-        snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-        FILE *f = fopen(tmp, "wb");
-        if (f) {
-            int ok = fwrite(img, 1, ilen, f) == ilen;
-            fclose(f);
-            if (ok) rename(tmp, path);
-            else remove(tmp);
-        }
-        wa_emit_refresh();
+        if (store_write_atomic(path, img, ilen) == 0) wa_emit_refresh();
     }
     free(img); free(dl);
     return NULL;

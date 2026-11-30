@@ -82,14 +82,14 @@ static gboolean on_idle_msg(gpointer data) {
     free(m);
     return G_SOURCE_REMOVE;
 }
-
 static void post_msg(int kind, const char *a, const char *b) {
     ui_msg_t *m = calloc(1, sizeof(*m));
     if (!m) return;
     m->kind = kind;
     if (a) snprintf(m->a, sizeof(m->a), "%s", a);
     if (b) snprintf(m->b, sizeof(m->b), "%s", b);
-    g_idle_add(on_idle_msg, m);
+    if (kind == 3) g_timeout_add(40, on_idle_msg, m);
+    else g_idle_add(on_idle_msg, m);
 }
 
 void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }

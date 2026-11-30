@@ -53,28 +53,6 @@ GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
     return NULL;
 }
 
-void ui_format_jid(const char *jid, char *out, size_t cap) {
-    snprintf(out, cap, "%s", jid);
-    char *at = strchr(out, '@'); if (at) *at = '\0';
-    char *col = strchr(out, ':'); if (col) *col = '\0';
-}
-
-GtkWidget *ui_make_avatar(const char *pp_path, int size) {
-    GtkWidget *slot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_set_size_request(slot, size, size);
-    gtk_widget_set_hexpand(slot, FALSE); gtk_widget_set_vexpand(slot, FALSE);
-    gtk_widget_set_halign(slot, GTK_ALIGN_START); gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
-    gtk_widget_set_overflow(slot, GTK_OVERFLOW_HIDDEN);
-    int has_pp = pp_path && g_file_test(pp_path, G_FILE_TEST_EXISTS);
-    GtkWidget *img = has_pp ? gtk_image_new_from_file(pp_path) : gtk_image_new_from_icon_name("avatar-default-symbolic");
-    gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? size : size / 2);
-    gtk_widget_set_size_request(img, size, size);
-    gtk_widget_set_halign(img, GTK_ALIGN_CENTER); gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
-    gtk_widget_add_css_class(slot, has_pp ? "avatar" : "avatar-default");
-    gtk_box_append(GTK_BOX(slot), img);
-    return slot;
-}
-
 void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview) {
     g_ui.reply_id[0] = '\0'; g_ui.edit_id[0] = '\0'; g_ui.reply_from_me = from_me;
     if (mode == 1 && msg_id) snprintf(g_ui.reply_id, sizeof(g_ui.reply_id), "%s", msg_id);

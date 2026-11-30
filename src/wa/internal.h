@@ -30,6 +30,7 @@ void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session
                               const char *to_jid, wa_signal_session_t *sig, int act,
                               const char *target_id, int from_me, const char *arg);
 void wa_md_set_devices(const char *jid, const char devs[][96], size_t n);
+wa_node_t *wa_make_enc_to_node(const char *jid, const uint8_t *ct, size_t len, int is_pkmsg);
 size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n);
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len);

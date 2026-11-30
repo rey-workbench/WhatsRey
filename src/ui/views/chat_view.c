@@ -36,8 +36,7 @@ void ui_render_messages(void) {
         GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_box_remove(g_ui.box_chat, c); c = nx;
     }
     if (!g_ui.active_jid[0]) return;
-    wa_chat_msg_t *msgs = malloc(256 * sizeof(*msgs));
-    if (!msgs) return;
+    static wa_chat_msg_t msgs[256];
     size_t n = store_get_messages(g_ui.active_jid, msgs, 256);
     time_t now = time(NULL); struct tm tm_now; localtime_r(&now, &tm_now);
     int last_day = -1;
@@ -80,7 +79,7 @@ void ui_render_messages(void) {
         } gtk_box_append(GTK_BOX(bubble), meta);
         gtk_box_append(g_ui.box_chat, ui_wrap_bubble_hover(bubble, &msgs[i]));
     }
-    free(msgs); g_idle_add(scroll_chat_bottom, NULL);
+    g_idle_add(scroll_chat_bottom, NULL);
 }
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;

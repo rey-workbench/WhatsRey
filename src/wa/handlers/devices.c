@@ -37,10 +37,8 @@ void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char 
         if (session_load_sig(devs[i], &dsig) == 0 &&
             signal_encrypt(&dsig, &sess->ident_kp, sess->reg_id, pt, pt_len, &dct, &dcl, &dpk) == 0) {
             session_save_sig(devs[i], &dsig);
-            wa_node_t *dn_n = wa_node_new("to"), *de = wa_make_bin_node("enc", dct, dcl); free(dct);
-            wa_node_set_attr(dn_n, "jid", devs[i]); wa_node_set_attr(de, "v", "2");
-            wa_node_set_attr(de, "type", dpk ? "pkmsg" : "msg");
-            wa_node_add_child(dn_n, de); wa_node_add_child(parts, dn_n);
+            wa_node_add_child(parts, wa_make_enc_to_node(devs[i], dct, dcl, dpk));
+            free(dct);
         }
     }
 }

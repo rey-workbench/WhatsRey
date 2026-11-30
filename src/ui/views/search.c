@@ -62,9 +62,8 @@ static void add_result_row(const char *jid, const char *pp, const char *title_ma
 }
 
 void ui_render_search_results(void) {
-    wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
-    wa_chat_msg_t *ms = malloc(64 * sizeof(*ms));
-    if (!cs || !ms) { free(cs); free(ms); return; }
+    static wa_contact_t cs[STORE_MAX_CONTACTS];
+    static wa_chat_msg_t ms[64];
     size_t cn = store_get_contacts(cs, STORE_MAX_CONTACTS);
     int chat_hdr = 0;
     for (size_t i = 0; i < cn; ++i) {
@@ -89,5 +88,4 @@ void ui_render_search_results(void) {
         add_result_row(ms[i].jid, NULL, nm, tm, tstr);
         g_free(nm); g_free(tm);
     }
-    free(cs); free(ms);
 }

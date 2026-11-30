@@ -28,8 +28,7 @@ void ui_render_contacts(void) {
         gtk_list_box_remove(g_ui.lb_contacts, c); c = nx;
     }
     if (g_ui.search_query[0]) { ui_render_search_results(); g_ui.rendering_contacts = false; return; }
-    wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
-    if (!cs) { g_ui.rendering_contacts = false; return; }
+    static wa_contact_t cs[STORE_MAX_CONTACTS];
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
     int total_unread = 0;
     for (size_t i = 0; i < n; ++i) total_unread += cs[i].unread;
@@ -78,6 +77,5 @@ void ui_render_contacts(void) {
         if (g_ui.active_jid[0] && strcmp(cs[i].jid, g_ui.active_jid) == 0) active_row = row;
     }
     if (active_row) gtk_list_box_select_row(g_ui.lb_contacts, GTK_LIST_BOX_ROW(active_row));
-    free(cs);
     g_ui.rendering_contacts = false;
 }

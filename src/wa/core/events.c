@@ -52,6 +52,15 @@ wa_node_t *wa_make_bin_node(const char *tag, const uint8_t *data, size_t len) {
     return n;
 }
 
+wa_node_t *wa_make_enc_to_node(const char *jid, const uint8_t *ct, size_t len, int is_pkmsg) {
+    wa_node_t *to_n = wa_node_new("to"), *enc = wa_make_bin_node("enc", ct, len);
+    wa_node_set_attr(to_n, "jid", jid);
+    wa_node_set_attr(enc, "v", "2");
+    wa_node_set_attr(enc, "type", is_pkmsg ? "pkmsg" : "msg");
+    wa_node_add_child(to_n, enc);
+    return to_n;
+}
+
 void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws) {
     wa_node_t *iq = wa_node_new("iq");
     wa_node_set_attr(iq, "to", "s.whatsapp.net");

@@ -2,34 +2,22 @@
 #include "store.h"
 
 #include <dirent.h>
-#include <fcntl.h>
 #include <openssl/crypto.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 
 wa_prekey_store_t g_prekeys = {0};
 
 void session_save_prekeys(void) {
     char path[576];
     store_path(WA_PREKEY_FILE, path, sizeof(path));
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (fd < 0) return;
-    FILE *f = fdopen(fd, "wb");
-    if (!f) { close(fd); return; }
-    fwrite(&g_prekeys, 1, sizeof(g_prekeys), f);
-    fclose(f);
+    store_write_atomic(path, &g_prekeys, sizeof(g_prekeys));
 }
 
 void session_load_or_init_prekeys(void) {
     char path[576];
     store_path(WA_PREKEY_FILE, path, sizeof(path));
-    FILE *f = fopen(path, "rb");
-    if (f) {
-        size_t n = fread(&g_prekeys, 1, sizeof(g_prekeys), f);
-        fclose(f);
-        if (n == sizeof(g_prekeys)) return;
-    }
+    if (store_read_exact(path, &g_prekeys, sizeof(g_prekeys)) == 0) return;
     memset(&g_prekeys, 0, sizeof(g_prekeys));
     for (size_t i = 0; i < WA_PREKEY_COUNT; ++i) {
         g_prekeys.keys[i].id = (uint32_t)(i + 1);
@@ -52,7 +40,8 @@ void session_clear(void) {
         struct dirent *ent;
         char spath[640];
         while ((ent = readdir(d)) != NULL) {
-            if (strncmp(ent->d_name, "sig_", 4) == 0 || strncmp(ent->d_name, "pp_", 3) == 0) {
+            if (strncmp(ent->d_name, "sig_", 4) == 0 || strncmp(ent->d_name, "pp_", 3) == 0 ||
+                strncmp(ent->d_name, "sk_", 3) == 0 || strncmp(ent->d_name, "media_", 6) == 0) {
                 store_path(ent->d_name, spath, sizeof(spath));
                 remove(spath);
             }
