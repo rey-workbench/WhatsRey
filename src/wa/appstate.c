@@ -299,6 +299,7 @@ void wa_handle_appstate_iq(const wa_node_t *node) {
     if (!col) return;
 
     size_t updated = 0;
+    store_begin_batch();
     const wa_node_t *snap = wa_node_find_child(col, "snapshot");
     if (snap && snap->content && snap->content_len > 0) {
         process_snapshot_bytes(snap->content, snap->content_len, &updated);
@@ -312,6 +313,7 @@ void wa_handle_appstate_iq(const wa_node_t *node) {
             }
         }
     }
+    store_end_batch();
     char msg[64];
     snprintf(msg, sizeof(msg), "appstate sync: %zu contacts updated", updated);
     printf("%s\n", msg);

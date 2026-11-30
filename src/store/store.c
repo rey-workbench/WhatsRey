@@ -50,6 +50,9 @@ void store_jid_path(const char *prefix, const char *jid, const char *ext, char *
 }
 
 static pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
+static int g_batch_depth = 0;
+static int g_dirty_contacts = 0;
+static int g_dirty_msgs = 0;
 static wa_contact_t g_contacts[STORE_MAX_CONTACTS];
 static size_t g_contact_count = 0;
 static wa_chat_msg_t g_msgs[STORE_MAX_MSGS];
@@ -65,6 +68,7 @@ static void sanitize_field(const char *in, char *out, size_t cap) {
 }
 
 static void save_contacts_locked(void) {
+    if (g_batch_depth > 0) { g_dirty_contacts = 1; return; }
     char path[576];
     store_path("contacts.tsv", path, sizeof(path));
     FILE *f = fopen(path, "w");
@@ -75,9 +79,11 @@ static void save_contacts_locked(void) {
                 g_contacts[i].last_msg, (long long)g_contacts[i].last_ts);
     }
     fclose(f);
+    g_dirty_contacts = 0;
 }
 
 static void save_messages_locked(void) {
+    if (g_batch_depth > 0) { g_dirty_msgs = 1; return; }
     char path[576];
     store_path("messages.tsv", path, sizeof(path));
     FILE *f = fopen(path, "w");
@@ -88,6 +94,23 @@ static void save_messages_locked(void) {
                 (long long)g_msgs[i].ts, g_msgs[i].text);
     }
     fclose(f);
+    g_dirty_msgs = 0;
+}
+
+void store_begin_batch(void) {
+    pthread_mutex_lock(&g_store_mu);
+    g_batch_depth++;
+    pthread_mutex_unlock(&g_store_mu);
+}
+
+void store_end_batch(void) {
+    pthread_mutex_lock(&g_store_mu);
+    if (g_batch_depth > 0) g_batch_depth--;
+    if (g_batch_depth == 0) {
+        if (g_dirty_contacts) save_contacts_locked();
+        if (g_dirty_msgs) save_messages_locked();
+    }
+    pthread_mutex_unlock(&g_store_mu);
 }
 
 void store_init(void) {

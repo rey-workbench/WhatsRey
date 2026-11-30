@@ -181,6 +181,7 @@ static void render_contacts_list(void) {
     }
 }
 
+static volatile int g_refresh_pending = 0;
 static void update_chat_header(void);
 
 static gboolean on_sync_pulse(gpointer data) {
@@ -239,6 +240,7 @@ static gboolean on_idle_msg(gpointer data) {
         gtk_text_buffer_insert(tb, &end, m->a, -1);
         gtk_text_buffer_insert(tb, &end, "\n", 1);
     } else if (m->kind == 3) {
+        __sync_lock_release(&g_refresh_pending);
         render_contacts_list();
         update_chat_header();
         render_chat_messages();
@@ -259,7 +261,11 @@ static void post_msg(int kind, const char *a, const char *b) {
 void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }
 void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
 void ui_gtk_log(const char *line) { post_msg(2, line, NULL); }
-void ui_gtk_refresh_chats(void) { post_msg(3, NULL, NULL); }
+void ui_gtk_refresh_chats(void) {
+    if (__sync_bool_compare_and_swap(&g_refresh_pending, 0, 1)) {
+        post_msg(3, NULL, NULL);
+    }
+}
 
 static void update_chat_header(void) {
     if (!g_app.lbl_chat_hdr || !g_app.active_jid[0]) return;

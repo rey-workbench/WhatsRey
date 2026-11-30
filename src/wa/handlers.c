@@ -5,6 +5,7 @@
 
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -183,6 +184,28 @@ static void handle_usync_result(const wa_node_t *node) {
     wa_emit_refresh();
 }
 
+typedef struct {
+    char host[128];
+    char url_path[512];
+    char jid[128];
+} pp_dl_t;
+
+static void *pp_download_worker(void *arg) {
+    pp_dl_t *dl = arg;
+    uint8_t *img = NULL;
+    size_t ilen = 0;
+    if (tls_http_get(dl->host, 443, dl->url_path, &img, &ilen) == 0) {
+        char path[576];
+        store_jid_path("pp_", dl->jid, ".jpg", path, sizeof(path));
+        FILE *f = fopen(path, "wb");
+        if (f) { fwrite(img, 1, ilen, f); fclose(f); }
+        free(img);
+        wa_emit_refresh();
+    }
+    free(dl);
+    return NULL;
+}
+
 static void handle_pp_result(const wa_node_t *node) {
     const wa_node_t *pic = wa_node_find_child(node, "picture");
     const char *url = wa_node_get_attr(pic, "url");
@@ -190,22 +213,17 @@ static void handle_pp_result(const wa_node_t *node) {
     const char *host_start = url + 8;
     const char *slash = strchr(host_start, '/');
     if (!slash) return;
-    char host[128];
     size_t hlen = (size_t)(slash - host_start);
-    if (hlen >= sizeof(host)) return;
-    memcpy(host, host_start, hlen);
-    host[hlen] = '\0';
+    if (hlen >= 128) return;
 
-    uint8_t *img = NULL;
-    size_t ilen = 0;
-    if (tls_http_get(host, 443, slash, &img, &ilen) != 0) return;
-
-    char path[576];
-    store_jid_path("pp_", g_wa_pp_jid, ".jpg", path, sizeof(path));
-    FILE *f = fopen(path, "wb");
-    if (f) { fwrite(img, 1, ilen, f); fclose(f); }
-    free(img);
-    wa_emit_refresh();
+    pp_dl_t *dl = calloc(1, sizeof(*dl));
+    if (!dl) return;
+    memcpy(dl->host, host_start, hlen);
+    snprintf(dl->url_path, sizeof(dl->url_path), "%s", slash);
+    snprintf(dl->jid, sizeof(dl->jid), "%s", g_wa_pp_jid);
+    pthread_t th;
+    if (pthread_create(&th, NULL, pp_download_worker, dl) == 0) pthread_detach(th);
+    else free(dl);
 }
 
 static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,

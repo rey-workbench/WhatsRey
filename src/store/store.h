@@ -22,6 +22,8 @@ typedef struct {
 } wa_chat_msg_t;
 
 void store_init(void);
+void store_begin_batch(void);
+void store_end_batch(void);
 void store_path(const char *name, char *out, size_t cap);
 void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap);
 void store_upsert_contact(const char *jid, const char *name);

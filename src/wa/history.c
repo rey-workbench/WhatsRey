@@ -278,6 +278,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
     free(notif->inline_payload);
 
     size_t pos = 0, convs = 0;
+    store_begin_batch();
     /* Pass 1: LID->PN mappings (HistorySync field 15) */
     while (pos < raw_len) {
         uint64_t tag = 0;
@@ -306,6 +307,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
             pos += (size_t)blen;
         } else if (pb_skip_field(raw, raw_len, &pos, wire) != 0) break;
     }
+    store_end_batch();
     free(raw);
 
     char msg[64];
