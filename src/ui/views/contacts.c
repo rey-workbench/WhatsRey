@@ -17,13 +17,15 @@ void ui_format_jid(const char *jid, char *out, size_t cap) {
 GtkWidget *ui_make_avatar(const char *pp_path, int size) {
     GtkWidget *slot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_size_request(slot, size, size);
+    gtk_widget_set_hexpand(slot, FALSE); gtk_widget_set_vexpand(slot, FALSE);
     gtk_widget_set_halign(slot, GTK_ALIGN_START); gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
     gtk_widget_set_overflow(slot, GTK_OVERFLOW_HIDDEN);
     int has_pp = pp_path && g_file_test(pp_path, G_FILE_TEST_EXISTS);
     GtkWidget *img = has_pp ? gtk_image_new_from_file(pp_path)
                             : gtk_image_new_from_icon_name("avatar-default-symbolic");
     gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? size : size / 2);
-    gtk_widget_set_hexpand(img, TRUE); gtk_widget_set_vexpand(img, TRUE);
+    gtk_widget_set_size_request(img, size, size);
+    gtk_widget_set_halign(img, GTK_ALIGN_CENTER); gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
     gtk_widget_add_css_class(slot, has_pp ? "avatar" : "avatar-default");
     gtk_box_append(GTK_BOX(slot), img);
     return slot;
@@ -61,10 +63,7 @@ void ui_render_contacts(void) {
     wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
     if (!cs) return;
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
-    if (g_ui.lbl_badge) {
-        char bstr[16]; snprintf(bstr, sizeof(bstr), "%zu", n);
-        gtk_label_set_text(g_ui.lbl_badge, bstr); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), n > 0);
-    }
+    if (g_ui.lbl_badge) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), FALSE);
     for (size_t i = 0; i < n; ++i) {
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
         if ((g_ui.filter_mode == 1 && !is_grp) || (g_ui.filter_mode == 2 && is_grp)) continue;
@@ -74,15 +73,19 @@ void ui_render_contacts(void) {
         store_jid_path("pp_", cs[i].jid, ".jpg", pp, sizeof(pp)); fmt_contact_time(cs[i].last_ts, tstr, sizeof(tstr));
 
         GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
+        gtk_widget_set_halign(hb, GTK_ALIGN_FILL); gtk_widget_set_hexpand(hb, TRUE);
         gtk_widget_set_margin_top(hb, 8); gtk_widget_set_margin_bottom(hb, 8);
         gtk_widget_set_margin_start(hb, 10); gtk_widget_set_margin_end(hb, 10);
         gtk_box_append(GTK_BOX(hb), ui_make_avatar(pp, 44));
-        gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_valign(vb, GTK_ALIGN_CENTER);
+        gtk_widget_set_halign(vb, GTK_ALIGN_FILL); gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_valign(vb, GTK_ALIGN_CENTER);
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+        gtk_widget_set_halign(top, GTK_ALIGN_FILL); gtk_widget_set_hexpand(top, TRUE);
         GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(cs[i].last_msg);
         gtk_widget_add_css_class(ln, "contact-name"); gtk_widget_add_css_class(lt, "contact-time"); gtk_widget_add_css_class(lp, "contact-preview");
-        gtk_label_set_xalign(GTK_LABEL(ln), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(ln), PANGO_ELLIPSIZE_END); gtk_widget_set_hexpand(ln, TRUE);
+        gtk_label_set_xalign(GTK_LABEL(ln), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(ln), PANGO_ELLIPSIZE_END);
+        gtk_widget_set_halign(ln, GTK_ALIGN_FILL); gtk_widget_set_hexpand(ln, TRUE);
         gtk_label_set_xalign(GTK_LABEL(lp), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(lp), PANGO_ELLIPSIZE_END);
+        gtk_widget_set_halign(lp, GTK_ALIGN_FILL); gtk_widget_set_hexpand(lp, TRUE);
         gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
         gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), lp); gtk_box_append(GTK_BOX(hb), vb);
 

@@ -90,6 +90,7 @@ GtkWidget *ui_build_sidebar(void) {
     gtk_box_append(GTK_BOX(side), build_qr_card());
 
     GtkWidget *sw = gtk_scrolled_window_new(), *lb = gtk_list_box_new();
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_vexpand(sw, TRUE); gtk_widget_add_css_class(lb, "wa-list");
     g_signal_connect(lb, "row-selected", G_CALLBACK(ui_on_row_selected), NULL);
     g_ui.lb_contacts = GTK_LIST_BOX(lb);

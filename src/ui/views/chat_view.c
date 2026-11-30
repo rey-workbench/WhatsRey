@@ -14,60 +14,74 @@ static gboolean scroll_chat_bottom(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
+static void fmt_date_pill(const struct tm *tm_now, const struct tm *tm_val, char *out, size_t cap) {
+    if (tm_now->tm_year == tm_val->tm_year && tm_now->tm_yday == tm_val->tm_yday)
+        snprintf(out, cap, "Hari ini");
+    else if (tm_now->tm_year == tm_val->tm_year && tm_now->tm_yday == tm_val->tm_yday + 1)
+        snprintf(out, cap, "Kemarin");
+    else snprintf(out, cap, "%02d/%02d/%04d", tm_val->tm_mday, tm_val->tm_mon + 1, tm_val->tm_year + 1900);
+}
+
 GtkWidget *ui_build_chat_view(void) {
+    GtkWidget *ov = gtk_overlay_new();
+    gtk_widget_set_hexpand(ov, TRUE);
+    gtk_widget_set_vexpand(ov, TRUE);
+    gtk_overlay_set_child(GTK_OVERLAY(ov), ui_build_chat_bg());
+
     GtkWidget *sw = gtk_scrolled_window_new();
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_add_css_class(sw, "wa-chat-bg");
-    gtk_widget_set_vexpand(sw, TRUE);
-    gtk_widget_set_hexpand(sw, TRUE);
+    gtk_widget_set_hexpand(sw, TRUE); gtk_widget_set_vexpand(sw, TRUE);
     g_ui.sw_chat = GTK_SCROLLED_WINDOW(sw);
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_widget_set_hexpand(box, TRUE); gtk_widget_set_halign(box, GTK_ALIGN_FILL);
     gtk_widget_set_margin_top(box, 12); gtk_widget_set_margin_bottom(box, 12);
     gtk_widget_set_margin_start(box, 24); gtk_widget_set_margin_end(box, 24);
     g_ui.box_chat = GTK_BOX(box);
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), box);
-    return sw;
+    gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw);
+    return ov;
 }
 
 void ui_render_messages(void) {
     if (!g_ui.box_chat) return;
     for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.box_chat)); c;) {
         GtkWidget *nx = gtk_widget_get_next_sibling(c);
-        gtk_box_remove(g_ui.box_chat, c);
-        c = nx;
+        gtk_box_remove(g_ui.box_chat, c); c = nx;
     }
     if (!g_ui.active_jid[0]) return;
 
     wa_chat_msg_t *msgs = malloc(256 * sizeof(*msgs));
     if (!msgs) return;
     size_t n = store_get_messages(g_ui.active_jid, msgs, 256);
-    for (size_t i = 0; i < n; ++i) {
-        struct tm tm_val;
-        time_t t = (time_t)msgs[i].ts;
-        localtime_r(&t, &tm_val);
-        char tstr[16];
-        snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
+    time_t now = time(NULL); struct tm tm_now; localtime_r(&now, &tm_now);
+    int last_day = -1;
 
+    for (size_t i = 0; i < n; ++i) {
+        struct tm tm_val; time_t t = (time_t)msgs[i].ts; localtime_r(&t, &tm_val);
+        int day_key = tm_val.tm_year * 400 + tm_val.tm_yday;
+        if (day_key != last_day) {
+            last_day = day_key;
+            char dstr[32]; fmt_date_pill(&tm_now, &tm_val, dstr, sizeof(dstr));
+            GtkWidget *pill = gtk_label_new(dstr);
+            gtk_widget_add_css_class(pill, "date-pill");
+            gtk_widget_set_halign(pill, GTK_ALIGN_CENTER);
+            gtk_box_append(g_ui.box_chat, pill);
+        }
+        char tstr[16]; snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
         GtkWidget *bubble = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
         gtk_widget_add_css_class(bubble, msgs[i].from_me ? "bubble-me" : "bubble-them");
         gtk_widget_set_halign(bubble, msgs[i].from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
-        if (msgs[i].from_me) gtk_widget_set_margin_start(bubble, 96);
-        else gtk_widget_set_margin_end(bubble, 96);
+        if (msgs[i].from_me) gtk_widget_set_margin_start(bubble, 80);
+        else gtk_widget_set_margin_end(bubble, 80);
 
-        GtkWidget *lbl_txt = gtk_label_new(msgs[i].text);
-        gtk_widget_add_css_class(lbl_txt, "bubble-text");
-        gtk_label_set_wrap(GTK_LABEL(lbl_txt), TRUE);
-        gtk_label_set_wrap_mode(GTK_LABEL(lbl_txt), PANGO_WRAP_WORD_CHAR);
-        gtk_label_set_max_width_chars(GTK_LABEL(lbl_txt), 54);
-        gtk_label_set_xalign(GTK_LABEL(lbl_txt), 0.0f);
-        gtk_label_set_selectable(GTK_LABEL(lbl_txt), TRUE);
-
-        GtkWidget *lbl_ts = gtk_label_new(tstr);
-        gtk_widget_add_css_class(lbl_ts, "bubble-time");
-        gtk_widget_set_valign(lbl_ts, GTK_ALIGN_END);
-
-        gtk_box_append(GTK_BOX(bubble), lbl_txt);
-        gtk_box_append(GTK_BOX(bubble), lbl_ts);
+        GtkWidget *lt = gtk_label_new(msgs[i].text), *ts = gtk_label_new(tstr);
+        gtk_widget_add_css_class(lt, "bubble-text"); gtk_widget_add_css_class(ts, "bubble-time");
+        gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
+        gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
+        gtk_label_set_selectable(GTK_LABEL(lt), TRUE); gtk_widget_set_valign(ts, GTK_ALIGN_END);
+        gtk_box_append(GTK_BOX(bubble), lt); gtk_box_append(GTK_BOX(bubble), ts);
         gtk_box_append(g_ui.box_chat, bubble);
     }
     free(msgs);
