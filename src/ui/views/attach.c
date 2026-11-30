@@ -63,7 +63,9 @@ GtkWidget *ui_build_attach_popover(void) {
     gtk_widget_set_size_request(vb, 190, -1);
     gtk_box_append(GTK_BOX(vb), make_item("text-x-generic-symbolic", "att-doc", "Dokumen", G_CALLBACK(on_pick_doc)));
     gtk_box_append(GTK_BOX(vb), make_item("image-x-generic-symbolic", "att-img", "Foto & Video", G_CALLBACK(on_pick_img)));
+    gtk_box_append(GTK_BOX(vb), make_item("camera-photo-symbolic", "att-cam", "Kamera", G_CALLBACK(on_pick_img)));
     gtk_box_append(GTK_BOX(vb), make_item("audio-x-generic-symbolic", "att-aud", "Audio", G_CALLBACK(on_pick_aud)));
+    gtk_box_append(GTK_BOX(vb), make_item("face-smile-symbolic", "att-stk", "Stiker baru", G_CALLBACK(on_pick_img)));
     gtk_popover_set_child(GTK_POPOVER(pop), vb);
     g_attach_pop = pop;
     return pop;
