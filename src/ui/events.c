@@ -18,12 +18,8 @@ void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
 void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; }
 static gboolean on_sync_pulse(gpointer data) {
     (void)data;
-    if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) {
-        g_ui.sync_timer = 0;
-        return G_SOURCE_REMOVE;
-    }
-    gtk_progress_bar_pulse(g_ui.sync_pb);
-    return G_SOURCE_CONTINUE;
+    if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) { g_ui.sync_timer = 0; return G_SOURCE_REMOVE; }
+    gtk_progress_bar_pulse(g_ui.sync_pb); return G_SOURCE_CONTINUE;
 }
 
 static void set_sync_loading(int active, const char *text) {
@@ -73,13 +69,15 @@ static gboolean on_idle_msg(gpointer data) {
         }
         GtkTextIter end; gtk_text_buffer_get_end_iter(tb, &end);
         gtk_text_buffer_insert(tb, &end, m->a, -1); gtk_text_buffer_insert(tb, &end, "\n", 1);
-    } else if (m->kind == 3) {
-        __sync_lock_release(&g_refresh_pending);
-        ui_render_contacts(); ui_update_chat_header(); ui_render_messages(); malloc_trim(0);
-    } else if (m->kind == 4) {
+    } else if (m->kind == 3 || m->kind == 4) {
         GApplication *app = g_application_get_default();
         GtkWindow *win = app ? gtk_application_get_active_window(GTK_APPLICATION(app)) : NULL;
-        if (app && (!win || !gtk_window_is_active(win))) {
+        int focused = (win && gtk_window_is_active(win));
+        if (m->kind == 3) {
+            __sync_lock_release(&g_refresh_pending);
+            if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
+            ui_render_contacts(); ui_update_chat_header(); ui_render_messages(); malloc_trim(0);
+        } else if (app && !focused) {
             GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
             g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
         }
