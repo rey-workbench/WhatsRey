@@ -180,14 +180,14 @@ void wa_server_hello_free(wa_server_hello_t *sh) {
     memset(sh, 0, sizeof(*sh));
 }
 
-static void write_be32(uint8_t out[4], uint32_t v) {
+void pb_write_be32(uint8_t out[4], uint32_t v) {
     out[0] = (uint8_t)((v >> 24) & 0xFF);
     out[1] = (uint8_t)((v >> 16) & 0xFF);
     out[2] = (uint8_t)((v >> 8) & 0xFF);
     out[3] = (uint8_t)(v & 0xFF);
 }
 
-static void write_be24(uint8_t out[3], uint32_t v) {
+void pb_write_be24(uint8_t out[3], uint32_t v) {
     out[0] = (uint8_t)((v >> 16) & 0xFF);
     out[1] = (uint8_t)((v >> 8) & 0xFF);
     out[2] = (uint8_t)(v & 0xFF);
@@ -256,8 +256,8 @@ int pb_encode_client_payload_reg(const wa_reg_data_t *reg, pb_buf_t *out) {
 
     /* DevicePairingData */
     uint8_t reg_id_be[4], skey_id_be[3];
-    write_be32(reg_id_be, reg->reg_id);
-    write_be24(skey_id_be, reg->skey_id);
+    pb_write_be32(reg_id_be, reg->reg_id);
+    pb_write_be24(skey_id_be, reg->skey_id);
     uint8_t keytype = 0x05;
     uint8_t build_hash[16] = {0};
     const char *ver_str = "2.3000.1043857760";

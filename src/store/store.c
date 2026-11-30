@@ -4,10 +4,39 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
-#define CONTACTS_FILE "contacts.tsv"
-#define MESSAGES_FILE "messages.tsv"
+static char g_data_dir[512] = {0};
+
+static void ensure_dir(const char *path) {
+    mkdir(path, 0700);
+}
+
+static void init_data_dir(void) {
+    if (g_data_dir[0]) return;
+    const char *xdg = getenv("XDG_DATA_HOME");
+    const char *home = getenv("HOME");
+    char base[448];
+    if (xdg && xdg[0]) {
+        snprintf(base, sizeof(base), "%s", xdg);
+        ensure_dir(base);
+    } else if (home && home[0]) {
+        snprintf(base, sizeof(base), "%s/.local", home);
+        ensure_dir(base);
+        snprintf(base, sizeof(base), "%s/.local/share", home);
+        ensure_dir(base);
+    } else {
+        snprintf(base, sizeof(base), ".");
+    }
+    snprintf(g_data_dir, sizeof(g_data_dir), "%s/wa_baileys", base);
+    ensure_dir(g_data_dir);
+}
+
+void store_path(const char *name, char *out, size_t cap) {
+    init_data_dir();
+    snprintf(out, cap, "%s/%s", g_data_dir, name);
+}
 
 static pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 static wa_contact_t g_contacts[STORE_MAX_CONTACTS];
@@ -25,7 +54,9 @@ static void sanitize_field(const char *in, char *out, size_t cap) {
 }
 
 static void save_contacts_locked(void) {
-    FILE *f = fopen(CONTACTS_FILE, "w");
+    char path[576];
+    store_path("contacts.tsv", path, sizeof(path));
+    FILE *f = fopen(path, "w");
     if (!f) return;
     for (size_t i = 0; i < g_contact_count; ++i) {
         fprintf(f, "%s\t%s\t%s\t%lld\n",
@@ -36,7 +67,9 @@ static void save_contacts_locked(void) {
 }
 
 static void save_messages_locked(void) {
-    FILE *f = fopen(MESSAGES_FILE, "w");
+    char path[576];
+    store_path("messages.tsv", path, sizeof(path));
+    FILE *f = fopen(path, "w");
     if (!f) return;
     for (size_t i = 0; i < g_msg_count; ++i) {
         fprintf(f, "%s\t%d\t%lld\t%s\n",
@@ -51,7 +84,9 @@ void store_init(void) {
     g_contact_count = 0;
     g_msg_count = 0;
 
-    FILE *fc = fopen(CONTACTS_FILE, "r");
+    char path[576];
+    store_path("contacts.tsv", path, sizeof(path));
+    FILE *fc = fopen(path, "r");
     if (fc) {
         char line[1024];
         while (fgets(line, sizeof(line), fc) && g_contact_count < STORE_MAX_CONTACTS) {
@@ -70,7 +105,8 @@ void store_init(void) {
         fclose(fc);
     }
 
-    FILE *fm = fopen(MESSAGES_FILE, "r");
+    store_path("messages.tsv", path, sizeof(path));
+    FILE *fm = fopen(path, "r");
     if (fm) {
         char line[1024];
         while (fgets(line, sizeof(line), fm) && g_msg_count < STORE_MAX_MSGS) {
@@ -162,7 +198,10 @@ void store_clear(void) {
     pthread_mutex_lock(&g_store_mu);
     g_contact_count = 0;
     g_msg_count = 0;
-    remove(CONTACTS_FILE);
-    remove(MESSAGES_FILE);
+    char path[576];
+    store_path("contacts.tsv", path, sizeof(path));
+    remove(path);
+    store_path("messages.tsv", path, sizeof(path));
+    remove(path);
     pthread_mutex_unlock(&g_store_mu);
 }

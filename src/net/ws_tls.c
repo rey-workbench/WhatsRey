@@ -63,8 +63,10 @@ int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *pa
         int fd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
         if (fd < 0) continue;
         struct timeval tv = {.tv_sec = 15, .tv_usec = 0};
+        int ka = 1;
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &ka, sizeof(ka));
         if (connect(fd, p->ai_addr, p->ai_addrlen) == 0) {
             ws->sock = fd;
             break;

@@ -1,5 +1,5 @@
 #include "noise.h"
-#include "pb.h"
+#include "proto/pb.h"
 
 #include <openssl/bn.h>
 #include <openssl/evp.h>

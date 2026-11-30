@@ -1,7 +1,7 @@
 #ifndef NOISE_H
 #define NOISE_H
 
-#include "ws_tls.h"
+#include "net/ws_tls.h"
 #include <stddef.h>
 #include <stdint.h>
 

@@ -1,6 +1,6 @@
 #include "ui_gtk.h"
 #include "qrcodegen.h"
-#include "store.h"
+#include "store/store.h"
 
 #include <dirent.h>
 #include <gtk/gtk.h>

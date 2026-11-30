@@ -1,0 +1,53 @@
+#include "store/session.h"
+#include "store/store.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+static void test_store_roundtrip(void) {
+    store_clear();
+    store_upsert_contact("628111@s.whatsapp.net", "Budi");
+    store_add_message("628111@s.whatsapp.net", 1, 1700000000, "halo");
+    store_add_message("628111@s.whatsapp.net", 0, 1700000005, "hai");
+
+    wa_contact_t cs[8];
+    assert(store_get_contacts(cs, 8) == 1);
+    assert(strcmp(cs[0].name, "Budi") == 0);
+    assert(strcmp(cs[0].last_msg, "hai") == 0);
+
+    wa_chat_msg_t ms[8];
+    assert(store_get_messages("628111@s.whatsapp.net", ms, 8) == 2);
+    assert(ms[0].from_me == 1 && strcmp(ms[0].text, "halo") == 0);
+    assert(ms[1].from_me == 0 && strcmp(ms[1].text, "hai") == 0);
+    store_clear();
+}
+
+static void test_session_permissions_and_clear(void) {
+    wa_session_t s = {.magic = WA_SESSION_MAGIC, .version = 1, .username = 628111ULL, .device = 1};
+    assert(session_save(&s) == 0);
+
+    char path[576];
+    store_path(WA_SESSION_FILE, path, sizeof(path));
+    struct stat st;
+    assert(stat(path, &st) == 0);
+    assert((st.st_mode & 0777) == 0600);
+
+    wa_session_t loaded = {0};
+    assert(session_load(&loaded) == 0);
+    assert(loaded.username == 628111ULL && loaded.device == 1);
+
+    session_clear();
+    assert(session_load(&loaded) != 0);
+}
+
+int main(void) {
+    setenv("XDG_DATA_HOME", "/tmp/wa_baileys_test", 1);
+    store_init();
+    test_store_roundtrip();
+    test_session_permissions_and_clear();
+    printf("integration tests passed!\n");
+    return 0;
+}

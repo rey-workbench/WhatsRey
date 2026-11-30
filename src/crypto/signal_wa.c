@@ -1,5 +1,5 @@
 #include "signal_wa.h"
-#include "pb.h"
+#include "proto/pb.h"
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>

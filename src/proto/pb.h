@@ -72,4 +72,7 @@ int pb_decode_adv_signed(const uint8_t *buf, size_t len, wa_adv_signed_t *out);
 int pb_decode_adv_key_index(const uint8_t *buf, size_t len, uint32_t *key_index_out);
 int pb_encode_adv_signed_reply(const wa_adv_signed_t *in, const uint8_t device_sig[64], pb_buf_t *out);
 
+void pb_write_be32(uint8_t out[4], uint32_t v);
+void pb_write_be24(uint8_t out[3], uint32_t v);
+
 #endif
