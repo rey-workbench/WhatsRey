@@ -65,6 +65,7 @@ int signal_decrypt_msg(wa_signal_session_t *sess,
 int signal_encode_text_msg(const char *text, uint8_t **out, size_t *out_len);
 int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap);
 int signal_decode_msg_pb_raw(const uint8_t *buf, size_t len, char *out, size_t cap);
+int signal_extract_device_sent_jid(const uint8_t *buf, size_t len, char *jid_out, size_t cap);
 
 typedef struct {
     char direct_path[256];
