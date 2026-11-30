@@ -94,7 +94,12 @@ fail:
     return -1;
 }
 
+static int has_crlf(const char *s) {
+    return !s || strpbrk(s, "\r\n") != NULL;
+}
+
 int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **body_out, size_t *len_out) {
+    if (has_crlf(host) || has_crlf(path)) return -1;
     ws_tls_t ws;
     if (tcp_tls_connect(&ws, host, port) != 0) return -1;
 
@@ -124,10 +129,15 @@ int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **bo
     buf[len] = '\0';
 
     uint8_t *hdr_end = (uint8_t *)strstr((char *)buf, "\r\n\r\n");
-    if (!hdr_end || strncmp((char *)buf, "HTTP/1.", 7) != 0 || !strstr((char *)buf, " 200 ")) {
+    char *line_end = strstr((char *)buf, "\r\n");
+    if (!hdr_end || !line_end || strncmp((char *)buf, "HTTP/1.", 7) != 0) {
         free(buf);
         return -1;
     }
+    *line_end = '\0';
+    int is_200 = strstr((char *)buf, " 200 ") != NULL;
+    *line_end = '\r';
+    if (!is_200) { free(buf); return -1; }
     size_t off = (size_t)(hdr_end + 4 - buf);
     size_t blen = len - off;
     uint8_t *body = malloc(blen ? blen : 1);
@@ -140,6 +150,7 @@ int tls_http_get(const char *host, uint16_t port, const char *path, uint8_t **bo
 }
 
 int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *path) {
+    if (has_crlf(host) || has_crlf(path)) return -1;
     if (tcp_tls_connect(ws, host, port) != 0) return -1;
 
     uint8_t nonce[16];

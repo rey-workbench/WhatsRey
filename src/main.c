@@ -7,6 +7,7 @@
 #include "ui/ui_gtk.h"
 #include "wa/wa.h"
 
+#include <openssl/crypto.h>
 #include <openssl/rand.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,6 +90,7 @@ static void *wa_worker(void *arg) {
             noise_free(&noise);
             noise_free(&noise);
         ws_tls_close(&ws);
+        OPENSSL_cleanse(&sess, sizeof(sess));
             wa_emit_state("DISCONNECTED", "noise_handshake failed, retrying");
             sleep((unsigned int)backoff);
             backoff = backoff < 32 ? backoff * 2 : 32;
@@ -149,6 +151,7 @@ static void *wa_worker(void *arg) {
 
         noise_free(&noise);
         ws_tls_close(&ws);
+        OPENSSL_cleanse(&sess, sizeof(sess));
         if (need_reconnect) {
             backoff = 1;
             sleep(1);

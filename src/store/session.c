@@ -3,6 +3,7 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <openssl/crypto.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -71,7 +72,7 @@ void session_clear(void) {
         }
         closedir(d);
     }
-    memset(&g_prekeys, 0, sizeof(g_prekeys));
+    OPENSSL_cleanse(&g_prekeys, sizeof(g_prekeys));
     store_clear();
 }
 

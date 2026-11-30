@@ -71,7 +71,12 @@ static lid_map_entry_t g_lid_map[LID_MAP_MAX];
 static size_t g_lid_map_cnt = 0;
 
 static void lid_map_add(const char *lid, const char *pn) {
-    if (!lid[0] || !pn[0] || g_lid_map_cnt >= LID_MAP_MAX) return;
+    if (!lid[0] || !pn[0]) return;
+    store_merge_jid(lid, pn);
+    if (g_lid_map_cnt >= LID_MAP_MAX) return;
+    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
+        if (strcmp(g_lid_map[i].lid, lid) == 0) return;
+    }
     snprintf(g_lid_map[g_lid_map_cnt].lid, 64, "%s", lid);
     snprintf(g_lid_map[g_lid_map_cnt].pn, 64, "%s", pn);
     g_lid_map_cnt++;

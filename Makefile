@@ -1,5 +1,5 @@
 CC      := gcc
-CFLAGS  := -std=c11 -O2 -Wall -Wextra -Werror -MMD -MP -D_POSIX_C_SOURCE=200809L -Isrc
+CFLAGS  := -std=c11 -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2 -MMD -MP -D_POSIX_C_SOURCE=200809L -Isrc
 GTK_INC := $(shell pkg-config --cflags gtk4 cairo 2>/dev/null)
 LDFLAGS := -lssl -lcrypto -lz -lpthread
 GTK_LIB := $(shell pkg-config --libs gtk4 cairo 2>/dev/null)

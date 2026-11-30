@@ -43,11 +43,30 @@ static void test_session_permissions_and_clear(void) {
     assert(session_load(&loaded) != 0);
 }
 
+static void test_merge_jid(void) {
+    store_clear();
+    store_upsert_contact("111@lid", "Budi");
+    store_add_message("111@lid", 0, 1700000001, "hai");
+    store_add_message("628111@s.whatsapp.net", 0, 1700000001, "hai");
+    store_add_message("628111@s.whatsapp.net", 1, 1700000002, "halo");
+    store_merge_jid("111@lid", "628111@s.whatsapp.net");
+
+    wa_contact_t cs[8];
+    assert(store_get_contacts(cs, 8) == 1);
+    assert(strcmp(cs[0].jid, "628111@s.whatsapp.net") == 0);
+    assert(strcmp(cs[0].name, "Budi") == 0);
+
+    wa_chat_msg_t ms[8];
+    assert(store_get_messages("628111@s.whatsapp.net", ms, 8) == 2);
+    store_clear();
+}
+
 int main(void) {
     setenv("XDG_DATA_HOME", "/tmp/wa_baileys_test", 1);
     store_init();
     test_store_roundtrip();
     test_session_permissions_and_clear();
+    test_merge_jid();
     printf("integration tests passed!\n");
     return 0;
 }

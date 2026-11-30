@@ -205,13 +205,21 @@ static void *pp_download_worker(void *arg) {
     pp_dl_t *dl = arg;
     uint8_t *img = NULL;
     size_t ilen = 0;
-    if (tls_http_get(dl->host, 443, dl->url_path, &img, &ilen) == 0) {
-        char path[576];
+    if (tls_http_get(dl->host, 443, dl->url_path, &img, &ilen) == 0 && ilen > 0) {
+        char path[576], tmp[592];
         store_jid_path("pp_", dl->jid, ".jpg", path, sizeof(path));
-        FILE *f = fopen(path, "wb");
-        if (f) { fwrite(img, 1, ilen, f); fclose(f); }
+        snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+        FILE *f = fopen(tmp, "wb");
+        if (f) {
+            int ok = fwrite(img, 1, ilen, f) == ilen;
+            fclose(f);
+            if (ok) rename(tmp, path);
+            else remove(tmp);
+        }
         free(img);
         wa_emit_refresh();
+    } else {
+        free(img);
     }
     free(dl);
     return NULL;

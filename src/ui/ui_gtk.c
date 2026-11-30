@@ -1,8 +1,8 @@
 #include "ui_gtk.h"
 #include "qrcodegen.h"
+#include "store/session.h"
 #include "store/store.h"
 
-#include <dirent.h>
 #include <gtk/gtk.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -371,27 +371,7 @@ static void on_copy_qr(GtkButton *btn, gpointer user_data) {
 
 static void on_reset_sess(GtkButton *btn, gpointer user_data) {
     (void)btn; (void)user_data;
-    const char *files[] = {"session.bin", "prekeys.bin", "adv_account.bin", "appstate_keys.bin"};
-    char path[576];
-    for (size_t i = 0; i < 4; ++i) {
-        remove(files[i]);
-        store_path(files[i], path, sizeof(path));
-        remove(path);
-    }
-    store_path("", path, sizeof(path));
-    DIR *d = opendir(path);
-    if (d) {
-        struct dirent *ent;
-        char spath[640];
-        while ((ent = readdir(d)) != NULL) {
-            if (strncmp(ent->d_name, "sig_", 4) == 0 || strncmp(ent->d_name, "pp_", 3) == 0) {
-                store_path(ent->d_name, spath, sizeof(spath));
-                remove(spath);
-            }
-        }
-        closedir(d);
-    }
-    store_clear();
+    session_clear();
     g_app.active_jid[0] = '\0';
     ui_gtk_set_state("RESET", "");
     ui_gtk_set_qr("");

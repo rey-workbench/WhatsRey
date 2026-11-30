@@ -459,9 +459,7 @@ static int send_wa_frame(ws_tls_t *ws, int with_intro, const uint8_t *data, size
 
 void noise_free(noise_ctx_t *ctx) {
     free(ctx->in_buf);
-    ctx->in_buf = NULL;
-    ctx->in_len = 0;
-    ctx->in_pos = 0;
+    OPENSSL_cleanse(ctx, sizeof(*ctx));
 }
 
 static int recv_wa_frame(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **data_out, size_t *len_out) {

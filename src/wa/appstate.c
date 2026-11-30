@@ -190,10 +190,8 @@ static void parse_contact_action(const uint8_t *buf, size_t len, const char *idx
     if (!name[0]) return;
     if (lid[0] && !strchr(lid, '@')) strncat(lid, "@lid", sizeof(lid) - strlen(lid) - 1);
     if (pn[0] && !strchr(pn, '@')) strncat(pn, "@s.whatsapp.net", sizeof(pn) - strlen(pn) - 1);
-    if (*updated < 5) {
-        printf("[appstate] idx=%s lid=%s pn=%s name=%s\n",
-               idx_jid ? idx_jid : "", lid, pn, name);
-    }
+    const char *target_pn = pn[0] ? pn : (idx_jid && strstr(idx_jid, "@s.whatsapp.net") ? idx_jid : NULL);
+    if (lid[0] && target_pn) store_merge_jid(lid, target_pn);
     if (idx_jid && idx_jid[0]) { store_update_contact_name(idx_jid, name); (*updated)++; }
     if (lid[0]) store_update_contact_name(lid, name);
     if (pn[0]) store_update_contact_name(pn, name);
