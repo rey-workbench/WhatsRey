@@ -10,21 +10,17 @@ static GtkWidget *make_chip(const char *label, int mode, int active) {
 
 static GtkWidget *build_qr_card(void) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    gtk_widget_add_css_class(box, "qr-card");
-    gtk_widget_set_visible(box, FALSE);
+    gtk_widget_add_css_class(box, "qr-card"); gtk_widget_set_visible(box, FALSE);
     GtkWidget *area = gtk_drawing_area_new();
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(area), 210);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(area), 210);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), ui_on_draw_qr, NULL, NULL);
-    gtk_widget_set_halign(area, GTK_ALIGN_CENTER);
-    g_ui.qr_area = area;
+    gtk_widget_set_halign(area, GTK_ALIGN_CENTER); g_ui.qr_area = area;
     GtkWidget *btn = gtk_button_new_with_label("Copy QR Payload");
     gtk_widget_add_css_class(btn, "wa-chip");
     g_signal_connect(btn, "clicked", G_CALLBACK(ui_on_copy_qr), NULL);
-    gtk_box_append(GTK_BOX(box), area);
-    gtk_box_append(GTK_BOX(box), btn);
-    g_ui.qr_box = box;
-    return box;
+    gtk_box_append(GTK_BOX(box), area); gtk_box_append(GTK_BOX(box), btn);
+    g_ui.qr_box = box; return box;
 }
 
 GtkWidget *ui_build_sidebar(void) {
@@ -51,6 +47,7 @@ GtkWidget *ui_build_sidebar(void) {
     gtk_entry_set_icon_from_icon_name(GTK_ENTRY(search), GTK_ENTRY_ICON_PRIMARY, "system-search-symbolic");
     gtk_widget_set_margin_start(search, 12); gtk_widget_set_margin_end(search, 12);
     g_signal_connect(search, "changed", G_CALLBACK(ui_on_search_changed), NULL);
+    g_signal_connect(search, "icon-release", G_CALLBACK(ui_on_search_icon), NULL);
     g_ui.ent_search = GTK_ENTRY(search);
     gtk_box_append(GTK_BOX(side), search);
 

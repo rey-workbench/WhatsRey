@@ -14,6 +14,9 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_set_attr(iq, "xmlns", "passive"); wa_node_set_attr(iq, "id", "active_1");
     wa_node_add_child(iq, wa_node_new("active"));
     wa_send_node(noise, ws, iq); wa_node_free(iq);
+    wa_node_t *pr = wa_node_new("presence");
+    wa_node_set_attr(pr, "type", "available");
+    wa_send_node(noise, ws, pr); wa_node_free(pr);
     wa_emit_log("logged in!");
     wa_request_appstate_sync(noise, ws);
 }
@@ -48,34 +51,31 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     wa_node_dump(node, 0);
     if (strcmp(node->tag, "failure") == 0) {
         const char *r = wa_node_get_attr(node, "reason");
-        if (r && (strcmp(r, "401") == 0 || strcmp(r, "403") == 0 || strcmp(r, "405") == 0)) {
-            session_clear();
-            wa_emit_state("DISCONNECTED", "logged out, re-pairing");
-        } else {
-            wa_emit_state("DISCONNECTED", "login failed, retrying");
-        }
+        if (r && (!strcmp(r, "401") || !strcmp(r, "403") || !strcmp(r, "405"))) {
+            session_clear(); wa_emit_state("DISCONNECTED", "logged out, re-pairing");
+        } else wa_emit_state("DISCONNECTED", "login failed, retrying");
         return 1;
     }
     if (strcmp(node->tag, "stream:error") == 0) {
         const char *code = wa_node_get_attr(node, "code");
         const char *ctype = wa_node_get_attr(wa_node_find_child(node, "conflict"), "type");
-        if ((code && strcmp(code, "401") == 0) || (ctype && strcmp(ctype, "device_removed") == 0)) {
-            session_clear();
-            wa_emit_state("DISCONNECTED", "device removed, re-pairing");
+        if ((code && !strcmp(code, "401")) || (ctype && !strcmp(ctype, "device_removed"))) {
+            session_clear(); wa_emit_state("DISCONNECTED", "device removed, re-pairing");
             return 1;
         }
         wa_emit_log("stream:error -> reconnecting with session.bin");
         return 1;
     }
     if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, sess); return 0; }
-
     const wa_node_t *pd = wa_node_find_child(node, "pair-device");
     if (pd) { wa_handle_pair_device(noise, ws, node, pd, sess); return 0; }
     if (wa_node_find_child(node, "pair-success")) { wa_handle_pair_success(noise, ws, node, sess); return 0; }
     if (strcmp(node->tag, "message") == 0) { wa_handle_incoming_message(noise, ws, node, sess); return 0; }
+    if (strcmp(node->tag, "presence") == 0 || strcmp(node->tag, "chatstate") == 0) { wa_handle_presence_node(node); return 0; }
+    if (strcmp(node->tag, "ack") == 0) { wa_handle_receipt_node(node); return 0; }
     if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
-        handle_stanza_ack(noise, ws, node);
-        return 0;
+        if (strcmp(node->tag, "receipt") == 0) wa_handle_receipt_node(node);
+        handle_stanza_ack(noise, ws, node); return 0;
     }
 
     const char *xmlns = wa_node_get_attr(node, "xmlns");

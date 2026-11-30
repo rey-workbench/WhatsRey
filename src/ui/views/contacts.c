@@ -31,18 +31,7 @@ GtkWidget *ui_make_avatar(const char *pp_path, int size) {
     return slot;
 }
 
-static int ci_contains(const char *hay, const char *needle) {
-    if (!needle[0]) return 1;
-    size_t nl = strlen(needle);
-    for (; *hay; ++hay) {
-        size_t i = 0;
-        while (i < nl && tolower((unsigned char)hay[i]) == tolower((unsigned char)needle[i])) i++;
-        if (i == nl) return 1;
-    }
-    return 0;
-}
-
-static void fmt_contact_time(int64_t ts, char *out, size_t cap) {
+void ui_fmt_contact_time(int64_t ts, char *out, size_t cap) {
     if (ts <= 0) { out[0] = '\0'; return; }
     time_t now = time(NULL), t = (time_t)ts;
     struct tm tm_now, tm_val;
@@ -60,6 +49,7 @@ void ui_render_contacts(void) {
         GtkWidget *nx = gtk_widget_get_next_sibling(c);
         gtk_list_box_remove(g_ui.lb_contacts, c); c = nx;
     }
+    if (g_ui.search_query[0]) { ui_render_search_results(); return; }
     wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
     if (!cs) return;
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
@@ -69,8 +59,7 @@ void ui_render_contacts(void) {
         if ((g_ui.filter_mode == 1 && !is_grp) || (g_ui.filter_mode == 2 && is_grp)) continue;
         char disp[128], pp[576], tstr[16];
         if (cs[i].name[0]) snprintf(disp, sizeof(disp), "%s", cs[i].name); else ui_format_jid(cs[i].jid, disp, sizeof(disp));
-        if (!ci_contains(disp, g_ui.search_query) && !ci_contains(cs[i].last_msg, g_ui.search_query)) continue;
-        store_jid_path("pp_", cs[i].jid, ".jpg", pp, sizeof(pp)); fmt_contact_time(cs[i].last_ts, tstr, sizeof(tstr));
+        store_jid_path("pp_", cs[i].jid, ".jpg", pp, sizeof(pp)); ui_fmt_contact_time(cs[i].last_ts, tstr, sizeof(tstr));
 
         GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
         gtk_widget_set_halign(hb, GTK_ALIGN_FILL); gtk_widget_set_hexpand(hb, TRUE);

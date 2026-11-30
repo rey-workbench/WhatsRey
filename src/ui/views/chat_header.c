@@ -3,6 +3,7 @@
 #include "store/store.h"
 
 #include <stdio.h>
+#include <time.h>
 
 static GtkWidget *g_hdr_avatar_slot = NULL;
 
@@ -11,6 +12,28 @@ static GtkWidget *hdr_icon_btn(const char *icon, const char *tip) {
     gtk_widget_add_css_class(b, "icon-btn");
     gtk_widget_set_tooltip_text(b, tip);
     return b;
+}
+
+static void fmt_presence(const char *jid, char *out, size_t cap) {
+    int st = WA_PRES_UNKNOWN;
+    int64_t ls = 0;
+    out[0] = '\0';
+    if (store_get_presence(jid, &st, &ls) != 0) return;
+    if (st == WA_PRES_AVAILABLE) snprintf(out, cap, "online");
+    else if (st == WA_PRES_COMPOSING) snprintf(out, cap, "mengetik...");
+    else if (st == WA_PRES_RECORDING) snprintf(out, cap, "merekam audio...");
+    else if (st == WA_PRES_UNAVAILABLE && ls > 0) {
+        time_t now = time(NULL), t = (time_t)ls;
+        struct tm tn, tv;
+        localtime_r(&now, &tn); localtime_r(&t, &tv);
+        if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday)
+            snprintf(out, cap, "terakhir dilihat hari ini pukul %02d:%02d", tv.tm_hour, tv.tm_min);
+        else if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday + 1)
+            snprintf(out, cap, "terakhir dilihat kemarin pukul %02d:%02d", tv.tm_hour, tv.tm_min);
+        else
+            snprintf(out, cap, "terakhir dilihat %02d/%02d/%04d pukul %02d:%02d",
+                     tv.tm_mday, tv.tm_mon + 1, tv.tm_year + 1900, tv.tm_hour, tv.tm_min);
+    }
 }
 
 GtkWidget *ui_build_chat_header(void) {
@@ -27,24 +50,19 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_widget_add_css_class(slot, "avatar-default");
     gtk_widget_set_visible(slot, FALSE);
     GtkWidget *img = gtk_image_new_from_icon_name("avatar-default-symbolic");
-    gtk_image_set_pixel_size(GTK_IMAGE(img), 20);
-    gtk_widget_set_size_request(img, 38, 38);
+    gtk_image_set_pixel_size(GTK_IMAGE(img), 20); gtk_widget_set_size_request(img, 38, 38);
     gtk_widget_set_halign(img, GTK_ALIGN_CENTER); gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(slot), img);
-    g_hdr_avatar_slot = slot;
-    g_ui.img_chat_hdr = GTK_IMAGE(img);
+    g_hdr_avatar_slot = slot; g_ui.img_chat_hdr = GTK_IMAGE(img);
     gtk_box_append(GTK_BOX(hdr), slot);
 
     GtkWidget *titles = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
     gtk_widget_set_hexpand(titles, TRUE); gtk_widget_set_valign(titles, GTK_ALIGN_CENTER);
-    GtkWidget *name = gtk_label_new("Pilih obrolan");
-    gtk_widget_add_css_class(name, "chat-title");
+    GtkWidget *name = gtk_label_new("Pilih obrolan"), *sub = gtk_label_new("");
+    gtk_widget_add_css_class(name, "chat-title"); gtk_widget_add_css_class(sub, "chat-sub");
     gtk_label_set_xalign(GTK_LABEL(name), 0.0f); gtk_widget_set_halign(name, GTK_ALIGN_FILL);
-    g_ui.lbl_chat_hdr = GTK_LABEL(name);
-    GtkWidget *sub = gtk_label_new("INIT");
-    gtk_widget_add_css_class(sub, "chat-sub");
     gtk_label_set_xalign(GTK_LABEL(sub), 0.0f); gtk_widget_set_halign(sub, GTK_ALIGN_FILL);
-    g_ui.lbl_chat_sub = GTK_LABEL(sub); g_ui.lbl_status = GTK_LABEL(sub);
+    g_ui.lbl_chat_hdr = GTK_LABEL(name); g_ui.lbl_chat_sub = GTK_LABEL(sub); g_ui.lbl_status = GTK_LABEL(sub);
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
     gtk_box_append(GTK_BOX(hdr), titles);
 
@@ -56,27 +74,24 @@ GtkWidget *ui_build_chat_header(void) {
 
 void ui_update_chat_header(void) {
     if (!g_ui.lbl_chat_hdr || !g_ui.active_jid[0]) return;
-    char disp[128];
+    char disp[128], psub[96];
     int has_name = (store_get_contact_name(g_ui.active_jid, disp, sizeof(disp)) == 0);
     if (!has_name) ui_format_jid(g_ui.active_jid, disp, sizeof(disp));
     gtk_label_set_text(g_ui.lbl_chat_hdr, disp);
-    if (g_ui.lbl_chat_sub) gtk_label_set_text(g_ui.lbl_chat_sub, "online");
+    fmt_presence(g_ui.active_jid, psub, sizeof(psub));
+    if (g_ui.lbl_chat_sub) {
+        gtk_label_set_text(g_ui.lbl_chat_sub, psub);
+        gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_chat_sub), psub[0] != '\0');
+    }
     if (!has_name && g_ui.lookup_cb) g_ui.lookup_cb(g_ui.active_jid);
     if (g_ui.img_chat_hdr && g_hdr_avatar_slot) {
-        char pp[576];
-        store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
-        if (g_file_test(pp, G_FILE_TEST_EXISTS)) {
-            gtk_image_set_from_file(g_ui.img_chat_hdr, pp);
-            gtk_image_set_pixel_size(g_ui.img_chat_hdr, 38);
-            gtk_widget_remove_css_class(g_hdr_avatar_slot, "avatar-default");
-            gtk_widget_add_css_class(g_hdr_avatar_slot, "avatar");
-        } else {
-            gtk_image_set_from_icon_name(g_ui.img_chat_hdr, "avatar-default-symbolic");
-            gtk_image_set_pixel_size(g_ui.img_chat_hdr, 20);
-            gtk_widget_remove_css_class(g_hdr_avatar_slot, "avatar");
-            gtk_widget_add_css_class(g_hdr_avatar_slot, "avatar-default");
-            if (g_ui.pp_cb) g_ui.pp_cb(g_ui.active_jid);
-        }
+        char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
+        int ok = g_file_test(pp, G_FILE_TEST_EXISTS);
+        if (ok) gtk_image_set_from_file(g_ui.img_chat_hdr, pp);
+        else { gtk_image_set_from_icon_name(g_ui.img_chat_hdr, "avatar-default-symbolic"); if (g_ui.pp_cb) g_ui.pp_cb(g_ui.active_jid); }
+        gtk_image_set_pixel_size(g_ui.img_chat_hdr, ok ? 38 : 20);
+        gtk_widget_remove_css_class(g_hdr_avatar_slot, ok ? "avatar-default" : "avatar");
+        gtk_widget_add_css_class(g_hdr_avatar_slot, ok ? "avatar" : "avatar-default");
         gtk_widget_set_visible(g_hdr_avatar_slot, TRUE);
     }
 }

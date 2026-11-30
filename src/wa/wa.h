@@ -37,6 +37,7 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
 void wa_on_ui_send(const char *jid, const char *text);
 void wa_on_ui_lookup(const char *jid);
 void wa_on_ui_pp(const char *jid);
+void wa_on_ui_presence(const char *jid);
 void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
 int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);

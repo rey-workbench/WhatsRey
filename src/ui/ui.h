@@ -12,6 +12,7 @@ void ui_gtk_log(const char *line);
 void ui_gtk_set_send_cb(wa_send_fn cb);
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb);
 void ui_gtk_set_pp_cb(wa_lookup_fn cb);
+void ui_gtk_set_presence_cb(wa_lookup_fn cb);
 void ui_gtk_refresh_chats(void);
 
 #endif

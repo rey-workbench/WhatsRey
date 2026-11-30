@@ -11,6 +11,9 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
                              const wa_session_t *sess);
 void wa_handle_usync_result(const wa_node_t *node);
 void wa_handle_pp_result(const wa_node_t *node, const char *target_jid);
+void wa_handle_presence_node(const wa_node_t *node);
+void wa_handle_receipt_node(const wa_node_t *node);
+void wa_send_presence_subscribe(noise_ctx_t *noise, ws_tls_t *ws, const char *jid);
 void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                 const wa_session_t *sess);
 

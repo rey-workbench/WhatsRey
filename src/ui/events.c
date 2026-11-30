@@ -11,6 +11,7 @@ static volatile int g_refresh_pending = 0;
 void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; }
 void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
+void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; }
 
 static gboolean on_sync_pulse(gpointer data) {
     (void)data;
@@ -25,10 +26,7 @@ static gboolean on_sync_pulse(gpointer data) {
 static void set_sync_loading(int active, const char *text) {
     if (!g_ui.sync_bar) return;
     gtk_widget_set_visible(g_ui.sync_bar, active != 0);
-    if (g_ui.sync_spin) {
-        if (active) gtk_spinner_start(g_ui.sync_spin);
-        else gtk_spinner_stop(g_ui.sync_spin);
-    }
+    if (g_ui.sync_spin) { if (active) gtk_spinner_start(g_ui.sync_spin); else gtk_spinner_stop(g_ui.sync_spin); }
     if (g_ui.lbl_sync && text) gtk_label_set_text(g_ui.lbl_sync, text);
     if (active && g_ui.sync_timer == 0) g_ui.sync_timer = g_timeout_add(90, on_sync_pulse, NULL);
 }
@@ -36,11 +34,12 @@ static void set_sync_loading(int active, const char *text) {
 static gboolean on_idle_msg(gpointer data) {
     ui_msg_t *m = data;
     if (m->kind == 0) {
-        if (g_ui.lbl_status) {
+        if (g_ui.lbl_status && !g_ui.active_jid[0]) {
             char buf[680];
             if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b);
             else snprintf(buf, sizeof(buf), "%s", m->a);
             gtk_label_set_text(g_ui.lbl_status, buf);
+            gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
         }
         if (strcmp(m->a, "PAIRING") == 0) {
             g_ui.active_jid[0] = '\0';

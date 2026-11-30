@@ -35,23 +35,26 @@ void ui_on_toggle_logs(GtkButton *btn, gpointer data) {
 
 void ui_on_add_chat(GtkButton *btn, gpointer data) {
     (void)btn; (void)data;
-    if (!g_ui.ent_add_jid) return;
-    const char *raw = gtk_editable_get_text(GTK_EDITABLE(g_ui.ent_add_jid));
+    const char *raw = g_ui.ent_add_jid ? gtk_editable_get_text(GTK_EDITABLE(g_ui.ent_add_jid)) : NULL;
     if (!raw || !raw[0]) return;
     char jid[128];
     snprintf(jid, sizeof(jid), strchr(raw, '@') ? "%s" : "%s@s.whatsapp.net", raw);
     store_upsert_contact(jid, NULL);
     gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_add_jid), "");
     if (g_ui.box_add_bar) gtk_widget_set_visible(g_ui.box_add_bar, FALSE);
-    ui_render_contacts();
-    ui_select_chat(jid);
+    ui_render_contacts(); ui_select_chat(jid);
 }
 
 void ui_on_search_changed(GtkEditable *ed, gpointer data) {
     (void)data;
     const char *q = gtk_editable_get_text(ed);
     snprintf(g_ui.search_query, sizeof(g_ui.search_query), "%s", q ? q : "");
+    if (g_ui.ent_search) gtk_entry_set_icon_from_icon_name(g_ui.ent_search, GTK_ENTRY_ICON_SECONDARY, g_ui.search_query[0] ? "window-close-symbolic" : NULL);
     ui_render_contacts();
+}
+
+void ui_on_search_icon(GtkEntry *e, GtkEntryIconPosition pos, gpointer data) {
+    (void)data; if (pos == GTK_ENTRY_ICON_SECONDARY) gtk_editable_set_text(GTK_EDITABLE(e), "");
 }
 
 void ui_on_filter_chip(GtkButton *btn, gpointer data) {
@@ -67,8 +70,7 @@ void ui_on_filter_chip(GtkButton *btn, gpointer data) {
 
 void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data) {
     (void)box; (void)data;
-    if (!row) return;
-    const char *jid = g_object_get_data(G_OBJECT(row), "jid");
+    const char *jid = row ? g_object_get_data(G_OBJECT(row), "jid") : NULL;
     if (jid) ui_select_chat(jid);
 }
 
@@ -85,16 +87,13 @@ void ui_on_msg_activate(GtkEntry *entry, gpointer data) { (void)entry; (void)dat
 
 void ui_on_draw_qr(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
     (void)area; (void)data;
-    cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
-    cairo_paint(cr);
+    cairo_set_source_rgb(cr, 1.0, 1.0, 1.0); cairo_paint(cr);
     if (!g_ui.has_qr) return;
-    int sz = qrcodegen_getSize(g_ui.qr_modules), border = 2;
-    double scale = (double)(w < h ? w : h) / (double)(sz + border * 2);
-    double ox = (w - scale * sz) / 2.0, oy = (h - scale * sz) / 2.0;
+    int sz = qrcodegen_getSize(g_ui.qr_modules);
+    double sc = (double)(w < h ? w : h) / (double)(sz + 4);
+    double ox = (w - sc * sz) / 2.0, oy = (h - sc * sz) / 2.0;
     cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
-    for (int y = 0; y < sz; ++y)
-        for (int x = 0; x < sz; ++x)
-            if (qrcodegen_getModule(g_ui.qr_modules, x, y))
-                cairo_rectangle(cr, ox + x * scale, oy + y * scale, scale + 0.5, scale + 0.5);
+    for (int y = 0; y < sz; ++y) for (int x = 0; x < sz; ++x)
+        if (qrcodegen_getModule(g_ui.qr_modules, x, y)) cairo_rectangle(cr, ox + x * sc, oy + y * sc, sc + 0.5, sc + 0.5);
     cairo_fill(cr);
 }

@@ -14,21 +14,23 @@ static gboolean scroll_chat_bottom(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
-static void fmt_date_pill(const struct tm *tm_now, const struct tm *tm_val, char *out, size_t cap) {
-    if (tm_now->tm_year == tm_val->tm_year && tm_now->tm_yday == tm_val->tm_yday)
-        snprintf(out, cap, "Hari ini");
-    else if (tm_now->tm_year == tm_val->tm_year && tm_now->tm_yday == tm_val->tm_yday + 1)
-        snprintf(out, cap, "Kemarin");
-    else snprintf(out, cap, "%02d/%02d/%04d", tm_val->tm_mday, tm_val->tm_mon + 1, tm_val->tm_year + 1900);
+static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, size_t cap) {
+    if (tn->tm_year == tv->tm_year && tn->tm_yday == tv->tm_yday) snprintf(out, cap, "Hari ini");
+    else if (tn->tm_year == tv->tm_year && tn->tm_yday == tv->tm_yday + 1) snprintf(out, cap, "Kemarin");
+    else snprintf(out, cap, "%02d/%02d/%04d", tv->tm_mday, tv->tm_mon + 1, tv->tm_year + 1900);
+}
+
+static GtkWidget *make_tick_label(int st) {
+    GtkWidget *tl = gtk_label_new(st >= WA_STATUS_DELIVERY_ACK ? "✓✓" : (st == WA_STATUS_PENDING ? "🕒" : "✓"));
+    gtk_widget_add_css_class(tl, st >= WA_STATUS_READ ? "tick-blue" : "tick-grey");
+    gtk_widget_set_valign(tl, GTK_ALIGN_END);
+    return tl;
 }
 
 GtkWidget *ui_build_chat_view(void) {
-    GtkWidget *ov = gtk_overlay_new();
-    gtk_widget_set_hexpand(ov, TRUE);
-    gtk_widget_set_vexpand(ov, TRUE);
+    GtkWidget *ov = gtk_overlay_new(), *sw = gtk_scrolled_window_new();
+    gtk_widget_set_hexpand(ov, TRUE); gtk_widget_set_vexpand(ov, TRUE);
     gtk_overlay_set_child(GTK_OVERLAY(ov), ui_build_chat_bg());
-
-    GtkWidget *sw = gtk_scrolled_window_new();
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_add_css_class(sw, "wa-chat-bg");
     gtk_widget_set_hexpand(sw, TRUE); gtk_widget_set_vexpand(sw, TRUE);
@@ -82,6 +84,7 @@ void ui_render_messages(void) {
         gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
         gtk_label_set_selectable(GTK_LABEL(lt), TRUE); gtk_widget_set_valign(ts, GTK_ALIGN_END);
         gtk_box_append(GTK_BOX(bubble), lt); gtk_box_append(GTK_BOX(bubble), ts);
+        if (msgs[i].from_me) gtk_box_append(GTK_BOX(bubble), make_tick_label(msgs[i].status));
         gtk_box_append(g_ui.box_chat, bubble);
     }
     free(msgs);
@@ -91,6 +94,7 @@ void ui_render_messages(void) {
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
+    if (g_ui.presence_cb) g_ui.presence_cb(jid);
     ui_update_chat_header();
     ui_render_messages();
 }

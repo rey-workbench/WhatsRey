@@ -6,16 +6,18 @@
 #include <stdio.h>
 #include <string.h>
 
-static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap, int *from_me) {
+static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap,
+                          char *mid, size_t mcap, int *from_me) {
     size_t pos = 0;
     while (pos < len) {
         uint64_t tag = 0, blen = 0, v = 0;
         if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
         uint32_t field = (uint32_t)(tag >> 3); uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 2 && field == 1) {
+        if (wire == 2 && (field == 1 || field == 3)) {
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            size_t n = (size_t)blen < jcap - 1 ? (size_t)blen : jcap - 1;
-            memcpy(jid, buf + pos, n); jid[n] = '\0'; pos += (size_t)blen;
+            char *dst = (field == 1) ? jid : mid; size_t cap = (field == 1) ? jcap : mcap;
+            size_t n = (size_t)blen < cap - 1 ? (size_t)blen : cap - 1;
+            memcpy(dst, buf + pos, n); dst[n] = '\0'; pos += (size_t)blen;
         } else if (wire == 0 && field == 2) {
             if (pb_read_varint(buf, len, &pos, &v) != 0) break;
             *from_me = v != 0;
@@ -24,37 +26,34 @@ static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap
 }
 
 static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) {
-    char jid[128] = {0}, text[512] = {0}, push[128] = {0};
-    int from_me = 0, has_text = 0;
+    char jid[128] = {0}, mid[64] = {0}, text[512] = {0}, push[128] = {0};
+    int from_me = 0, has_text = 0, status = 0;
     int64_t ts = 0;
     snprintf(jid, sizeof(jid), "%s", conv_jid);
 
     size_t pos = 0;
     while (pos < len) {
-        uint64_t tag = 0;
+        uint64_t tag = 0, blen = 0, v = 0;
         if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
-        uint32_t field = (uint32_t)(tag >> 3);
-        uint8_t wire = (uint8_t)(tag & 7);
+        uint32_t field = (uint32_t)(tag >> 3); uint8_t wire = (uint8_t)(tag & 7);
         if (wire == 2 && (field == 1 || field == 2 || field == 26)) {
-            uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            if (field == 1) parse_msg_key(buf + pos, (size_t)blen, jid, sizeof(jid), &from_me);
+            if (field == 1) parse_msg_key(buf + pos, (size_t)blen, jid, sizeof(jid), mid, sizeof(mid), &from_me);
             else if (field == 2 && signal_decode_msg_pb_raw(buf + pos, (size_t)blen, text, sizeof(text)) == 0) has_text = 1;
             else if (field == 26) {
                 size_t n = (size_t)blen < sizeof(push) - 1 ? (size_t)blen : sizeof(push) - 1;
                 memcpy(push, buf + pos, n); push[n] = '\0';
             }
             pos += (size_t)blen;
-        } else if (wire == 0 && field == 3) {
-            uint64_t v = 0;
+        } else if (wire == 0 && (field == 3 || field == 4)) {
             if (pb_read_varint(buf, len, &pos, &v) != 0) break;
-            ts = (int64_t)v;
+            if (field == 3) ts = (int64_t)v; else status = (int)v;
         } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     const char *rjid = hist_resolve_jid(jid);
     if (hist_is_ignored(rjid)) return;
     if (!from_me && push[0]) store_upsert_contact(rjid, push);
-    if (has_text) store_add_message(rjid, from_me, ts, text);
+    if (has_text) store_add_message_ex(rjid, mid, from_me, ts, from_me && !status ? WA_STATUS_SERVER_ACK : status, text);
 }
 
 void hist_parse_conversation(const uint8_t *buf, size_t len) {

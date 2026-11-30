@@ -1,4 +1,4 @@
-#include "wa/wa.h"
+#include "wa/internal.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -7,10 +7,17 @@
 #define OUTBOX_CAP 32
 
 typedef struct { char jid[128]; char text[1024]; } outbox_item_t;
+typedef struct { int queued; char jid[128]; } jid_slot_t;
 
 static pthread_mutex_t g_q_mu = PTHREAD_MUTEX_INITIALIZER;
 static struct { outbox_item_t items[OUTBOX_CAP]; size_t head, count; } g_outbox = {0};
-static struct { int queued; char jid[128]; } g_lookup_box = {0}, g_pp_box = {0};
+static jid_slot_t g_lookup_box = {0}, g_pp_box = {0}, g_pres_box = {0};
+
+static void queue_slot(jid_slot_t *s, const char *jid) {
+    pthread_mutex_lock(&g_q_mu);
+    snprintf(s->jid, sizeof(s->jid), "%s", jid); s->queued = 1;
+    pthread_mutex_unlock(&g_q_mu);
+}
 
 void wa_on_ui_send(const char *jid, const char *text) {
     pthread_mutex_lock(&g_q_mu);
@@ -23,17 +30,9 @@ void wa_on_ui_send(const char *jid, const char *text) {
     pthread_mutex_unlock(&g_q_mu);
 }
 
-void wa_on_ui_lookup(const char *jid) {
-    pthread_mutex_lock(&g_q_mu);
-    snprintf(g_lookup_box.jid, sizeof(g_lookup_box.jid), "%s", jid); g_lookup_box.queued = 1;
-    pthread_mutex_unlock(&g_q_mu);
-}
-
-void wa_on_ui_pp(const char *jid) {
-    pthread_mutex_lock(&g_q_mu);
-    snprintf(g_pp_box.jid, sizeof(g_pp_box.jid), "%s", jid); g_pp_box.queued = 1;
-    pthread_mutex_unlock(&g_q_mu);
-}
+void wa_on_ui_lookup(const char *jid) { queue_slot(&g_lookup_box, jid); }
+void wa_on_ui_pp(const char *jid) { queue_slot(&g_pp_box, jid); }
+void wa_on_ui_presence(const char *jid) { queue_slot(&g_pres_box, jid); }
 
 static void send_usync(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
     wa_node_t *iq = wa_node_new("iq"), *us = wa_node_new("usync"), *q = wa_node_new("query");
@@ -63,11 +62,12 @@ static void send_pp_req(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
 }
 
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
-    char l_jid[128] = {0}, pp_jid[128] = {0}, raw_jid[128] = {0}, text[1024] = {0};
+    char l_jid[128] = {0}, pp_jid[128] = {0}, pr_jid[128] = {0}, raw_jid[128] = {0}, text[1024] = {0};
     int has_msg = 0;
     pthread_mutex_lock(&g_q_mu);
     if (g_lookup_box.queued) { snprintf(l_jid, 128, "%s", g_lookup_box.jid); g_lookup_box.queued = 0; }
     if (g_pp_box.queued) { snprintf(pp_jid, 128, "%s", g_pp_box.jid); g_pp_box.queued = 0; }
+    if (g_pres_box.queued) { snprintf(pr_jid, 128, "%s", g_pres_box.jid); g_pres_box.queued = 0; }
     if (!g_wa_pending.active && g_outbox.count > 0) {
         snprintf(raw_jid, 128, "%s", g_outbox.items[g_outbox.head].jid);
         snprintf(text, 1024, "%s", g_outbox.items[g_outbox.head].text);
@@ -79,6 +79,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
 
     if (l_jid[0]) send_usync(noise, ws, l_jid);
     if (pp_jid[0]) send_pp_req(noise, ws, pp_jid);
+    if (pr_jid[0]) wa_send_presence_subscribe(noise, ws, pr_jid);
     if (!has_msg) return;
 
     char jid[160];

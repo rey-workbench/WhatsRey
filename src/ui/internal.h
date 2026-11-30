@@ -34,6 +34,7 @@ typedef struct {
     wa_send_fn send_cb;
     wa_lookup_fn lookup_cb;
     wa_lookup_fn pp_cb;
+    wa_lookup_fn presence_cb;
 } ui_app_t;
 
 extern ui_app_t g_ui;
@@ -48,7 +49,9 @@ GtkWidget *ui_build_composer(void);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
 
 void ui_format_jid(const char *jid, char *out, size_t cap);
+void ui_fmt_contact_time(int64_t ts, char *out, size_t cap);
 void ui_render_contacts(void);
+void ui_render_search_results(void);
 void ui_render_messages(void);
 void ui_update_chat_header(void);
 void ui_select_chat(const char *jid);
@@ -59,6 +62,7 @@ void ui_on_toggle_add(GtkButton *btn, gpointer data);
 void ui_on_toggle_logs(GtkButton *btn, gpointer data);
 void ui_on_add_chat(GtkButton *btn, gpointer data);
 void ui_on_search_changed(GtkEditable *ed, gpointer data);
+void ui_on_search_icon(GtkEntry *e, GtkEntryIconPosition pos, gpointer data);
 void ui_on_filter_chip(GtkButton *btn, gpointer data);
 void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data);
 void ui_on_send_btn(GtkButton *btn, gpointer data);

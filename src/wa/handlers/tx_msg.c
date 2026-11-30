@@ -91,6 +91,6 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
     snprintf(lbuf, sizeof(lbuf), "[OUT] %s: %s", to_jid, text);
     printf("%s\n", lbuf);
     wa_emit_log(lbuf);
-    store_add_message(to_jid, 1, 0, text);
+    store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, text);
     wa_emit_refresh();
 }

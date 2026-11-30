@@ -18,28 +18,18 @@ static char g_data_dir[512] = {0};
 
 static void init_data_dir(void) {
     if (g_data_dir[0]) return;
-    const char *xdg = getenv("XDG_DATA_HOME");
-    const char *home = getenv("HOME");
+    const char *xdg = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
     char base[448];
-    if (xdg && xdg[0]) {
-        snprintf(base, sizeof(base), "%s", xdg);
-        mkdir(base, 0700);
-    } else if (home && home[0]) {
-        snprintf(base, sizeof(base), "%s/.local", home);
-        mkdir(base, 0700);
-        snprintf(base, sizeof(base), "%s/.local/share", home);
-        mkdir(base, 0700);
-    } else {
-        snprintf(base, sizeof(base), ".");
-    }
+    if (xdg && xdg[0]) { snprintf(base, sizeof(base), "%s", xdg); mkdir(base, 0700); }
+    else if (home && home[0]) {
+        snprintf(base, sizeof(base), "%s/.local", home); mkdir(base, 0700);
+        snprintf(base, sizeof(base), "%s/.local/share", home); mkdir(base, 0700);
+    } else snprintf(base, sizeof(base), ".");
     snprintf(g_data_dir, sizeof(g_data_dir), "%s/wa_baileys", base);
     mkdir(g_data_dir, 0700);
 }
 
-void store_path(const char *name, char *out, size_t cap) {
-    init_data_dir();
-    snprintf(out, cap, "%s/%s", g_data_dir, name);
-}
+void store_path(const char *name, char *out, size_t cap) { init_data_dir(); snprintf(out, cap, "%s/%s", g_data_dir, name); }
 
 void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap) {
     char fname[192];
@@ -55,41 +45,54 @@ void store_jid_path(const char *prefix, const char *jid, const char *ext, char *
 void store_save_locked(void) {
     if (g_batch_depth > 0) { g_dirty = 1; return; }
     char path[576], tmp[592];
-    store_path("store.bin", path, sizeof(path));
-    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    store_path("store.bin", path, sizeof(path)); snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     if (fd < 0) return;
     FILE *f = fdopen(fd, "wb");
     if (!f) { close(fd); return; }
     store_hdr_t hdr = {STORE_BIN_MAGIC, STORE_BIN_VERSION, (uint32_t)g_contact_count, (uint32_t)g_msg_count};
     int ok = fwrite(&hdr, sizeof(hdr), 1, f) == 1 &&
-             (g_contact_count == 0 || fwrite(g_contacts, sizeof(wa_contact_t), g_contact_count, f) == g_contact_count) &&
-             (g_msg_count == 0 || fwrite(g_msgs, sizeof(wa_chat_msg_t), g_msg_count, f) == g_msg_count);
+             (!g_contact_count || fwrite(g_contacts, sizeof(wa_contact_t), g_contact_count, f) == g_contact_count) &&
+             (!g_msg_count || fwrite(g_msgs, sizeof(wa_chat_msg_t), g_msg_count, f) == g_msg_count);
     fclose(f);
-    if (ok) rename(tmp, path);
-    else remove(tmp);
+    if (ok) rename(tmp, path); else remove(tmp);
     g_dirty = 0;
 }
+
+typedef struct { char jid[128]; int from_me; int64_t ts; char text[512]; } msg_v3_t;
 
 void store_init(void) {
     pthread_mutex_lock(&g_store_mu);
     g_contact_count = g_msg_count = 0;
-    char path[576];
-    store_path("store.bin", path, sizeof(path));
+    char path[576]; store_path("store.bin", path, sizeof(path));
     FILE *f = fopen(path, "rb");
     if (f) {
         store_hdr_t hdr = {0};
-        int ok = fread(&hdr, sizeof(hdr), 1, f) == 1 &&
-                 hdr.magic == STORE_BIN_MAGIC && hdr.version == STORE_BIN_VERSION &&
+        int ok = fread(&hdr, sizeof(hdr), 1, f) == 1 && hdr.magic == STORE_BIN_MAGIC &&
+                 (hdr.version == STORE_BIN_VERSION || hdr.version == 3U) &&
                  hdr.contact_count <= STORE_MAX_CONTACTS && hdr.msg_count <= STORE_MAX_MSGS;
         if (ok) {
             if (!hdr.contact_count || fread(g_contacts, sizeof(wa_contact_t), hdr.contact_count, f) == hdr.contact_count)
                 g_contact_count = hdr.contact_count;
-            if (!hdr.msg_count || fread(g_msgs, sizeof(wa_chat_msg_t), hdr.msg_count, f) == hdr.msg_count)
-                g_msg_count = hdr.msg_count;
+            if (hdr.version == STORE_BIN_VERSION) {
+                if (!hdr.msg_count || fread(g_msgs, sizeof(wa_chat_msg_t), hdr.msg_count, f) == hdr.msg_count)
+                    g_msg_count = hdr.msg_count;
+            } else {
+                for (size_t i = 0; i < hdr.msg_count; ++i) {
+                    msg_v3_t old;
+                    if (fread(&old, sizeof(old), 1, f) != 1) break;
+                    memset(&g_msgs[i], 0, sizeof(g_msgs[i]));
+                    memcpy(g_msgs[i].jid, old.jid, sizeof(old.jid));
+                    memcpy(g_msgs[i].text, old.text, sizeof(old.text));
+                    g_msgs[i].from_me = old.from_me; g_msgs[i].ts = old.ts;
+                    g_msgs[i].status = old.from_me ? WA_STATUS_SERVER_ACK : 0;
+                    g_msg_count = i + 1;
+                }
+            }
         }
         fclose(f);
         if (!ok) remove(path);
+        else if (hdr.version == 3U) store_save_locked();
     }
     pthread_mutex_unlock(&g_store_mu);
 }

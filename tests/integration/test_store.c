@@ -10,8 +10,10 @@
 static void test_store_roundtrip(void) {
     store_clear();
     store_upsert_contact("628111@s.whatsapp.net", "Budi");
-    store_add_message("628111@s.whatsapp.net", 1, 1700000000, "halo");
+    store_add_message_ex("628111@s.whatsapp.net", "MSG1", 1, 1700000000, WA_STATUS_PENDING, "halo dunia");
     store_add_message("628111@s.whatsapp.net", 0, 1700000005, "hai");
+    assert(store_update_msg_status("MSG1", WA_STATUS_READ) == 1);
+    assert(store_update_msg_status("MSG1", WA_STATUS_DELIVERY_ACK) == 0);
 
     wa_contact_t cs[8];
     assert(store_get_contacts(cs, 8) == 1);
@@ -20,8 +22,8 @@ static void test_store_roundtrip(void) {
 
     wa_chat_msg_t ms[8];
     assert(store_get_messages("628111@s.whatsapp.net", ms, 8) == 2);
-    assert(ms[0].from_me == 1 && strcmp(ms[0].text, "halo") == 0);
-    assert(ms[1].from_me == 0 && strcmp(ms[1].text, "hai") == 0);
+    assert(ms[0].from_me == 1 && ms[0].status == WA_STATUS_READ && strcmp(ms[0].text, "halo dunia") == 0);
+    assert(store_search_messages("HALO", ms, 8) == 1 && strcmp(ms[0].id, "MSG1") == 0);
     store_clear();
 }
 
