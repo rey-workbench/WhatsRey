@@ -48,3 +48,16 @@ int store_update_msg_status(const char *msg_id, int status) {
     pthread_mutex_unlock(&g_store_mu);
     return changed;
 }
+
+size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out) {
+    if (!jid || !jid[0] || !max_out) return 0;
+    size_t cnt = 0;
+    pthread_mutex_lock(&g_store_mu);
+    for (size_t i = g_msg_count; i > 0 && cnt < max_out; --i) {
+        const wa_chat_msg_t *m = &g_msgs[i - 1];
+        if (!m->from_me && m->id[0] && m->status < WA_STATUS_READ && strcmp(m->jid, jid) == 0)
+            snprintf(out[cnt++], 64, "%s", m->id);
+    }
+    pthread_mutex_unlock(&g_store_mu);
+    return cnt;
+}

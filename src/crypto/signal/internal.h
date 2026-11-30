@@ -12,5 +12,7 @@ int sig_aes_cbc_encrypt(const uint8_t key[32], const uint8_t iv[16],
 void sig_compute_mac(const uint8_t mac_key[32], const uint8_t sender_id[32],
                      const uint8_t recv_id[32], const uint8_t *ver_and_proto,
                      size_t len, uint8_t mac8[8]);
+int sig_hmac_sha256_v(const uint8_t *key, size_t klen, const uint8_t *const *parts,
+                      const size_t *lens, size_t nparts, uint8_t out[32]);
 
 #endif

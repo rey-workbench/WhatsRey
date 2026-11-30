@@ -52,6 +52,7 @@ void store_set_msg_extra(const char *msg_id, const char *media_path, const char 
 void store_set_msg_reaction(const char *msg_id, const char *emoji);
 void store_edit_msg(const char *msg_id, const char *new_text);
 int store_update_msg_status(const char *msg_id, int status);
+size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out);
 void store_mark_read(const char *jid);
 void store_inc_unread(const char *jid, int delta);
 size_t store_get_contacts(wa_contact_t *out, size_t max_out);

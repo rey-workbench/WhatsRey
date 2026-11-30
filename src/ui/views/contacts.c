@@ -28,7 +28,7 @@ void ui_render_contacts(void) {
         gtk_list_box_remove(g_ui.lb_contacts, c); c = nx;
     }
     if (g_ui.search_query[0]) { ui_render_search_results(); g_ui.rendering_contacts = false; return; }
-    static wa_contact_t cs[STORE_MAX_CONTACTS];
+    wa_contact_t *cs = g_ui_cs;
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
     int total_unread = 0;
     for (size_t i = 0; i < n; ++i) total_unread += cs[i].unread;

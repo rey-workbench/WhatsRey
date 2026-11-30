@@ -25,27 +25,17 @@ int signal_encrypt_media(const uint8_t *plain, size_t plain_len,
         return -1;
     const uint8_t *iv = okm, *cipher_key = okm + 16, *mac_key = okm + 48;
 
-    uint8_t *ct = NULL;
+    uint8_t *ct = NULL, mac[32];
     size_t ct_len = 0;
     if (sig_aes_cbc_encrypt(cipher_key, iv, plain, plain_len, &ct, &ct_len) != 0) return -1;
 
-    uint8_t *mac_in = malloc(16 + ct_len), mac[32];
-    if (!mac_in) { free(ct); return -1; }
-    memcpy(mac_in, iv, 16);
-    memcpy(mac_in + 16, ct, ct_len);
-    unsigned int mlen = 0;
-    int ok = HMAC(EVP_sha256(), mac_key, 32, mac_in, 16 + ct_len, mac, &mlen) != NULL;
-    free(mac_in);
-    if (!ok) { free(ct); return -1; }
+    const uint8_t *pts[2] = {iv, ct};
+    size_t lns[2] = {16, ct_len};
+    if (sig_hmac_sha256_v(mac_key, 32, pts, lns, 2, mac) != 0) { free(ct); return -1; }
+    memcpy(ct + ct_len, mac, 10);
 
-    uint8_t *blob = malloc(ct_len + 10);
-    if (!blob) { free(ct); return -1; }
-    memcpy(blob, ct, ct_len);
-    memcpy(blob + ct_len, mac, 10);
-    free(ct);
-
-    if (sha256_buf(blob, ct_len + 10, out->file_enc_sha256) != 0) { free(blob); return -1; }
-    out->enc_data = blob;
+    if (sha256_buf(ct, ct_len + 10, out->file_enc_sha256) != 0) { free(ct); return -1; }
+    out->enc_data = ct;
     out->enc_len = ct_len + 10;
     return 0;
 }

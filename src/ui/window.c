@@ -4,6 +4,8 @@
 #include <pthread.h>
 
 ui_app_t g_ui = {0};
+wa_contact_t g_ui_cs[STORE_MAX_CONTACTS];
+wa_chat_msg_t g_ui_ms[256];
 
 static GtkWidget *build_logs_drawer(void) {
     GtkWidget *rev = gtk_revealer_new();

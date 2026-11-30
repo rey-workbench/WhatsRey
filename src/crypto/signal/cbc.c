@@ -52,14 +52,10 @@ int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media
     const uint8_t *iv = okm, *cipher_key = okm + 16, *mac_key = okm + 48;
 
     size_t ct_len = enc_len - 10;
-    uint8_t *mac_buf = malloc(16 + ct_len);
-    if (!mac_buf) return -1;
-    memcpy(mac_buf, iv, 16);
-    memcpy(mac_buf + 16, enc, ct_len);
-    unsigned int mlen = 0;
-    int ok = HMAC(EVP_sha256(), mac_key, 32, mac_buf, 16 + ct_len, mac, &mlen) != NULL;
-    free(mac_buf);
-    if (!ok || CRYPTO_memcmp(mac, enc + ct_len, 10) != 0) return -1;
+    const uint8_t *pts[2] = {iv, enc};
+    size_t lns[2] = {16, ct_len};
+    if (sig_hmac_sha256_v(mac_key, 32, pts, lns, 2, mac) != 0 ||
+        CRYPTO_memcmp(mac, enc + ct_len, 10) != 0) return -1;
 
     return signal_aes_cbc_decrypt(cipher_key, iv, enc, ct_len, pt_out, pt_len);
 }

@@ -9,8 +9,10 @@ typedef struct wa_node {
     char **attr_keys;
     char **attr_vals;
     size_t attr_count;
+    size_t attr_cap;
     struct wa_node **children;
     size_t child_count;
+    size_t child_cap;
     uint8_t *content;
     size_t content_len;
 } wa_node_t;

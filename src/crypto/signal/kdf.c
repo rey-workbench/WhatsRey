@@ -11,6 +11,20 @@ void sig_strip_05(const uint8_t *in, size_t len, uint8_t out[32]) {
     else memset(out, 0, 32);
 }
 
+int sig_hmac_sha256_v(const uint8_t *key, size_t klen, const uint8_t *const *parts,
+                      const size_t *lens, size_t nparts, uint8_t out[32]) {
+    EVP_PKEY *pk = EVP_PKEY_new_raw_private_key(EVP_PKEY_HMAC, NULL, key, klen);
+    EVP_MD_CTX *md = EVP_MD_CTX_new();
+    size_t olen = 32;
+    int ok = pk && md && EVP_DigestSignInit(md, NULL, EVP_sha256(), NULL, pk) == 1;
+    for (size_t i = 0; ok && i < nparts; ++i)
+        if (lens[i] > 0) ok = (EVP_DigestSignUpdate(md, parts[i], lens[i]) == 1);
+    if (ok) ok = (EVP_DigestSignFinal(md, out, &olen) == 1);
+    EVP_MD_CTX_free(md);
+    EVP_PKEY_free(pk);
+    return ok ? 0 : -1;
+}
+
 int signal_hkdf_info(const uint8_t *salt, size_t salt_len,
                      const uint8_t *ikm, size_t ikm_len,
                      const char *info, uint8_t *okm, size_t okm_len) {
@@ -21,17 +35,12 @@ int signal_hkdf_info(const uint8_t *salt, size_t salt_len,
 
     size_t info_len = info ? strlen(info) : 0, t_len = 0, pos = 0;
     while (pos < okm_len) {
-        uint8_t *buf = malloc(t_len + info_len + 1);
-        if (!buf) return -1;
-        if (t_len > 0) memcpy(buf, t, t_len);
-        if (info_len > 0) memcpy(buf + t_len, info, info_len);
-        buf[t_len + info_len] = ctr++;
-        unsigned int olen = 0;
-        int ok = HMAC(EVP_sha256(), prk, (int)prk_len, buf, t_len + info_len + 1, t, &olen) != NULL;
-        free(buf);
-        if (!ok) return -1;
-        t_len = olen;
-        size_t take = (okm_len - pos < t_len) ? (okm_len - pos) : t_len;
+        uint8_t c = ctr++;
+        const uint8_t *pts[3] = {t, (const uint8_t *)info, &c};
+        size_t lns[3] = {t_len, info_len, 1};
+        if (sig_hmac_sha256_v(prk, prk_len, pts, lns, 3, t) != 0) return -1;
+        t_len = 32;
+        size_t take = (okm_len - pos < 32) ? (okm_len - pos) : 32;
         memcpy(okm + pos, t, take);
         pos += take;
     }
@@ -56,14 +65,11 @@ int sig_chain_step(uint8_t chain_key[32], uint8_t cipher_key[32],
 void sig_compute_mac(const uint8_t mac_key[32], const uint8_t sender_id[32],
                      const uint8_t recv_id[32], const uint8_t *ver_and_proto,
                      size_t len, uint8_t mac8[8]) {
-    size_t tot = 66 + len;
-    uint8_t *buf = malloc(tot), full[32];
-    if (!buf) { memset(mac8, 0, 8); return; }
-    buf[0] = 0x05; memcpy(buf + 1, sender_id, 32);
-    buf[33] = 0x05; memcpy(buf + 34, recv_id, 32);
-    memcpy(buf + 66, ver_and_proto, len);
-    unsigned int flen = 0;
-    HMAC(EVP_sha256(), mac_key, 32, buf, tot, full, &flen);
-    memcpy(mac8, full, 8);
-    free(buf);
+    uint8_t pfx[66], full[32];
+    pfx[0] = 0x05; memcpy(pfx + 1, sender_id, 32);
+    pfx[33] = 0x05; memcpy(pfx + 34, recv_id, 32);
+    const uint8_t *pts[2] = {pfx, ver_and_proto};
+    size_t lns[2] = {66, len};
+    if (sig_hmac_sha256_v(mac_key, 32, pts, lns, 2, full) == 0) memcpy(mac8, full, 8);
+    else memset(mac8, 0, 8);
 }

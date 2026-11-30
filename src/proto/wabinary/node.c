@@ -35,15 +35,16 @@ void wa_node_free(wa_node_t *node) {
 }
 
 int wa_node_set_attr(wa_node_t *node, const char *key, const char *val) {
-    char **nk = realloc(node->attr_keys, (node->attr_count + 1) * sizeof(char *));
-    char **nv = realloc(node->attr_vals, (node->attr_count + 1) * sizeof(char *));
-    if (!nk || !nv) {
-        free(nk ? nk : node->attr_keys);
-        free(nv ? nv : node->attr_vals);
-        return -1;
+    if (node->attr_count >= node->attr_cap) {
+        size_t ncap = node->attr_cap ? node->attr_cap * 2 : 4;
+        char **nk = realloc(node->attr_keys, ncap * sizeof(char *));
+        if (!nk) return -1;
+        node->attr_keys = nk;
+        char **nv = realloc(node->attr_vals, ncap * sizeof(char *));
+        if (!nv) return -1;
+        node->attr_vals = nv;
+        node->attr_cap = ncap;
     }
-    node->attr_keys = nk;
-    node->attr_vals = nv;
     node->attr_keys[node->attr_count] = wab_xstrdup(key);
     node->attr_vals[node->attr_count] = wab_xstrdup(val);
     if (!node->attr_keys[node->attr_count] || !node->attr_vals[node->attr_count]) return -1;
@@ -52,9 +53,13 @@ int wa_node_set_attr(wa_node_t *node, const char *key, const char *val) {
 }
 
 int wa_node_add_child(wa_node_t *node, wa_node_t *child) {
-    wa_node_t **nc = realloc(node->children, (node->child_count + 1) * sizeof(wa_node_t *));
-    if (!nc) return -1;
-    node->children = nc;
+    if (node->child_count >= node->child_cap) {
+        size_t ncap = node->child_cap ? node->child_cap * 2 : 4;
+        wa_node_t **nc = realloc(node->children, ncap * sizeof(wa_node_t *));
+        if (!nc) return -1;
+        node->children = nc;
+        node->child_cap = ncap;
+    }
     node->children[node->child_count++] = child;
     return 0;
 }

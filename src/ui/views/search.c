@@ -62,8 +62,8 @@ static void add_result_row(const char *jid, const char *pp, const char *title_ma
 }
 
 void ui_render_search_results(void) {
-    static wa_contact_t cs[STORE_MAX_CONTACTS];
-    static wa_chat_msg_t ms[64];
+    wa_contact_t *cs = g_ui_cs;
+    wa_chat_msg_t *ms = g_ui_ms;
     size_t cn = store_get_contacts(cs, STORE_MAX_CONTACTS);
     int chat_hdr = 0;
     for (size_t i = 0; i < cn; ++i) {

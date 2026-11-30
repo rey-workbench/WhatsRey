@@ -1,6 +1,7 @@
 #include "internal.h"
 
 #include <openssl/crypto.h>
+#include <openssl/evp.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,12 +18,14 @@ void noise_init(noise_ctx_t *ctx) {
 }
 
 void noise_authenticate(noise_ctx_t *ctx, const uint8_t *data, size_t len) {
-    uint8_t *buf = malloc(32 + len);
-    if (!buf) return;
-    memcpy(buf, ctx->hash, 32);
-    if (len > 0) memcpy(buf + 32, data, len);
-    noise_sha256_raw(buf, 32 + len, ctx->hash);
-    free(buf);
+    EVP_MD_CTX *md = EVP_MD_CTX_new();
+    unsigned int olen = 0;
+    if (!md) return;
+    if (EVP_DigestInit_ex(md, EVP_sha256(), NULL) == 1 &&
+        EVP_DigestUpdate(md, ctx->hash, 32) == 1 &&
+        (len == 0 || EVP_DigestUpdate(md, data, len) == 1))
+        EVP_DigestFinal_ex(md, ctx->hash, &olen);
+    EVP_MD_CTX_free(md);
 }
 
 int noise_mix_key(noise_ctx_t *ctx, const uint8_t *ikm, size_t ikm_len) {

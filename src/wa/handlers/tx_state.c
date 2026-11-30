@@ -7,20 +7,16 @@
 
 void wa_send_read_receipts(noise_ctx_t *noise, ws_tls_t *ws, const char *jid) {
     if (!jid || !jid[0]) return;
-    static wa_chat_msg_t ms[256];
-    size_t n = store_get_messages(jid, ms, 256);
-    int sent = 0;
-    for (size_t i = n; i > 0 && sent < 8; --i) {
-        if (!ms[i - 1].from_me && ms[i - 1].id[0] && ms[i - 1].status < WA_STATUS_READ) {
-            wa_node_t *rcpt = wa_node_new("receipt");
-            wa_node_set_attr(rcpt, "to", jid);
-            wa_node_set_attr(rcpt, "id", ms[i - 1].id);
-            wa_node_set_attr(rcpt, "type", "read");
-            wa_send_node(noise, ws, rcpt);
-            wa_node_free(rcpt);
-            store_update_msg_status(ms[i - 1].id, WA_STATUS_READ);
-            sent++;
-        }
+    char ids[8][64];
+    size_t n = store_get_unread_ids(jid, ids, 8);
+    for (size_t i = 0; i < n; ++i) {
+        wa_node_t *rcpt = wa_node_new("receipt");
+        wa_node_set_attr(rcpt, "to", jid);
+        wa_node_set_attr(rcpt, "id", ids[i]);
+        wa_node_set_attr(rcpt, "type", "read");
+        wa_send_node(noise, ws, rcpt);
+        wa_node_free(rcpt);
+        store_update_msg_status(ids[i], WA_STATUS_READ);
     }
 }
 

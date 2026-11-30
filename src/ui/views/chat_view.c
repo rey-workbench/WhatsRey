@@ -36,7 +36,7 @@ void ui_render_messages(void) {
         GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_box_remove(g_ui.box_chat, c); c = nx;
     }
     if (!g_ui.active_jid[0]) return;
-    static wa_chat_msg_t msgs[256];
+    wa_chat_msg_t *msgs = g_ui_ms;
     size_t n = store_get_messages(g_ui.active_jid, msgs, 256);
     time_t now = time(NULL); struct tm tm_now; localtime_r(&now, &tm_now);
     int last_day = -1;

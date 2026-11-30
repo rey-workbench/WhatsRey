@@ -46,6 +46,8 @@ typedef struct {
 } ui_app_t;
 
 extern ui_app_t g_ui;
+extern wa_contact_t g_ui_cs[STORE_MAX_CONTACTS];
+extern wa_chat_msg_t g_ui_ms[256];
 
 void ui_apply_theme(void);
 GtkWidget *ui_build_rail(void);
