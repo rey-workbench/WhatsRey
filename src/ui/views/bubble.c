@@ -70,3 +70,27 @@ GtkWidget *ui_make_avatar(const char *pp_path, int size) {
     gtk_box_append(GTK_BOX(slot), img);
     return slot;
 }
+
+void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview) {
+    g_ui.reply_id[0] = '\0'; g_ui.edit_id[0] = '\0'; g_ui.reply_from_me = from_me;
+    if (mode == 1 && msg_id) snprintf(g_ui.reply_id, sizeof(g_ui.reply_id), "%s", msg_id);
+    if (mode == 3 && msg_id) snprintf(g_ui.edit_id, sizeof(g_ui.edit_id), "%s", msg_id);
+    if (!g_ui.box_reply_bar || !g_ui.lbl_reply_bar) return;
+    if (mode == 0) { gtk_widget_set_visible(g_ui.box_reply_bar, FALSE); return; }
+    GtkWidget *tit = g_object_get_data(G_OBJECT(g_ui.box_reply_bar), "rtit");
+    GtkWidget *bar = g_object_get_data(G_OBJECT(g_ui.box_reply_bar), "rbar");
+    int me_accent = (mode == 3 || from_me);
+    if (bar) { if (me_accent) gtk_widget_add_css_class(bar, "wa-reply-me"); else gtk_widget_remove_css_class(bar, "wa-reply-me"); }
+    if (tit) {
+        char who[128] = "Anda";
+        if (mode == 3) snprintf(who, sizeof(who), "Edit pesan");
+        else if (!from_me && store_get_contact_name(g_ui.active_jid, who, sizeof(who)) != 0)
+            ui_format_jid(g_ui.active_jid, who, sizeof(who));
+        gtk_label_set_text(GTK_LABEL(tit), who);
+        if (me_accent) gtk_widget_add_css_class(tit, "reply-title-me"); else gtk_widget_remove_css_class(tit, "reply-title-me");
+    }
+    gtk_label_set_text(g_ui.lbl_reply_bar, preview ? preview : "");
+    gtk_widget_set_visible(g_ui.box_reply_bar, TRUE);
+    if (mode == 3 && g_ui.ent_msg && preview) gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_msg), preview);
+    if (g_ui.ent_msg) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_msg));
+}

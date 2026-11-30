@@ -18,16 +18,24 @@ static void on_msg_changed(GtkEditable *ed, gpointer data) {
 static void on_cancel_reply(GtkButton *b, gpointer d) { (void)b; (void)d; ui_set_composer_mode(0, NULL, 0, NULL); }
 
 GtkWidget *ui_build_composer(void) {
-    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-    GtkWidget *rbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_widget_add_css_class(rbar, "wa-reply-bar"); gtk_widget_set_visible(rbar, FALSE);
-    GtkWidget *rlbl = gtk_label_new(""); gtk_widget_set_hexpand(rlbl, TRUE); gtk_label_set_xalign(GTK_LABEL(rlbl), 0.0f);
+    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    GtkWidget *rout = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(rout, "wa-reply-outer"); gtk_widget_set_visible(rout, FALSE);
+    GtkWidget *rbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_add_css_class(rbar, "wa-reply-bar"); gtk_widget_set_hexpand(rbar, TRUE);
+    GtkWidget *rcol = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2); gtk_widget_set_hexpand(rcol, TRUE);
+    GtkWidget *rtit = gtk_label_new("Membalas"); gtk_widget_add_css_class(rtit, "reply-title"); gtk_label_set_xalign(GTK_LABEL(rtit), 0.0f);
+    GtkWidget *rlbl = gtk_label_new(""); gtk_widget_add_css_class(rlbl, "reply-preview"); gtk_label_set_xalign(GTK_LABEL(rlbl), 0.0f);
+    gtk_label_set_ellipsize(GTK_LABEL(rlbl), PANGO_ELLIPSIZE_END);
+    gtk_box_append(GTK_BOX(rcol), rtit); gtk_box_append(GTK_BOX(rcol), rlbl);
     GtkWidget *rcls = gtk_button_new_from_icon_name("window-close-symbolic");
-    gtk_widget_add_css_class(rcls, "icon-btn");
+    gtk_widget_add_css_class(rcls, "icon-btn"); gtk_widget_set_valign(rcls, GTK_ALIGN_CENTER);
     g_signal_connect(rcls, "clicked", G_CALLBACK(on_cancel_reply), NULL);
-    gtk_box_append(GTK_BOX(rbar), rlbl); gtk_box_append(GTK_BOX(rbar), rcls);
-    g_ui.box_reply_bar = rbar; g_ui.lbl_reply_bar = GTK_LABEL(rlbl);
-    gtk_box_append(GTK_BOX(outer), rbar);
+    gtk_box_append(GTK_BOX(rbar), rcol); gtk_box_append(GTK_BOX(rbar), rcls);
+    gtk_box_append(GTK_BOX(rout), rbar);
+    g_object_set_data(G_OBJECT(rout), "rtit", rtit); g_object_set_data(G_OBJECT(rout), "rbar", rbar);
+    g_ui.box_reply_bar = rout; g_ui.lbl_reply_bar = GTK_LABEL(rlbl);
+    gtk_box_append(GTK_BOX(outer), rout);
 
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(wrap, "wa-composer-wrap");

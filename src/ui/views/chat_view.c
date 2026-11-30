@@ -56,11 +56,10 @@ void ui_render_messages(void) {
         char tstr[16]; snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
         int is_doc = (strncmp(msgs[i].text, "[Dokumen] ", 10) == 0);
         GtkWidget *mw = ui_make_media_widget(&msgs[i]);
-        int vert = (is_doc || mw || msgs[i].quoted[0] || msgs[i].reaction[0]);
+        int vert = (is_doc || mw || msgs[i].quoted[0]);
         GtkWidget *bubble = gtk_box_new(vert ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, vert ? 4 : 8);
         gtk_widget_add_css_class(bubble, msgs[i].from_me ? "bubble-me" : "bubble-them");
-        gtk_widget_set_halign(bubble, msgs[i].from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
-        if (msgs[i].from_me) gtk_widget_set_margin_start(bubble, 80); else gtk_widget_set_margin_end(bubble, 80);
+        if (msgs[i].reaction[0]) gtk_widget_set_margin_bottom(bubble, 14);
         if (msgs[i].quoted[0]) {
             GtkWidget *ql = gtk_label_new(msgs[i].quoted);
             gtk_widget_add_css_class(ql, "bubble-quote"); gtk_label_set_xalign(GTK_LABEL(ql), 0.0f);
@@ -69,11 +68,6 @@ void ui_render_messages(void) {
         GtkWidget *ts = gtk_label_new(tstr), *meta = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
         gtk_widget_add_css_class(ts, "bubble-time");
         gtk_widget_set_valign(meta, GTK_ALIGN_END); gtk_widget_set_halign(meta, GTK_ALIGN_END);
-        if (msgs[i].reaction[0]) {
-            GtkWidget *rl = gtk_label_new(msgs[i].reaction); gtk_widget_add_css_class(rl, "react-pill");
-            gtk_box_append(GTK_BOX(meta), rl);
-        }
-        gtk_box_append(GTK_BOX(meta), ui_make_action_btn(&msgs[i]));
         gtk_box_append(GTK_BOX(meta), ts);
         if (msgs[i].from_me) gtk_box_append(GTK_BOX(meta), ui_make_tick_widget(msgs[i].status));
         if (is_doc) gtk_box_append(GTK_BOX(bubble), ui_make_doc_card(msgs[i].text + 10));
@@ -83,7 +77,8 @@ void ui_render_messages(void) {
             gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
             gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
             gtk_label_set_selectable(GTK_LABEL(lt), TRUE); gtk_box_append(GTK_BOX(bubble), lt);
-        } gtk_box_append(GTK_BOX(bubble), meta); gtk_box_append(g_ui.box_chat, bubble);
+        } gtk_box_append(GTK_BOX(bubble), meta);
+        gtk_box_append(g_ui.box_chat, ui_wrap_bubble_hover(bubble, &msgs[i]));
     }
     free(msgs); g_idle_add(scroll_chat_bottom, NULL);
 }
