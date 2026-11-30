@@ -1,0 +1,69 @@
+#include "sig_internal.h"
+
+#include <openssl/evp.h>
+#include <openssl/hmac.h>
+#include <stdlib.h>
+#include <string.h>
+
+void sig_strip_05(const uint8_t *in, size_t len, uint8_t out[32]) {
+    if (len == 33 && in[0] == 0x05) memcpy(out, in + 1, 32);
+    else if (len >= 32) memcpy(out, in, 32);
+    else memset(out, 0, 32);
+}
+
+int signal_hkdf_info(const uint8_t *salt, size_t salt_len,
+                     const uint8_t *ikm, size_t ikm_len,
+                     const char *info, uint8_t *okm, size_t okm_len) {
+    uint8_t zero_salt[32] = {0}, prk[32], t[32], ctr = 1;
+    if (!salt || salt_len == 0) { salt = zero_salt; salt_len = 32; }
+    unsigned int prk_len = 0;
+    if (!HMAC(EVP_sha256(), salt, (int)salt_len, ikm, ikm_len, prk, &prk_len)) return -1;
+
+    size_t info_len = info ? strlen(info) : 0, t_len = 0, pos = 0;
+    while (pos < okm_len) {
+        uint8_t *buf = malloc(t_len + info_len + 1);
+        if (!buf) return -1;
+        if (t_len > 0) memcpy(buf, t, t_len);
+        if (info_len > 0) memcpy(buf + t_len, info, info_len);
+        buf[t_len + info_len] = ctr++;
+        unsigned int olen = 0;
+        int ok = HMAC(EVP_sha256(), prk, (int)prk_len, buf, t_len + info_len + 1, t, &olen) != NULL;
+        free(buf);
+        if (!ok) return -1;
+        t_len = olen;
+        size_t take = (okm_len - pos < t_len) ? (okm_len - pos) : t_len;
+        memcpy(okm + pos, t, take);
+        pos += take;
+    }
+    return 0;
+}
+
+int sig_chain_step(uint8_t chain_key[32], uint8_t cipher_key[32],
+                   uint8_t mac_key[32], uint8_t iv[16]) {
+    uint8_t msg_seed[32], next_ck[32], okm[80], c1 = 0x01, c2 = 0x02;
+    unsigned int olen = 0;
+    if (!HMAC(EVP_sha256(), chain_key, 32, &c1, 1, msg_seed, &olen)) return -1;
+    if (!HMAC(EVP_sha256(), chain_key, 32, &c2, 1, next_ck, &olen)) return -1;
+    memcpy(chain_key, next_ck, 32);
+    if (signal_hkdf_info(NULL, 0, msg_seed, 32, "WhisperMessageKeys", okm, sizeof(okm)) != 0)
+        return -1;
+    memcpy(cipher_key, okm, 32);
+    memcpy(mac_key, okm + 32, 32);
+    memcpy(iv, okm + 64, 16);
+    return 0;
+}
+
+void sig_compute_mac(const uint8_t mac_key[32], const uint8_t sender_id[32],
+                     const uint8_t recv_id[32], const uint8_t *ver_and_proto,
+                     size_t len, uint8_t mac8[8]) {
+    size_t tot = 66 + len;
+    uint8_t *buf = malloc(tot), full[32];
+    if (!buf) { memset(mac8, 0, 8); return; }
+    buf[0] = 0x05; memcpy(buf + 1, sender_id, 32);
+    buf[33] = 0x05; memcpy(buf + 34, recv_id, 32);
+    memcpy(buf + 66, ver_and_proto, len);
+    unsigned int flen = 0;
+    HMAC(EVP_sha256(), mac_key, 32, buf, tot, full, &flen);
+    memcpy(mac8, full, 8);
+    free(buf);
+}

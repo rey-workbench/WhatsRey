@@ -1,0 +1,76 @@
+#include "wa_internal.h"
+
+#include "store/store.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static uint32_t read_be_u(const uint8_t *p, size_t len) {
+    uint32_t v = 0;
+    for (size_t i = 0; i < len && i < 4; ++i) v = (v << 8) | p[i];
+    return v;
+}
+
+void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
+                             const wa_session_t *sess) {
+    if (!g_wa_pending.active) return;
+    const wa_node_t *usr = wa_node_find_child(wa_node_find_child(node, "list"), "user");
+    if (!usr) { g_wa_pending.active = 0; return; }
+
+    const wa_node_t *reg_n = wa_node_find_child(usr, "registration");
+    const wa_node_t *id_n = wa_node_find_child(usr, "identity");
+    const wa_node_t *skey_n = wa_node_find_child(usr, "skey");
+    const wa_node_t *key_n = wa_node_find_child(usr, "key");
+    const wa_node_t *sid_n = wa_node_find_child(skey_n, "id");
+    const wa_node_t *sval_n = wa_node_find_child(skey_n, "value");
+    if (!reg_n || !id_n || id_n->content_len < 32 || !sid_n || !sval_n || sval_n->content_len < 32) {
+        g_wa_pending.active = 0;
+        wa_emit_log("incomplete prekey bundle");
+        return;
+    }
+
+    int has_pk = 0;
+    uint32_t r_pkid = 0;
+    uint8_t r_pkpub[32] = {0};
+    if (key_n) {
+        const wa_node_t *kid_n = wa_node_find_child(key_n, "id");
+        const wa_node_t *kval_n = wa_node_find_child(key_n, "value");
+        if (kid_n && kval_n && kval_n->content_len >= 32) {
+            has_pk = 1;
+            r_pkid = read_be_u(kid_n->content, kid_n->content_len);
+            memcpy(r_pkpub, kval_n->content, 32);
+        }
+    }
+
+    wa_signal_session_t sig;
+    if (signal_init_outbound(&sig, &sess->ident_kp, read_be_u(reg_n->content, reg_n->content_len),
+                             id_n->content, read_be_u(sid_n->content, sid_n->content_len),
+                             sval_n->content, has_pk, r_pkid, r_pkpub) == 0) {
+        wa_send_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.text);
+    } else {
+        wa_emit_log("signal_init_outbound failed");
+    }
+    g_wa_pending.active = 0;
+}
+
+void wa_handle_usync_result(const wa_node_t *node) {
+    const wa_node_t *lst = wa_node_find_child(wa_node_find_child(node, "usync"), "list");
+    if (!lst) return;
+    for (size_t i = 0; i < lst->child_count; ++i) {
+        const wa_node_t *u = lst->children[i];
+        const char *jid = wa_node_get_attr(u, "jid");
+        if (!jid) continue;
+        const wa_node_t *vn = wa_node_find_child(wa_node_find_child(u, "business"), "verified_name");
+        const char *name = wa_node_get_attr(vn, "name");
+        const char *lid = wa_node_get_attr(wa_node_find_child(u, "lid"), "val");
+        if (name && name[0]) {
+            store_update_contact_name(jid, name);
+            if (lid) store_update_contact_name(lid, name);
+        } else if (lid && strstr(jid, "@s.whatsapp.net")) {
+            char pn[64]; snprintf(pn, sizeof(pn), "%s", jid);
+            char *at = strchr(pn, '@'); if (at) *at = '\0';
+            store_update_contact_name(lid, pn);
+        }
+    }
+    wa_emit_refresh();
+}

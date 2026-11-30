@@ -45,4 +45,13 @@ int wa_handle_appstate_msg(const uint8_t *buf, size_t len);
 void wa_request_appstate_sync(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_handle_appstate_iq(const wa_node_t *node);
 
+typedef struct {
+    const char *host;
+    uint16_t port;
+    const char *path;
+} wa_args_t;
+
+void *wa_worker(void *arg);
+int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess);
+
 #endif
