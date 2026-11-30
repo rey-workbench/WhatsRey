@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/app.h"
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -25,7 +26,7 @@ static void init_data_dir(void) {
         snprintf(base, sizeof(base), "%s/.local", home); mkdir(base, 0700);
         snprintf(base, sizeof(base), "%s/.local/share", home); mkdir(base, 0700);
     } else snprintf(base, sizeof(base), ".");
-    snprintf(g_data_dir, sizeof(g_data_dir), "%s/wa_baileys", base);
+    snprintf(g_data_dir, sizeof(g_data_dir), "%s/%s", base, APP_DATA_SUBDIR);
     mkdir(g_data_dir, 0700);
 }
 

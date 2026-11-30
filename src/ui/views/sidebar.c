@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#include "config/app.h"
 
 static GtkWidget *make_chip(const char *label, int mode, int active) {
     GtkWidget *b = gtk_button_new_with_label(label);
@@ -31,7 +32,7 @@ GtkWidget *ui_build_sidebar(void) {
     GtkWidget *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_set_margin_top(hdr, 12); gtk_widget_set_margin_start(hdr, 16);
     gtk_widget_set_margin_end(hdr, 12); gtk_widget_set_margin_bottom(hdr, 4);
-    GtkWidget *title = gtk_label_new("WhatsApp");
+    GtkWidget *title = gtk_label_new(APP_NAME);
     gtk_widget_add_css_class(title, "sidebar-title");
     gtk_widget_set_hexpand(title, TRUE); gtk_widget_set_halign(title, GTK_ALIGN_START);
     GtkWidget *btn_add = gtk_button_new_from_icon_name("list-add-symbolic");

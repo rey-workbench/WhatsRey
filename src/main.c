@@ -1,3 +1,4 @@
+#include "config/app.h"
 #include "store/store.h"
 #include "ui/ui.h"
 #include "wa/wa.h"
@@ -15,7 +16,7 @@ static void cli_on_log(const char *line) {
 }
 
 int main(int argc, char **argv) {
-    wa_args_t wa = {.host = "web.whatsapp.com", .port = 443, .path = "/ws/chat"};
+    wa_args_t wa = {.host = WA_DEFAULT_HOST, .port = WA_DEFAULT_PORT, .path = WA_DEFAULT_PATH};
     int cli_mode = 0;
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0) {
@@ -23,7 +24,7 @@ int main(int argc, char **argv) {
             return 0;
         } else if (strcmp(argv[i], "--cli") == 0) {
             cli_mode = 1;
-        } else if (strcmp(wa.host, "web.whatsapp.com") == 0 && i == 1) {
+        } else if (strcmp(wa.host, WA_DEFAULT_HOST) == 0 && i == 1) {
             wa.host = argv[i];
         } else if (atoi(argv[i]) > 0) {
             wa.port = (uint16_t)atoi(argv[i]);

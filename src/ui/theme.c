@@ -47,8 +47,9 @@ static const char WA_DARK_CSS[] =
     ".send-btn:hover { background: #2fe070; }"
     ".sync-bar { background: #103529; border-radius: 8px; padding: 6px 10px; margin: 4px 10px; }"
     ".sync-lbl { font-size: 12px; color: #25d366; }"
-    ".sync-pb progress { background: #25d366; border-radius: 4px; }"
-    ".sync-pb trough { background: #202c33; border-radius: 4px; min-height: 4px; }"
+    ".sync-pb { min-width: 40px; }"
+    ".sync-pb progress { background: #25d366; border-radius: 4px; margin: 0; min-width: 0; min-height: 4px; }"
+    ".sync-pb trough { background: #202c33; border-radius: 4px; margin: 0; min-width: 0; min-height: 4px; }"
     ".qr-card { background: #1f2c34; border-radius: 12px; padding: 12px; margin: 8px 12px; }"
     ".wa-logs { background: #0b141a; color: #8696a0; border-top: 1px solid #222e35; font-size: 11px; }";
 

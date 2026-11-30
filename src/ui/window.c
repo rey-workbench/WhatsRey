@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "config/app.h"
 
 #include <pthread.h>
 
@@ -26,7 +27,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     ui_apply_theme();
 
     GtkWidget *win = gtk_application_window_new(app);
-    gtk_window_set_title(GTK_WINDOW(win), "WhatsApp");
+    gtk_window_set_title(GTK_WINDOW(win), APP_NAME);
     gtk_window_set_default_size(GTK_WINDOW(win), 1120, 720);
 
     GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -70,7 +71,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
 int ui_gtk_run(int argc, char **argv, wa_worker_fn worker, void *arg) {
     g_ui.worker = worker;
     g_ui.worker_arg = arg;
-    GtkApplication *app = gtk_application_new("com.local.wabaileys", G_APPLICATION_DEFAULT_FLAGS);
+    GtkApplication *app = gtk_application_new(APP_ID, G_APPLICATION_DEFAULT_FLAGS);
     g_signal_connect(app, "activate", G_CALLBACK(on_activate), NULL);
     int st = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);

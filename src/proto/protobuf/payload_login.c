@@ -1,13 +1,13 @@
 #include "pb.h"
+#include "config/app.h"
 
 int pb_build_ua_webinfo(pb_buf_t *ua, pb_buf_t *webinfo) {
     pb_buf_t appver;
     pb_buf_init(&appver);
     int rc = 0;
-    /* AppVersion: 2.3000.1043857760 */
-    rc |= pb_write_u32(&appver, 1, 2);
-    rc |= pb_write_u32(&appver, 2, 3000);
-    rc |= pb_write_u32(&appver, 3, 1043857760);
+    rc |= pb_write_u32(&appver, 1, WA_VER_PRIMARY);
+    rc |= pb_write_u32(&appver, 2, WA_VER_SECONDARY);
+    rc |= pb_write_u32(&appver, 3, WA_VER_TERTIARY);
 
     rc |= pb_write_u32(ua, 1, 14); /* WEB */
     rc |= pb_write_bytes(ua, 2, appver.data, appver.len);

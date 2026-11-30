@@ -1,0 +1,20 @@
+#ifndef CONFIG_APP_H
+#define CONFIG_APP_H
+
+/* Global application identity (Single Source of Truth) */
+#define APP_NAME        "WhatsRey"
+#define APP_ID          "com.rey.whatsrey"
+#define APP_DATA_SUBDIR "wa_baileys"
+
+/* Default WhatsApp Web transport endpoint */
+#define WA_DEFAULT_HOST "web.whatsapp.com"
+#define WA_DEFAULT_PORT 443
+#define WA_DEFAULT_PATH "/ws/chat"
+
+/* WhatsApp Web client version */
+#define WA_VER_PRIMARY   2U
+#define WA_VER_SECONDARY 3000U
+#define WA_VER_TERTIARY  1043857760U
+#define WA_VER_STR       "2.3000.1043857760"
+
+#endif

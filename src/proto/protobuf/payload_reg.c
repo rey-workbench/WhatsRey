@@ -1,4 +1,5 @@
 #include "pb.h"
+#include "config/app.h"
 
 #include <openssl/evp.h>
 #include <string.h>
@@ -36,7 +37,7 @@ int pb_encode_client_payload_reg(const wa_reg_data_t *reg, pb_buf_t *out) {
     uint8_t reg_id_be[4], skey_id_be[3], keytype = 0x05, build_hash[16] = {0};
     pb_write_be32(reg_id_be, reg->reg_id);
     pb_write_be24(skey_id_be, reg->skey_id);
-    const char *ver_str = "2.3000.1043857760";
+    const char *ver_str = WA_VER_STR;
     unsigned int md_len = 0;
     EVP_Digest(ver_str, strlen(ver_str), build_hash, &md_len, EVP_md5(), NULL);
 
