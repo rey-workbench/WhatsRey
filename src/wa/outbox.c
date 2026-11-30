@@ -59,7 +59,7 @@ void wa_emit_refresh(void) {
     if (g_events.on_refresh) g_events.on_refresh();
 }
 
-static uint32_t rand_u32(void) {
+uint32_t wa_rand_u32(void) {
     uint32_t v = 0;
     RAND_bytes((unsigned char *)&v, sizeof(v));
     return v;
@@ -142,7 +142,7 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
     session_save_sig(to_jid, sig);
 
     char msg_id[32];
-    snprintf(msg_id, sizeof(msg_id), "3EB0%08X", rand_u32());
+    snprintf(msg_id, sizeof(msg_id), "3EB0%08X", wa_rand_u32());
 
     wa_node_t *msg = wa_node_new("message");
     wa_node_set_attr(msg, "id", msg_id);

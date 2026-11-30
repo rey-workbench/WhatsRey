@@ -18,6 +18,9 @@ typedef struct {
     uint64_t write_counter;
     uint64_t read_counter;
     int split;
+    uint8_t *in_buf;
+    size_t in_len;
+    size_t in_pos;
 } noise_ctx_t;
 
 int noise_x25519_keygen(noise_keypair_t *kp);
@@ -37,6 +40,7 @@ int noise_aes_gcm_decrypt(const uint8_t key[32], uint64_t counter,
                           uint8_t *pt_out);
 
 void noise_init(noise_ctx_t *ctx);
+void noise_free(noise_ctx_t *ctx);
 void noise_authenticate(noise_ctx_t *ctx, const uint8_t *data, size_t len);
 int noise_mix_key(noise_ctx_t *ctx, const uint8_t *ikm, size_t ikm_len);
 int noise_encrypt_and_hash(noise_ctx_t *ctx, const uint8_t *pt, size_t pt_len, uint8_t *out);

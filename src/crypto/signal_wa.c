@@ -465,19 +465,6 @@ int signal_decode_text_msg(const uint8_t *buf, size_t len, char *out, size_t cap
     return decode_msg_pb(buf, unpadded, out, cap);
 }
 
-static int skip_pb_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire) {
-    if (wire == 0) { uint64_t v = 0; return pb_read_varint(buf, len, pos, &v); }
-    if (wire == 1) { if (*pos + 8 > len) return -1; *pos += 8; return 0; }
-    if (wire == 2) {
-        uint64_t blen = 0;
-        if (pb_read_varint(buf, len, pos, &blen) != 0 || *pos + blen > len) return -1;
-        *pos += (size_t)blen;
-        return 0;
-    }
-    if (wire == 5) { if (*pos + 4 > len) return -1; *pos += 4; return 0; }
-    return -1;
-}
-
 static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_t *out) {
     size_t pos = 0;
     while (pos < len) {
@@ -504,7 +491,7 @@ static int parse_hist_notif_pb(const uint8_t *buf, size_t len, wa_history_notif_
                     out->inline_len = (size_t)blen;
                 }
             }
-        } else if (skip_pb_field(buf, len, &pos, wire) != 0) return -1;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) return -1;
     }
     return ((out->inline_payload && out->inline_len > 0) ||
             (out->direct_path[0] && out->has_key)) ? 0 : -1;
@@ -523,7 +510,7 @@ static int find_hist_in_proto_msg(const uint8_t *buf, size_t len, wa_history_not
             const uint8_t *p = buf + pos;
             pos += (size_t)blen;
             if (field == 6 && parse_hist_notif_pb(p, (size_t)blen, out) == 0) return 0;
-        } else if (skip_pb_field(buf, len, &pos, wire) != 0) return -1;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) return -1;
     }
     return -1;
 }
@@ -553,10 +540,10 @@ static int extract_hist_from_msg(const uint8_t *buf, size_t len, wa_history_noti
                         if (pb_read_varint(p, (size_t)blen, &ipos, &ilen) != 0 || ipos + ilen > (size_t)blen) break;
                         if (ifield == 2 && extract_hist_from_msg(p + ipos, (size_t)ilen, out) == 0) return 0;
                         ipos += (size_t)ilen;
-                    } else if (skip_pb_field(p, (size_t)blen, &ipos, iwire) != 0) break;
+                    } else if (pb_skip_field(p, (size_t)blen, &ipos, iwire) != 0) break;
                 }
             }
-        } else if (skip_pb_field(buf, len, &pos, wire) != 0) return -1;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) return -1;
     }
     return -1;
 }
@@ -590,4 +577,10 @@ int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media
     if (!ok || CRYPTO_memcmp(mac, enc + ct_len, 10) != 0) return -1;
 
     return aes_cbc_decrypt(cipher_key, iv, enc, ct_len, pt_out, pt_len);
+}
+
+int signal_aes_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16],
+                           const uint8_t *ct, size_t ct_len,
+                           uint8_t **pt_out, size_t *pt_len) {
+    return aes_cbc_decrypt(key, iv, ct, ct_len, pt_out, pt_len);
 }

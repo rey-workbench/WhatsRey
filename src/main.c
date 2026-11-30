@@ -21,12 +21,6 @@ typedef struct {
     const char *path;
 } wa_args_t;
 
-static uint32_t rand_u32(void) {
-    uint32_t v = 0;
-    RAND_bytes((unsigned char *)&v, sizeof(v));
-    return v;
-}
-
 static int build_handshake_payload(const wa_session_t *sess, int has_session, pb_buf_t *payload) {
     pb_buf_init(payload);
     if (has_session) {
@@ -65,8 +59,8 @@ static void *wa_worker(void *arg) {
                 wa_emit_state("ERROR", "keygen failed");
                 return NULL;
             }
-            sess.reg_id = (rand_u32() % 16380) + 1;
-            sess.skey_id = (rand_u32() & 0xFFFFFF) | 1;
+            sess.reg_id = (wa_rand_u32() % 16380) + 1;
+            sess.skey_id = (wa_rand_u32() & 0xFFFFFF) | 1;
         } else {
             printf("loaded %s (username=%llu, device=%u)\n", WA_SESSION_FILE,
                    (unsigned long long)sess.username, sess.device);
@@ -90,7 +84,9 @@ static void *wa_worker(void *arg) {
         noise_ctx_t noise;
         if (noise_handshake(&noise, &ws, &sess.noise_kp, payload.data, payload.len) != 0) {
             pb_buf_free(&payload);
-            ws_tls_close(&ws);
+            noise_free(&noise);
+            noise_free(&noise);
+        ws_tls_close(&ws);
             wa_emit_state("DISCONNECTED", "noise_handshake failed, retrying");
             sleep((unsigned int)backoff);
             backoff = backoff < 32 ? backoff * 2 : 32;
@@ -119,7 +115,7 @@ static void *wa_worker(void *arg) {
                 break;
             }
 
-            if (ws.rx_pos >= ws.rx_len && SSL_pending(ws.ssl) == 0) {
+            if (noise.in_pos >= noise.in_len && ws.rx_pos >= ws.rx_len && SSL_pending(ws.ssl) == 0) {
                 fd_set rfds;
                 FD_ZERO(&rfds);
                 FD_SET(ws.sock, &rfds);
@@ -149,6 +145,7 @@ static void *wa_worker(void *arg) {
             free(pt);
         }
 
+        noise_free(&noise);
         ws_tls_close(&ws);
         if (need_reconnect) {
             backoff = 1;

@@ -5,7 +5,7 @@ LDFLAGS := -lssl -lcrypto -lz -lpthread
 GTK_LIB := $(shell pkg-config --libs gtk4 cairo 2>/dev/null)
 
 BUILD_DIR := build
-SRCS := src/net/ws_tls.c src/proto/pb.c src/crypto/noise.c src/proto/wabinary.c src/crypto/signal_wa.c src/store/store.c src/store/session.c src/ui/qrcodegen.c src/ui/ui_gtk.c src/wa/outbox.c src/wa/handlers.c src/wa/history.c src/main.c
+SRCS := src/net/ws_tls.c src/proto/pb.c src/crypto/noise.c src/proto/wabinary.c src/crypto/signal_wa.c src/store/store.c src/store/session.c src/ui/qrcodegen.c src/ui/ui_gtk.c src/wa/outbox.c src/wa/handlers.c src/wa/history.c src/wa/appstate.c src/main.c
 OBJS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRCS))
 
 TEST_CORE_OBJS := $(BUILD_DIR)/proto/pb.o $(BUILD_DIR)/crypto/noise.o $(BUILD_DIR)/proto/wabinary.o $(BUILD_DIR)/crypto/signal_wa.o $(BUILD_DIR)/store/store.o $(BUILD_DIR)/store/session.o $(BUILD_DIR)/net/ws_tls.o

@@ -48,15 +48,7 @@ void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_app.lookup_cb = cb; }
 void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_app.pp_cb = cb; }
 
 static void pp_path_for(const char *jid, char *out, size_t cap) {
-    char fname[160];
-    snprintf(fname, sizeof(fname), "pp_");
-    size_t pos = 3;
-    for (size_t i = 0; jid[i] && pos + 5 < sizeof(fname); ++i) {
-        char c = jid[i];
-        fname[pos++] = (c == '@' || c == ':' || c == '/' || c == '\\') ? '_' : c;
-    }
-    snprintf(fname + pos, sizeof(fname) - pos, ".jpg");
-    store_path(fname, out, cap);
+    store_jid_path("pp_", jid, ".jpg", out, cap);
 }
 
 static void format_display_jid(const char *jid, char *out, size_t cap) {
@@ -122,6 +114,28 @@ static void render_chat_messages(void) {
     g_idle_add(scroll_chat_bottom, NULL);
 }
 
+static GtkWidget *make_avatar_box(const char *pp_path) {
+    GtkWidget *slot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_set_size_request(slot, 36, 36);
+    gtk_widget_set_halign(slot, GTK_ALIGN_START);
+    gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
+    gtk_widget_set_hexpand(slot, FALSE);
+    gtk_widget_set_vexpand(slot, FALSE);
+    gtk_widget_set_overflow(slot, GTK_OVERFLOW_HIDDEN);
+
+    int has_pp = pp_path && g_file_test(pp_path, G_FILE_TEST_EXISTS);
+    GtkWidget *img = has_pp ? gtk_image_new_from_file(pp_path)
+                            : gtk_image_new_from_icon_name("avatar-default-symbolic");
+    gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? 36 : 20);
+    gtk_widget_set_hexpand(img, TRUE);
+    gtk_widget_set_vexpand(img, TRUE);
+    gtk_widget_set_halign(img, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
+    gtk_widget_add_css_class(slot, has_pp ? "avatar" : "avatar-default");
+    gtk_box_append(GTK_BOX(slot), img);
+    return slot;
+}
+
 static void render_contacts_list(void) {
     if (!g_app.lb_contacts) return;
     GtkWidget *child = gtk_widget_get_first_child(GTK_WIDGET(g_app.lb_contacts));
@@ -139,6 +153,8 @@ static void render_contacts_list(void) {
         else format_display_jid(contacts[i].jid, disp, sizeof(disp));
 
         GtkWidget *hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        gtk_widget_set_halign(hbox, GTK_ALIGN_FILL);
+        gtk_widget_set_hexpand(hbox, TRUE);
         gtk_widget_set_margin_top(hbox, 6);
         gtk_widget_set_margin_bottom(hbox, 6);
         gtk_widget_set_margin_start(hbox, 8);
@@ -146,15 +162,7 @@ static void render_contacts_list(void) {
 
         char pp_path[576];
         pp_path_for(contacts[i].jid, pp_path, sizeof(pp_path));
-        int has_pp = g_file_test(pp_path, G_FILE_TEST_EXISTS);
-        GtkWidget *img = has_pp
-                             ? gtk_image_new_from_file(pp_path)
-                             : gtk_image_new_from_icon_name("avatar-default-symbolic");
-        gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? 36 : 20);
-        gtk_widget_set_size_request(img, 36, 36);
-        gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
-        gtk_widget_add_css_class(img, has_pp ? "avatar" : "avatar-default");
-        gtk_box_append(GTK_BOX(hbox), img);
+        gtk_box_append(GTK_BOX(hbox), make_avatar_box(pp_path));
 
         char label[420];
         snprintf(label, sizeof(label), "%s\n%s", disp,
@@ -162,6 +170,7 @@ static void render_contacts_list(void) {
         GtkWidget *lbl = gtk_label_new(label);
         gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
         gtk_label_set_ellipsize(GTK_LABEL(lbl), PANGO_ELLIPSIZE_END);
+        gtk_widget_set_halign(lbl, GTK_ALIGN_FILL);
         gtk_widget_set_hexpand(lbl, TRUE);
         gtk_box_append(GTK_BOX(hbox), lbl);
 
@@ -348,9 +357,9 @@ static void on_copy_qr(GtkButton *btn, gpointer user_data) {
 
 static void on_reset_sess(GtkButton *btn, gpointer user_data) {
     (void)btn; (void)user_data;
-    const char *files[] = {"session.bin", "prekeys.bin", "adv_account.bin"};
+    const char *files[] = {"session.bin", "prekeys.bin", "adv_account.bin", "appstate_keys.bin"};
     char path[576];
-    for (size_t i = 0; i < 3; ++i) {
+    for (size_t i = 0; i < 4; ++i) {
         remove(files[i]);
         store_path(files[i], path, sizeof(path));
         remove(path);
@@ -409,8 +418,8 @@ static void on_activate(GtkApplication *app, gpointer user_data) {
         ".bubble-me { background: #005c4b; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
         ".bubble-them { background: #202c33; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
         ".bubble-time { font-size: 10px; opacity: 0.7; }"
-        ".avatar { border-radius: 18px; }"
-        ".avatar-default { background: #2a3942; color: #8696a0; border-radius: 18px; padding: 8px; }"
+        ".avatar { border-radius: 18px; min-width: 36px; min-height: 36px; }"
+        ".avatar-default { background: #2a3942; color: #8696a0; border-radius: 18px; min-width: 36px; min-height: 36px; }"
         ".sync-bar { background: #111b21; border: 1px solid #005c4b; border-radius: 8px; padding: 6px 10px; }"
         ".sync-pb progress { background: #00a884; border-radius: 4px; }"
         ".sync-pb trough { background: #202c33; border-radius: 4px; min-height: 4px; }");

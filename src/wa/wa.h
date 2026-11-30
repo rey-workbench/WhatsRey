@@ -28,6 +28,7 @@ typedef struct {
 extern wa_pending_t g_wa_pending;
 extern char g_wa_pp_jid[128];
 
+uint32_t wa_rand_u32(void);
 void wa_send_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node);
 wa_node_t *wa_make_bin_node(const char *tag, const uint8_t *data, size_t len);
 void wa_upload_prekeys(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
@@ -41,5 +42,8 @@ void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
 int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_process_history_sync(const wa_history_notif_t *notif);
+int wa_handle_appstate_msg(const uint8_t *buf, size_t len);
+void wa_request_appstate_sync(noise_ctx_t *noise, ws_tls_t *ws);
+void wa_handle_appstate_iq(const wa_node_t *node);
 
 #endif

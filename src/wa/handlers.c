@@ -200,15 +200,8 @@ static void handle_pp_result(const wa_node_t *node) {
     size_t ilen = 0;
     if (tls_http_get(host, 443, slash, &img, &ilen) != 0) return;
 
-    char fname[160], path[576];
-    snprintf(fname, sizeof(fname), "pp_");
-    size_t pos = 3;
-    for (size_t i = 0; g_wa_pp_jid[i] && pos + 5 < sizeof(fname); ++i) {
-        char c = g_wa_pp_jid[i];
-        fname[pos++] = (c == '@' || c == ':' || c == '/' || c == '\\') ? '_' : c;
-    }
-    snprintf(fname + pos, sizeof(fname) - pos, ".jpg");
-    store_path(fname, path, sizeof(path));
+    char path[576];
+    store_jid_path("pp_", g_wa_pp_jid, ".jpg", path, sizeof(path));
     FILE *f = fopen(path, "wb");
     if (f) { fwrite(img, 1, ilen, f); fclose(f); }
     free(img);
@@ -271,6 +264,8 @@ static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_n
             wa_history_notif_t hn;
             if (signal_extract_history_notif(pt, pt_len, &hn) == 0) {
                 wa_process_history_sync(&hn);
+            } else if (wa_handle_appstate_msg(pt, pt_len) == 0) {
+                wa_request_appstate_sync(noise, ws);
             } else {
                 char lbuf[160];
                 snprintf(lbuf, sizeof(lbuf), "[IN] %s (non-text %zu bytes)", sender, pt_len);
@@ -363,6 +358,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         wa_send_node(noise, ws, iq);
         wa_node_free(iq);
         wa_emit_log("logged in!");
+        wa_request_appstate_sync(noise, ws);
         return 0;
     }
 
@@ -396,6 +392,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
         if (strcmp(iq_id, "getkey_1") == 0) handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) handle_usync_result(node);
         else if (strcmp(iq_id, "pp_1") == 0) handle_pp_result(node);
+        else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
         return 0;
     }
     if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 &&

@@ -81,7 +81,7 @@ int pb_read_varint(const uint8_t *buf, size_t len, size_t *pos, uint64_t *out) {
     return -1;
 }
 
-static int pb_skip_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire) {
+int pb_skip_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire) {
     uint64_t v = 0;
     switch (wire) {
         case 0: return pb_read_varint(buf, len, pos, &v);

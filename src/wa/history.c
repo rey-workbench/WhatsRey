@@ -8,30 +8,6 @@
 #include <string.h>
 #include <zlib.h>
 
-static int skip_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire) {
-    if (wire == 0) {
-        uint64_t v = 0;
-        return pb_read_varint(buf, len, pos, &v);
-    }
-    if (wire == 1) {
-        if (*pos + 8 > len) return -1;
-        *pos += 8;
-        return 0;
-    }
-    if (wire == 2) {
-        uint64_t blen = 0;
-        if (pb_read_varint(buf, len, pos, &blen) != 0 || *pos + blen > len) return -1;
-        *pos += (size_t)blen;
-        return 0;
-    }
-    if (wire == 5) {
-        if (*pos + 4 > len) return -1;
-        *pos += 4;
-        return 0;
-    }
-    return -1;
-}
-
 static int inflate_zlib(const uint8_t *in, size_t in_len, uint8_t **out, size_t *out_len) {
     z_stream zs = {0};
     zs.next_in = (Bytef *)in;
@@ -80,7 +56,7 @@ static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap
             uint64_t v = 0;
             if (pb_read_varint(buf, len, &pos, &v) != 0) break;
             *from_me = v != 0;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
 }
 
@@ -149,7 +125,7 @@ static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) 
             uint64_t v = 0;
             if (pb_read_varint(buf, len, &pos, &v) != 0) break;
             ts = (int64_t)v;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     const char *rjid = resolve_jid(jid);
     if (is_ignored_jid(rjid)) return;
@@ -169,7 +145,7 @@ static void parse_conv_msg_wrap(const uint8_t *buf, size_t len, const char *conv
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
             parse_web_msg(buf + pos, (size_t)blen, conv_jid);
             pos += (size_t)blen;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
 }
 
@@ -199,7 +175,7 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
                 name[n] = '\0';
             }
             pos += (size_t)blen;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     if (jid[0] && pn[0]) lid_map_add(jid, pn);
     const char *rjid = pn[0] ? pn : resolve_jid(jid);
@@ -217,7 +193,7 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
             parse_conv_msg_wrap(buf + pos, (size_t)blen, rjid);
             pos += (size_t)blen;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
 }
 
@@ -237,7 +213,7 @@ static void parse_lid_mapping(const uint8_t *buf, size_t len) {
             memcpy(dst, buf + pos, n);
             dst[n] = '\0';
             pos += (size_t)blen;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     lid_map_add(lid, pn);
 }
@@ -259,7 +235,7 @@ static void parse_pushname(const uint8_t *buf, size_t len) {
             memcpy(dst, buf + pos, n);
             dst[n] = '\0';
             pos += (size_t)blen;
-        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     const char *rjid = resolve_jid(jid);
     if (!is_ignored_jid(rjid) && name[0]) store_upsert_contact(rjid, name);
@@ -311,7 +287,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
             if (pb_read_varint(raw, raw_len, &pos, &blen) != 0 || pos + blen > raw_len) break;
             parse_lid_mapping(raw + pos, (size_t)blen);
             pos += (size_t)blen;
-        } else if (skip_field(raw, raw_len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(raw, raw_len, &pos, wire) != 0) break;
     }
     /* Pass 2: conversations & pushnames */
     pos = 0;
@@ -326,7 +302,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
             if (field == 2) { parse_conversation(raw + pos, (size_t)blen); convs++; }
             else parse_pushname(raw + pos, (size_t)blen);
             pos += (size_t)blen;
-        } else if (skip_field(raw, raw_len, &pos, wire) != 0) break;
+        } else if (pb_skip_field(raw, raw_len, &pos, wire) != 0) break;
     }
     free(raw);
 

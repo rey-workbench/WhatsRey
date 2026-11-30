@@ -38,6 +38,17 @@ void store_path(const char *name, char *out, size_t cap) {
     snprintf(out, cap, "%s/%s", g_data_dir, name);
 }
 
+void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap) {
+    char fname[192];
+    size_t pos = (size_t)snprintf(fname, sizeof(fname), "%s", prefix);
+    for (size_t i = 0; jid[i] && pos + 8 < sizeof(fname); ++i) {
+        char c = jid[i];
+        fname[pos++] = (c == '@' || c == ':' || c == '/' || c == '\\') ? '_' : c;
+    }
+    snprintf(fname + pos, sizeof(fname) - pos, "%s", ext);
+    store_path(fname, out, cap);
+}
+
 static pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 static wa_contact_t g_contacts[STORE_MAX_CONTACTS];
 static size_t g_contact_count = 0;

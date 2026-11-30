@@ -457,31 +457,46 @@ static int send_wa_frame(ws_tls_t *ws, int with_intro, const uint8_t *data, size
     return rc;
 }
 
-static int recv_wa_frame(ws_tls_t *ws, uint8_t **data_out, size_t *len_out) {
-    uint8_t op = 0;
-    uint8_t *raw = NULL;
-    size_t raw_len = 0;
-    if (ws_tls_recv_frame(ws, &op, &raw, &raw_len) != 0) return -1;
-    if (raw_len < 3) {
-        fprintf(stderr, "[noise] raw_len=%zu < 3\n", raw_len);
+void noise_free(noise_ctx_t *ctx) {
+    free(ctx->in_buf);
+    ctx->in_buf = NULL;
+    ctx->in_len = 0;
+    ctx->in_pos = 0;
+}
+
+static int recv_wa_frame(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **data_out, size_t *len_out) {
+    for (;;) {
+        size_t avail = ctx->in_len - ctx->in_pos;
+        if (avail >= 3) {
+            const uint8_t *p = ctx->in_buf + ctx->in_pos;
+            size_t flen = ((size_t)p[0] << 16) | ((size_t)p[1] << 8) | p[2];
+            if (avail >= 3 + flen) {
+                uint8_t *out = malloc(flen ? flen : 1);
+                if (!out) return -1;
+                if (flen > 0) memcpy(out, p + 3, flen);
+                ctx->in_pos += 3 + flen;
+                if (ctx->in_pos == ctx->in_len) ctx->in_pos = ctx->in_len = 0;
+                *data_out = out;
+                *len_out = flen;
+                return 0;
+            }
+        }
+        uint8_t op = 0;
+        uint8_t *raw = NULL;
+        size_t raw_len = 0;
+        if (ws_tls_recv_frame(ws, &op, &raw, &raw_len) != 0) return -1;
+        if (ctx->in_pos > 0) {
+            if (avail > 0) memmove(ctx->in_buf, ctx->in_buf + ctx->in_pos, avail);
+            ctx->in_len = avail;
+            ctx->in_pos = 0;
+        }
+        uint8_t *nb = realloc(ctx->in_buf, ctx->in_len + raw_len);
+        if (!nb) { free(raw); return -1; }
+        ctx->in_buf = nb;
+        if (raw_len > 0) memcpy(ctx->in_buf + ctx->in_len, raw, raw_len);
+        ctx->in_len += raw_len;
         free(raw);
-        return -1;
     }
-    size_t flen = ((size_t)raw[0] << 16) | ((size_t)raw[1] << 8) | raw[2];
-    if (3 + flen > raw_len) {
-        fprintf(stderr, "[noise] op=0x%02x 3+flen=%zu > raw_len=%zu (hex:", op, 3 + flen, raw_len);
-        for (size_t i = 0; i < raw_len && i < 16; ++i) fprintf(stderr, " %02x", raw[i]);
-        fprintf(stderr, ")\n");
-        free(raw);
-        return -1;
-    }
-    uint8_t *out = malloc(flen ? flen : 1);
-    if (!out) { free(raw); return -1; }
-    if (flen > 0) memcpy(out, raw + 3, flen);
-    free(raw);
-    *data_out = out;
-    *len_out = flen;
-    return 0;
 }
 
 int noise_handshake(noise_ctx_t *ctx, ws_tls_t *ws,
@@ -502,7 +517,7 @@ int noise_handshake(noise_ctx_t *ctx, ws_tls_t *ws,
 
     uint8_t *srv_raw = NULL;
     size_t srv_len = 0;
-    if (recv_wa_frame(ws, &srv_raw, &srv_len) != 0) return -1;
+    if (recv_wa_frame(ctx, ws, &srv_raw, &srv_len) != 0) return -1;
 
     wa_server_hello_t sh;
     if (pb_decode_server_hello(srv_raw, srv_len, &sh) != 0) {
@@ -582,7 +597,7 @@ int noise_send(noise_ctx_t *ctx, ws_tls_t *ws, const uint8_t *pt, size_t pt_len)
 int noise_recv(noise_ctx_t *ctx, ws_tls_t *ws, uint8_t **pt_out, size_t *pt_len) {
     uint8_t *ct = NULL;
     size_t ct_len = 0;
-    if (recv_wa_frame(ws, &ct, &ct_len) != 0) {
+    if (recv_wa_frame(ctx, ws, &ct, &ct_len) != 0) {
         fprintf(stderr, "[noise] recv_wa_frame failed\n");
         return -1;
     }

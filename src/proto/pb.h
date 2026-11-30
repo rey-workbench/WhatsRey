@@ -74,5 +74,6 @@ int pb_encode_adv_signed_reply(const wa_adv_signed_t *in, const uint8_t device_s
 
 void pb_write_be32(uint8_t out[4], uint32_t v);
 void pb_write_be24(uint8_t out[3], uint32_t v);
+int pb_skip_field(const uint8_t *buf, size_t len, size_t *pos, uint8_t wire);
 
 #endif

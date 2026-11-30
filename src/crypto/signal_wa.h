@@ -77,5 +77,8 @@ typedef struct {
 int signal_extract_history_notif(const uint8_t *buf, size_t len, wa_history_notif_t *out);
 int signal_decrypt_media(const uint8_t *enc, size_t enc_len, const uint8_t media_key[32],
                          const char *info, uint8_t **pt_out, size_t *pt_len);
+int signal_aes_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16],
+                           const uint8_t *ct, size_t ct_len,
+                           uint8_t **pt_out, size_t *pt_len);
 
 #endif

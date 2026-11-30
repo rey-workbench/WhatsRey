@@ -23,6 +23,7 @@ typedef struct {
 
 void store_init(void);
 void store_path(const char *name, char *out, size_t cap);
+void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap);
 void store_upsert_contact(const char *jid, const char *name);
 void store_add_message(const char *jid, int from_me, int64_t ts, const char *text);
 size_t store_get_contacts(wa_contact_t *out, size_t max_out);
