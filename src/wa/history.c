@@ -84,9 +84,39 @@ static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap
     }
 }
 
+#define LID_MAP_MAX 512
+
+typedef struct {
+    char lid[64];
+    char pn[64];
+} lid_map_entry_t;
+
+static lid_map_entry_t g_lid_map[LID_MAP_MAX];
+static size_t g_lid_map_cnt = 0;
+
+static void lid_map_add(const char *lid, const char *pn) {
+    if (!lid[0] || !pn[0] || g_lid_map_cnt >= LID_MAP_MAX) return;
+    snprintf(g_lid_map[g_lid_map_cnt].lid, 64, "%s", lid);
+    snprintf(g_lid_map[g_lid_map_cnt].pn, 64, "%s", pn);
+    g_lid_map_cnt++;
+}
+
+static const char *resolve_jid(const char *jid) {
+    if (!jid || !strstr(jid, "@lid")) return jid;
+    for (size_t i = 0; i < g_lid_map_cnt; ++i) {
+        if (strcmp(g_lid_map[i].lid, jid) == 0) return g_lid_map[i].pn;
+    }
+    return jid;
+}
+
+static int is_ignored_jid(const char *jid) {
+    return !jid || !jid[0] ||
+           strcmp(jid, "0@s.whatsapp.net") == 0 ||
+           strcmp(jid, "status@broadcast") == 0;
+}
+
 static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) {
-    char jid[128] = {0};
-    char text[512] = {0};
+    char jid[128] = {0}, text[512] = {0}, push[128] = {0};
     int from_me = 0, has_text = 0;
     int64_t ts = 0;
     snprintf(jid, sizeof(jid), "%s", conv_jid);
@@ -108,13 +138,23 @@ static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) 
             if (signal_decode_msg_pb_raw(buf + pos, (size_t)blen, text, sizeof(text)) == 0)
                 has_text = 1;
             pos += (size_t)blen;
+        } else if (wire == 2 && field == 26) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
+            size_t n = (size_t)blen < sizeof(push) - 1 ? (size_t)blen : sizeof(push) - 1;
+            memcpy(push, buf + pos, n);
+            push[n] = '\0';
+            pos += (size_t)blen;
         } else if (wire == 0 && field == 3) {
             uint64_t v = 0;
             if (pb_read_varint(buf, len, &pos, &v) != 0) break;
             ts = (int64_t)v;
         } else if (skip_field(buf, len, &pos, wire) != 0) break;
     }
-    if (jid[0] && has_text) store_add_message(jid, from_me, ts, text);
+    const char *rjid = resolve_jid(jid);
+    if (is_ignored_jid(rjid)) return;
+    if (!from_me && push[0]) store_upsert_contact(rjid, push);
+    if (has_text) store_add_message(rjid, from_me, ts, text);
 }
 
 static void parse_conv_msg_wrap(const uint8_t *buf, size_t len, const char *conv_jid) {
@@ -134,19 +174,21 @@ static void parse_conv_msg_wrap(const uint8_t *buf, size_t len, const char *conv
 }
 
 static void parse_conversation(const uint8_t *buf, size_t len) {
-    char jid[128] = {0}, name[128] = {0};
+    char jid[128] = {0}, pn[128] = {0}, name[128] = {0};
     size_t pos = 0;
     while (pos < len) {
         uint64_t tag = 0;
         if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
         uint32_t field = (uint32_t)(tag >> 3);
         uint8_t wire = (uint8_t)(tag & 7);
-        if (wire == 2 && field == 1) {
+        if (wire == 2 && (field == 1 || field == 38)) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            size_t n = (size_t)blen < sizeof(jid) - 1 ? (size_t)blen : sizeof(jid) - 1;
-            memcpy(jid, buf + pos, n);
-            jid[n] = '\0';
+            char *dst = (field == 1) ? jid : pn;
+            size_t cap = (field == 1) ? sizeof(jid) : sizeof(pn);
+            size_t n = (size_t)blen < cap - 1 ? (size_t)blen : cap - 1;
+            memcpy(dst, buf + pos, n);
+            dst[n] = '\0';
             pos += (size_t)blen;
         } else if (wire == 2 && (field == 25 || field == 26)) {
             uint64_t blen = 0;
@@ -159,8 +201,10 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
             pos += (size_t)blen;
         } else if (skip_field(buf, len, &pos, wire) != 0) break;
     }
-    if (!jid[0]) return;
-    store_upsert_contact(jid, name[0] ? name : NULL);
+    if (jid[0] && pn[0]) lid_map_add(jid, pn);
+    const char *rjid = pn[0] ? pn : resolve_jid(jid);
+    if (is_ignored_jid(rjid)) return;
+    store_upsert_contact(rjid, name[0] ? name : NULL);
 
     pos = 0;
     while (pos < len) {
@@ -171,10 +215,31 @@ static void parse_conversation(const uint8_t *buf, size_t len) {
         if (wire == 2 && field == 2) {
             uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            parse_conv_msg_wrap(buf + pos, (size_t)blen, jid);
+            parse_conv_msg_wrap(buf + pos, (size_t)blen, rjid);
             pos += (size_t)blen;
         } else if (skip_field(buf, len, &pos, wire) != 0) break;
     }
+}
+
+static void parse_lid_mapping(const uint8_t *buf, size_t len) {
+    char pn[64] = {0}, lid[64] = {0};
+    size_t pos = 0;
+    while (pos < len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 2 && (field == 1 || field == 2)) {
+            uint64_t blen = 0;
+            if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
+            char *dst = (field == 1) ? pn : lid;
+            size_t n = (size_t)blen < 63 ? (size_t)blen : 63;
+            memcpy(dst, buf + pos, n);
+            dst[n] = '\0';
+            pos += (size_t)blen;
+        } else if (skip_field(buf, len, &pos, wire) != 0) break;
+    }
+    lid_map_add(lid, pn);
 }
 
 static void parse_pushname(const uint8_t *buf, size_t len) {
@@ -196,10 +261,12 @@ static void parse_pushname(const uint8_t *buf, size_t len) {
             pos += (size_t)blen;
         } else if (skip_field(buf, len, &pos, wire) != 0) break;
     }
-    if (jid[0] && name[0]) store_upsert_contact(jid, name);
+    const char *rjid = resolve_jid(jid);
+    if (!is_ignored_jid(rjid) && name[0]) store_upsert_contact(rjid, name);
 }
 
 void wa_process_history_sync(const wa_history_notif_t *notif) {
+    wa_emit_state("SYNCING", "Sinkronisasi riwayat & kontak...");
     uint8_t *enc = NULL, *gz = NULL, *raw = NULL;
     size_t enc_len = 0, gz_len = 0, raw_len = 0;
     const uint8_t *z_in = NULL;
@@ -233,6 +300,21 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
     free(notif->inline_payload);
 
     size_t pos = 0, convs = 0;
+    /* Pass 1: LID->PN mappings */
+    while (pos < raw_len) {
+        uint64_t tag = 0;
+        if (pb_read_varint(raw, raw_len, &pos, &tag) != 0) break;
+        uint32_t field = (uint32_t)(tag >> 3);
+        uint8_t wire = (uint8_t)(tag & 7);
+        if (wire == 2 && field == 7) {
+            uint64_t blen = 0;
+            if (pb_read_varint(raw, raw_len, &pos, &blen) != 0 || pos + blen > raw_len) break;
+            parse_lid_mapping(raw + pos, (size_t)blen);
+            pos += (size_t)blen;
+        } else if (skip_field(raw, raw_len, &pos, wire) != 0) break;
+    }
+    /* Pass 2: conversations & pushnames */
+    pos = 0;
     while (pos < raw_len) {
         uint64_t tag = 0;
         if (pb_read_varint(raw, raw_len, &pos, &tag) != 0) break;
@@ -252,5 +334,6 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
     snprintf(msg, sizeof(msg), "history sync: imported %zu chats", convs);
     printf("%s\n", msg);
     wa_emit_log(msg);
+    wa_emit_state("CONNECTED", msg);
     wa_emit_refresh();
 }

@@ -178,6 +178,15 @@ size_t store_get_contacts(wa_contact_t *out, size_t max_out) {
     size_t n = g_contact_count < max_out ? g_contact_count : max_out;
     if (n > 0) memcpy(out, g_contacts, n * sizeof(wa_contact_t));
     pthread_mutex_unlock(&g_store_mu);
+    for (size_t i = 1; i < n; ++i) {
+        wa_contact_t key = out[i];
+        size_t j = i;
+        while (j > 0 && out[j - 1].last_ts < key.last_ts) {
+            out[j] = out[j - 1];
+            j--;
+        }
+        out[j] = key;
+    }
     return n;
 }
 
@@ -191,6 +200,15 @@ size_t store_get_messages(const char *jid, wa_chat_msg_t *out, size_t max_out) {
         }
     }
     pthread_mutex_unlock(&g_store_mu);
+    for (size_t i = 1; i < cnt; ++i) {
+        wa_chat_msg_t key = out[i];
+        size_t j = i;
+        while (j > 0 && out[j - 1].ts > key.ts) {
+            out[j] = out[j - 1];
+            j--;
+        }
+        out[j] = key;
+    }
     return cnt;
 }
 

@@ -183,6 +183,38 @@ static void handle_usync_result(const wa_node_t *node) {
     wa_emit_refresh();
 }
 
+static void handle_pp_result(const wa_node_t *node) {
+    const wa_node_t *pic = wa_node_find_child(node, "picture");
+    const char *url = wa_node_get_attr(pic, "url");
+    if (!url || strncmp(url, "https://", 8) != 0 || !g_wa_pp_jid[0]) return;
+    const char *host_start = url + 8;
+    const char *slash = strchr(host_start, '/');
+    if (!slash) return;
+    char host[128];
+    size_t hlen = (size_t)(slash - host_start);
+    if (hlen >= sizeof(host)) return;
+    memcpy(host, host_start, hlen);
+    host[hlen] = '\0';
+
+    uint8_t *img = NULL;
+    size_t ilen = 0;
+    if (tls_http_get(host, 443, slash, &img, &ilen) != 0) return;
+
+    char fname[160], path[576];
+    snprintf(fname, sizeof(fname), "pp_");
+    size_t pos = 3;
+    for (size_t i = 0; g_wa_pp_jid[i] && pos + 5 < sizeof(fname); ++i) {
+        char c = g_wa_pp_jid[i];
+        fname[pos++] = (c == '@' || c == ':' || c == '/' || c == '\\') ? '_' : c;
+    }
+    snprintf(fname + pos, sizeof(fname) - pos, ".jpg");
+    store_path(fname, path, sizeof(path));
+    FILE *f = fopen(path, "wb");
+    if (f) { fwrite(img, 1, ilen, f); fclose(f); }
+    free(img);
+    wa_emit_refresh();
+}
+
 static void handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                     const wa_session_t *sess) {
     const char *from = wa_node_get_attr(node, "from");
@@ -363,6 +395,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
     if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
         if (strcmp(iq_id, "getkey_1") == 0) handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) handle_usync_result(node);
+        else if (strcmp(iq_id, "pp_1") == 0) handle_pp_result(node);
         return 0;
     }
     if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 &&

@@ -29,6 +29,12 @@ static struct {
     char jid[128];
 } g_lookup_box = {0};
 
+static struct {
+    int queued;
+    char jid[128];
+} g_pp_box = {0};
+
+char g_wa_pp_jid[128] = {0};
 wa_pending_t g_wa_pending = {0};
 
 static wa_events_t g_events = {0};
@@ -189,6 +195,13 @@ void wa_on_ui_lookup(const char *jid) {
     pthread_mutex_unlock(&g_q_mu);
 }
 
+void wa_on_ui_pp(const char *jid) {
+    pthread_mutex_lock(&g_q_mu);
+    snprintf(g_pp_box.jid, sizeof(g_pp_box.jid), "%s", jid);
+    g_pp_box.queued = 1;
+    pthread_mutex_unlock(&g_q_mu);
+}
+
 void wa_send_ping(noise_ctx_t *noise, ws_tls_t *ws) {
     wa_node_t *iq = wa_node_new("iq");
     wa_node_set_attr(iq, "to", "s.whatsapp.net");
@@ -235,14 +248,33 @@ static void send_usync_lookup(noise_ctx_t *noise, ws_tls_t *ws, const char *jid)
 }
 
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
-    char l_jid[128] = {0};
+    char l_jid[128] = {0}, pp_jid[128] = {0};
     pthread_mutex_lock(&g_q_mu);
     if (g_lookup_box.queued) {
         snprintf(l_jid, sizeof(l_jid), "%s", g_lookup_box.jid);
         g_lookup_box.queued = 0;
     }
+    if (g_pp_box.queued) {
+        snprintf(pp_jid, sizeof(pp_jid), "%s", g_pp_box.jid);
+        g_pp_box.queued = 0;
+    }
     pthread_mutex_unlock(&g_q_mu);
     if (l_jid[0]) send_usync_lookup(noise, ws, l_jid);
+    if (pp_jid[0]) {
+        snprintf(g_wa_pp_jid, sizeof(g_wa_pp_jid), "%s", pp_jid);
+        wa_node_t *iq = wa_node_new("iq");
+        wa_node_set_attr(iq, "to", "s.whatsapp.net");
+        wa_node_set_attr(iq, "type", "get");
+        wa_node_set_attr(iq, "xmlns", "w:profile:picture");
+        wa_node_set_attr(iq, "id", "pp_1");
+        wa_node_set_attr(iq, "target", pp_jid);
+        wa_node_t *pic = wa_node_new("picture");
+        wa_node_set_attr(pic, "type", "preview");
+        wa_node_set_attr(pic, "query", "url");
+        wa_node_add_child(iq, pic);
+        wa_send_node(noise, ws, iq);
+        wa_node_free(iq);
+    }
 
     if (g_wa_pending.active) return;
 

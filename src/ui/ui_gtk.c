@@ -13,12 +13,19 @@
 static struct {
     GtkLabel *lbl_status;
     GtkLabel *lbl_chat_hdr;
+    GtkImage *img_chat_hdr;
     GtkEntry *ent_qr;
     GtkEntry *ent_add_jid;
     GtkEntry *ent_msg;
     GtkWidget *qr_area;
+    GtkWidget *sync_bar;
+    GtkSpinner *sync_spin;
+    GtkLabel *sync_lbl;
+    GtkProgressBar *sync_pb;
+    guint sync_timer;
     GtkListBox *lb_contacts;
-    GtkTextView *tv_chat;
+    GtkBox *box_chat;
+    GtkScrolledWindow *sw_chat;
     GtkTextView *tv_logs;
     uint8_t qr_modules[qrcodegen_BUFFER_LEN_MAX];
     bool has_qr;
@@ -27,6 +34,7 @@ static struct {
     void *worker_arg;
     wa_send_fn send_cb;
     wa_lookup_fn lookup_cb;
+    wa_lookup_fn pp_cb;
 } g_app = {0};
 
 typedef struct {
@@ -37,27 +45,81 @@ typedef struct {
 
 void ui_gtk_set_send_cb(wa_send_fn cb) { g_app.send_cb = cb; }
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_app.lookup_cb = cb; }
+void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_app.pp_cb = cb; }
+
+static void pp_path_for(const char *jid, char *out, size_t cap) {
+    char fname[160];
+    snprintf(fname, sizeof(fname), "pp_");
+    size_t pos = 3;
+    for (size_t i = 0; jid[i] && pos + 5 < sizeof(fname); ++i) {
+        char c = jid[i];
+        fname[pos++] = (c == '@' || c == ':' || c == '/' || c == '\\') ? '_' : c;
+    }
+    snprintf(fname + pos, sizeof(fname) - pos, ".jpg");
+    store_path(fname, out, cap);
+}
+
+static void format_display_jid(const char *jid, char *out, size_t cap) {
+    snprintf(out, cap, "%s", jid);
+    char *at = strchr(out, '@');
+    if (at) *at = '\0';
+    char *col = strchr(out, ':');
+    if (col) *col = '\0';
+}
+
+static gboolean scroll_chat_bottom(gpointer data) {
+    (void)data;
+    if (!g_app.sw_chat) return G_SOURCE_REMOVE;
+    GtkAdjustment *adj = gtk_scrolled_window_get_vadjustment(g_app.sw_chat);
+    gtk_adjustment_set_value(adj, gtk_adjustment_get_upper(adj));
+    return G_SOURCE_REMOVE;
+}
+
+static void clear_box_children(GtkBox *box) {
+    GtkWidget *ch = gtk_widget_get_first_child(GTK_WIDGET(box));
+    while (ch) {
+        GtkWidget *nx = gtk_widget_get_next_sibling(ch);
+        gtk_box_remove(box, ch);
+        ch = nx;
+    }
+}
 
 static void render_chat_messages(void) {
-    if (!g_app.tv_chat) return;
-    GtkTextBuffer *tb = gtk_text_view_get_buffer(g_app.tv_chat);
-    gtk_text_buffer_set_text(tb, "", 0);
+    if (!g_app.box_chat) return;
+    clear_box_children(g_app.box_chat);
     if (!g_app.active_jid[0]) return;
 
     wa_chat_msg_t msgs[256];
     size_t n = store_get_messages(g_app.active_jid, msgs, 256);
-    GtkTextIter end;
     for (size_t i = 0; i < n; ++i) {
         struct tm tm_val;
         time_t t = (time_t)msgs[i].ts;
         localtime_r(&t, &tm_val);
-        char line[640];
-        snprintf(line, sizeof(line), "[%02d:%02d] %s: %s\n",
-                 tm_val.tm_hour, tm_val.tm_min,
-                 msgs[i].from_me ? "Me" : "Them", msgs[i].text);
-        gtk_text_buffer_get_end_iter(tb, &end);
-        gtk_text_buffer_insert(tb, &end, line, -1);
+        char tstr[16];
+        snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
+
+        GtkWidget *bubble = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+        gtk_widget_add_css_class(bubble, msgs[i].from_me ? "bubble-me" : "bubble-them");
+        gtk_widget_set_halign(bubble, msgs[i].from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
+        if (msgs[i].from_me) gtk_widget_set_margin_start(bubble, 80);
+        else gtk_widget_set_margin_end(bubble, 80);
+
+        GtkWidget *lbl_txt = gtk_label_new(msgs[i].text);
+        gtk_label_set_wrap(GTK_LABEL(lbl_txt), TRUE);
+        gtk_label_set_wrap_mode(GTK_LABEL(lbl_txt), PANGO_WRAP_WORD_CHAR);
+        gtk_label_set_max_width_chars(GTK_LABEL(lbl_txt), 52);
+        gtk_label_set_xalign(GTK_LABEL(lbl_txt), 0.0f);
+        gtk_label_set_selectable(GTK_LABEL(lbl_txt), TRUE);
+
+        GtkWidget *lbl_ts = gtk_label_new(tstr);
+        gtk_widget_add_css_class(lbl_ts, "bubble-time");
+        gtk_widget_set_halign(lbl_ts, GTK_ALIGN_END);
+
+        gtk_box_append(GTK_BOX(bubble), lbl_txt);
+        gtk_box_append(GTK_BOX(bubble), lbl_ts);
+        gtk_box_append(g_app.box_chat, bubble);
     }
+    g_idle_add(scroll_chat_bottom, NULL);
 }
 
 static void render_contacts_list(void) {
@@ -72,22 +134,63 @@ static void render_contacts_list(void) {
     wa_contact_t contacts[STORE_MAX_CONTACTS];
     size_t n = store_get_contacts(contacts, STORE_MAX_CONTACTS);
     for (size_t i = 0; i < n; ++i) {
+        char disp[128];
+        if (contacts[i].name[0]) snprintf(disp, sizeof(disp), "%s", contacts[i].name);
+        else format_display_jid(contacts[i].jid, disp, sizeof(disp));
+
+        GtkWidget *hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        gtk_widget_set_margin_top(hbox, 6);
+        gtk_widget_set_margin_bottom(hbox, 6);
+        gtk_widget_set_margin_start(hbox, 8);
+        gtk_widget_set_margin_end(hbox, 8);
+
+        char pp_path[576];
+        pp_path_for(contacts[i].jid, pp_path, sizeof(pp_path));
+        if (g_file_test(pp_path, G_FILE_TEST_EXISTS)) {
+            GtkWidget *img = gtk_image_new_from_file(pp_path);
+            gtk_image_set_pixel_size(GTK_IMAGE(img), 32);
+            gtk_widget_add_css_class(img, "avatar");
+            gtk_box_append(GTK_BOX(hbox), img);
+        }
+
         char label[420];
-        const char *title = contacts[i].name[0] ? contacts[i].name : contacts[i].jid;
-        snprintf(label, sizeof(label), "%s\n%s", title,
-                 contacts[i].last_msg[0] ? contacts[i].last_msg : contacts[i].jid);
+        snprintf(label, sizeof(label), "%s\n%s", disp,
+                 contacts[i].last_msg[0] ? contacts[i].last_msg : "");
         GtkWidget *lbl = gtk_label_new(label);
         gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
         gtk_label_set_ellipsize(GTK_LABEL(lbl), PANGO_ELLIPSIZE_END);
-        gtk_widget_set_margin_top(lbl, 6);
-        gtk_widget_set_margin_bottom(lbl, 6);
-        gtk_widget_set_margin_start(lbl, 8);
-        gtk_widget_set_margin_end(lbl, 8);
+        gtk_widget_set_hexpand(lbl, TRUE);
+        gtk_box_append(GTK_BOX(hbox), lbl);
 
         GtkWidget *row = gtk_list_box_row_new();
-        gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), lbl);
+        gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hbox);
         g_object_set_data_full(G_OBJECT(row), "jid", strdup(contacts[i].jid), free);
         gtk_list_box_append(g_app.lb_contacts, row);
+    }
+}
+
+static void update_chat_header(void);
+
+static gboolean on_sync_pulse(gpointer data) {
+    (void)data;
+    if (!g_app.sync_pb || !g_app.sync_bar || !gtk_widget_get_visible(g_app.sync_bar)) {
+        g_app.sync_timer = 0;
+        return G_SOURCE_REMOVE;
+    }
+    gtk_progress_bar_pulse(g_app.sync_pb);
+    return G_SOURCE_CONTINUE;
+}
+
+static void set_sync_loading(int active, const char *text) {
+    if (!g_app.sync_bar) return;
+    gtk_widget_set_visible(g_app.sync_bar, active != 0);
+    if (g_app.sync_spin) {
+        if (active) gtk_spinner_start(g_app.sync_spin);
+        else gtk_spinner_stop(g_app.sync_spin);
+    }
+    if (g_app.sync_lbl && text) gtk_label_set_text(g_app.sync_lbl, text);
+    if (active && g_app.sync_timer == 0) {
+        g_app.sync_timer = g_timeout_add(90, on_sync_pulse, NULL);
     }
 }
 
@@ -98,6 +201,10 @@ static gboolean on_idle_msg(gpointer data) {
         if (m->b[0]) snprintf(buf, sizeof(buf), "Status: %s (%s)", m->a, m->b);
         else snprintf(buf, sizeof(buf), "Status: %s", m->a);
         gtk_label_set_text(g_app.lbl_status, buf);
+        int loading = (strcmp(m->a, "CONNECTING") == 0 ||
+                       strcmp(m->a, "AUTHENTICATING") == 0 ||
+                       strcmp(m->a, "SYNCING") == 0);
+        set_sync_loading(loading, m->b[0] ? m->b : m->a);
     } else if (m->kind == 1 && g_app.ent_qr) {
         gtk_editable_set_text(GTK_EDITABLE(g_app.ent_qr), m->a);
         if (m->a[0]) {
@@ -121,6 +228,7 @@ static gboolean on_idle_msg(gpointer data) {
         gtk_text_buffer_insert(tb, &end, "\n", 1);
     } else if (m->kind == 3) {
         render_contacts_list();
+        update_chat_header();
         render_chat_messages();
     }
     free(m);
@@ -141,14 +249,39 @@ void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
 void ui_gtk_log(const char *line) { post_msg(2, line, NULL); }
 void ui_gtk_refresh_chats(void) { post_msg(3, NULL, NULL); }
 
+static void update_chat_header(void) {
+    if (!g_app.lbl_chat_hdr || !g_app.active_jid[0]) return;
+    char disp[128];
+    format_display_jid(g_app.active_jid, disp, sizeof(disp));
+    wa_contact_t cs[STORE_MAX_CONTACTS];
+    size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS);
+    int has_name = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (strcmp(cs[i].jid, g_app.active_jid) == 0 && cs[i].name[0]) {
+            snprintf(disp, sizeof(disp), "%s", cs[i].name);
+            has_name = 1;
+            break;
+        }
+    }
+    gtk_label_set_text(g_app.lbl_chat_hdr, disp);
+    if (!has_name && g_app.lookup_cb) g_app.lookup_cb(g_app.active_jid);
+    if (g_app.img_chat_hdr) {
+        char pp_path[576];
+        pp_path_for(g_app.active_jid, pp_path, sizeof(pp_path));
+        if (g_file_test(pp_path, G_FILE_TEST_EXISTS)) {
+            gtk_image_set_from_file(g_app.img_chat_hdr, pp_path);
+            gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), TRUE);
+        } else {
+            gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), FALSE);
+            if (g_app.pp_cb) g_app.pp_cb(g_app.active_jid);
+        }
+    }
+}
+
 static void select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
     snprintf(g_app.active_jid, sizeof(g_app.active_jid), "%s", jid);
-    if (g_app.lbl_chat_hdr) {
-        char hdr[160];
-        snprintf(hdr, sizeof(hdr), "Chat: %s", g_app.active_jid);
-        gtk_label_set_text(g_app.lbl_chat_hdr, hdr);
-    }
+    update_chat_header();
     render_chat_messages();
 }
 
@@ -261,6 +394,19 @@ static void on_draw_qr(GtkDrawingArea *area, cairo_t *cr, int width, int height,
 
 static void on_activate(GtkApplication *app, gpointer user_data) {
     (void)user_data;
+    GtkCssProvider *css = gtk_css_provider_new();
+    gtk_css_provider_load_from_string(css,
+        ".bubble-me { background: #005c4b; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
+        ".bubble-them { background: #202c33; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
+        ".bubble-time { font-size: 10px; opacity: 0.7; }"
+        ".avatar { border-radius: 16px; }"
+        ".sync-bar { background: #111b21; border: 1px solid #005c4b; border-radius: 8px; padding: 6px 10px; }"
+        ".sync-pb progress { background: #00a884; border-radius: 4px; }"
+        ".sync-pb trough { background: #202c33; border-radius: 4px; min-height: 4px; }");
+    gtk_style_context_add_provider_for_display(
+        gdk_display_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(css);
+
     GtkWidget *win = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(win), "wa-baileys (Native C11)");
     gtk_window_set_default_size(GTK_WINDOW(win), 880, 600);
@@ -294,6 +440,25 @@ static void on_activate(GtkApplication *app, gpointer user_data) {
     gtk_box_append(GTK_BOX(top), btn_copy);
     gtk_box_append(GTK_BOX(top), btn_reset);
     gtk_box_append(GTK_BOX(vbox), top);
+
+    /* Themed sync/loading bar */
+    GtkWidget *sbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_add_css_class(sbar, "sync-bar");
+    GtkWidget *spin = gtk_spinner_new();
+    GtkWidget *slbl = gtk_label_new("Connecting...");
+    GtkWidget *spb = gtk_progress_bar_new();
+    gtk_widget_add_css_class(spb, "sync-pb");
+    gtk_widget_set_hexpand(spb, TRUE);
+    gtk_widget_set_valign(spb, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(sbar), spin);
+    gtk_box_append(GTK_BOX(sbar), slbl);
+    gtk_box_append(GTK_BOX(sbar), spb);
+    gtk_widget_set_visible(sbar, FALSE);
+    g_app.sync_bar = sbar;
+    g_app.sync_spin = GTK_SPINNER(spin);
+    g_app.sync_lbl = GTK_LABEL(slbl);
+    g_app.sync_pb = GTK_PROGRESS_BAR(spb);
+    gtk_box_append(GTK_BOX(vbox), sbar);
 
     /* QR canvas (hidden once connected) */
     GtkWidget *area = gtk_drawing_area_new();
@@ -332,18 +497,29 @@ static void on_activate(GtkApplication *app, gpointer user_data) {
     gtk_paned_set_start_child(GTK_PANED(paned), left);
 
     GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *hdr_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *hdr_img = gtk_image_new();
+    gtk_image_set_pixel_size(GTK_IMAGE(hdr_img), 32);
+    gtk_widget_add_css_class(hdr_img, "avatar");
+    gtk_widget_set_visible(hdr_img, FALSE);
+    g_app.img_chat_hdr = GTK_IMAGE(hdr_img);
     GtkWidget *ch_hdr = gtk_label_new("Pilih kontak atau + Chat");
     gtk_widget_set_halign(ch_hdr, GTK_ALIGN_START);
     g_app.lbl_chat_hdr = GTK_LABEL(ch_hdr);
-    gtk_box_append(GTK_BOX(right), ch_hdr);
+    gtk_box_append(GTK_BOX(hdr_box), hdr_img);
+    gtk_box_append(GTK_BOX(hdr_box), ch_hdr);
+    gtk_box_append(GTK_BOX(right), hdr_box);
 
     GtkWidget *m_scroll = gtk_scrolled_window_new();
     gtk_widget_set_vexpand(m_scroll, TRUE);
-    GtkWidget *tv_chat = gtk_text_view_new();
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(tv_chat), FALSE);
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv_chat), GTK_WRAP_WORD_CHAR);
-    g_app.tv_chat = GTK_TEXT_VIEW(tv_chat);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(m_scroll), tv_chat);
+    g_app.sw_chat = GTK_SCROLLED_WINDOW(m_scroll);
+    GtkWidget *box_chat = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    gtk_widget_set_margin_top(box_chat, 8);
+    gtk_widget_set_margin_bottom(box_chat, 8);
+    gtk_widget_set_margin_start(box_chat, 8);
+    gtk_widget_set_margin_end(box_chat, 8);
+    g_app.box_chat = GTK_BOX(box_chat);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(m_scroll), box_chat);
     gtk_box_append(GTK_BOX(right), m_scroll);
 
     GtkWidget *send_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
