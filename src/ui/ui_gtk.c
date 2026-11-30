@@ -146,12 +146,15 @@ static void render_contacts_list(void) {
 
         char pp_path[576];
         pp_path_for(contacts[i].jid, pp_path, sizeof(pp_path));
-        if (g_file_test(pp_path, G_FILE_TEST_EXISTS)) {
-            GtkWidget *img = gtk_image_new_from_file(pp_path);
-            gtk_image_set_pixel_size(GTK_IMAGE(img), 32);
-            gtk_widget_add_css_class(img, "avatar");
-            gtk_box_append(GTK_BOX(hbox), img);
-        }
+        int has_pp = g_file_test(pp_path, G_FILE_TEST_EXISTS);
+        GtkWidget *img = has_pp
+                             ? gtk_image_new_from_file(pp_path)
+                             : gtk_image_new_from_icon_name("avatar-default-symbolic");
+        gtk_image_set_pixel_size(GTK_IMAGE(img), has_pp ? 36 : 20);
+        gtk_widget_set_size_request(img, 36, 36);
+        gtk_widget_set_valign(img, GTK_ALIGN_CENTER);
+        gtk_widget_add_css_class(img, has_pp ? "avatar" : "avatar-default");
+        gtk_box_append(GTK_BOX(hbox), img);
 
         char label[420];
         snprintf(label, sizeof(label), "%s\n%s", disp,
@@ -270,11 +273,18 @@ static void update_chat_header(void) {
         pp_path_for(g_app.active_jid, pp_path, sizeof(pp_path));
         if (g_file_test(pp_path, G_FILE_TEST_EXISTS)) {
             gtk_image_set_from_file(g_app.img_chat_hdr, pp_path);
-            gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), TRUE);
+            gtk_image_set_pixel_size(g_app.img_chat_hdr, 36);
+            gtk_widget_remove_css_class(GTK_WIDGET(g_app.img_chat_hdr), "avatar-default");
+            gtk_widget_add_css_class(GTK_WIDGET(g_app.img_chat_hdr), "avatar");
         } else {
-            gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), FALSE);
+            gtk_image_set_from_icon_name(g_app.img_chat_hdr, "avatar-default-symbolic");
+            gtk_image_set_pixel_size(g_app.img_chat_hdr, 20);
+            gtk_widget_remove_css_class(GTK_WIDGET(g_app.img_chat_hdr), "avatar");
+            gtk_widget_add_css_class(GTK_WIDGET(g_app.img_chat_hdr), "avatar-default");
             if (g_app.pp_cb) g_app.pp_cb(g_app.active_jid);
         }
+        gtk_widget_set_size_request(GTK_WIDGET(g_app.img_chat_hdr), 36, 36);
+        gtk_widget_set_visible(GTK_WIDGET(g_app.img_chat_hdr), TRUE);
     }
 }
 
@@ -399,7 +409,8 @@ static void on_activate(GtkApplication *app, gpointer user_data) {
         ".bubble-me { background: #005c4b; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
         ".bubble-them { background: #202c33; color: #e9edef; border-radius: 12px; padding: 8px 12px; }"
         ".bubble-time { font-size: 10px; opacity: 0.7; }"
-        ".avatar { border-radius: 16px; }"
+        ".avatar { border-radius: 18px; }"
+        ".avatar-default { background: #2a3942; color: #8696a0; border-radius: 18px; padding: 8px; }"
         ".sync-bar { background: #111b21; border: 1px solid #005c4b; border-radius: 8px; padding: 6px 10px; }"
         ".sync-pb progress { background: #00a884; border-radius: 4px; }"
         ".sync-pb trough { background: #202c33; border-radius: 4px; min-height: 4px; }");
