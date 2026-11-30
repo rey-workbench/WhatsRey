@@ -44,6 +44,7 @@ GtkWidget *ui_build_rail(void);
 GtkWidget *ui_build_sidebar(void);
 GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
+GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_build_chat_view(void);
 GtkWidget *ui_build_composer(void);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
