@@ -52,11 +52,28 @@ int wab_read_string(wab_reader_t *r, uint8_t tag, char **out, size_t *out_len) {
         } else {
             if (wab_rd_u8(r, &dom) != 0 || wab_rd_u8(r, &dev) != 0 ||
                 wab_rd_u8(r, &t1) != 0 || wab_read_string(r, t1, &u, NULL) != 0) { free(u); return -1; }
+            const char *srv = (dom == 1) ? "lid" : (dom == 2) ? "hosted" : (dom == 129) ? "hosted.lid" : "s.whatsapp.net";
             size_t tot = strlen(u) + 32;
             *out = malloc(tot);
-            if (*out) snprintf(*out, tot, "%s:%u@s.whatsapp.net", u, dev);
+            if (*out) {
+                if (dev) snprintf(*out, tot, "%s:%u@%s", u, dev, srv);
+                else snprintf(*out, tot, "%s@%s", u, srv);
+            }
             free(u);
         }
+        if (out_len) *out_len = *out ? strlen(*out) : 0;
+        return *out ? 0 : -1;
+    }
+    if (tag == 245 || tag == 247) {
+        uint8_t t1 = 0, t2 = 0; uint16_t d16 = 0; char *u = NULL, *s = NULL;
+        if (wab_rd_u8(r, &t1) != 0 || wab_read_string(r, t1, &u, NULL) != 0 ||
+            wab_rd_u16(r, &d16) != 0 || wab_rd_u8(r, &t2) != 0 || wab_read_string(r, t2, &s, NULL) != 0) {
+            free(u); free(s); return -1;
+        }
+        size_t tot = strlen(u) + strlen(s) + 16;
+        *out = malloc(tot);
+        if (*out) snprintf(*out, tot, "%s:%u@%s", u, d16, s);
+        free(u); free(s);
         if (out_len) *out_len = *out ? strlen(*out) : 0;
         return *out ? 0 : -1;
     }

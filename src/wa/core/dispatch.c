@@ -2,7 +2,6 @@
 #include "config/app.h"
 #include <stdio.h>
 #include <string.h>
-
 static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
     char jid_buf[64];
     snprintf(jid_buf, sizeof(jid_buf), "%llu:%u@s.whatsapp.net", (unsigned long long)sess->username, sess->device);
@@ -19,8 +18,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_send_node(noise, ws, pr); wa_node_free(pr);
     LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
 }
-
-static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node) {
+static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
     const char *id = wa_node_get_attr(node, "id");
     const char *from = wa_node_get_attr(node, "from");
     const char *stype = wa_node_get_attr(node, "type");
@@ -35,6 +33,8 @@ static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t 
         wa_send_node(noise, ws, ack);
         wa_node_free(ack);
     }
+    if (strcmp(node->tag, "notification") == 0 && stype && strcmp(stype, "encrypt") == 0)
+        wa_upload_prekeys(noise, ws, sess);
     if (strcmp(node->tag, "notification") == 0 && stype && strcmp(stype, "server_sync") == 0) {
         for (size_t i = 0; i < node->child_count; ++i) {
             const char *cname = wa_node_get_attr(node->children[i], "name");
@@ -74,7 +74,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     if (strcmp(node->tag, "ack") == 0) { wa_handle_receipt_node(node); return 0; }
     if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
         if (strcmp(node->tag, "receipt") == 0) wa_handle_receipt_node(node);
-        handle_stanza_ack(noise, ws, node); return 0;
+        handle_stanza_ack(noise, ws, node, sess); return 0;
     }
 
     const char *xmlns = wa_node_get_attr(node, "xmlns");

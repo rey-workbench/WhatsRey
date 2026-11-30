@@ -1,4 +1,4 @@
-#include "wa/wa.h"
+#include "wa/internal.h"
 
 #include "proto/wabinary/wabinary.h"
 
@@ -49,6 +49,8 @@ int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
                 free(pt);
                 return 1;
             }
+        } else {
+            LOG_W("wab", "decode failed (len=%zu, flags=0x%02x)", pt_len, pt_len ? pt[0] : 0);
         }
         free(pt);
     }
