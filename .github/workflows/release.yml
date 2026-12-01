@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (vMAJOR.MINOR.PATCH)'
+        required: true
+        default: 'v0.1.0'
 
 permissions:
   contents: read
@@ -32,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
             echo 'Expected release tag vMAJOR.MINOR.PATCH' >&2
@@ -43,5 +49,10 @@ jobs:
           windows=(whatsrey-windows-x86_64-setup.exe)
           [[ ${#linux[@]} -eq 9 && ${#windows[@]} -eq 1 ]]
           sha256sum "${linux[@]}" "${windows[@]}" > SHA256SUMS.txt
-          gh release create "$TAG" --verify-tag --generate-notes -- \
-            "${linux[@]}" "${windows[@]}" SHA256SUMS.txt
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            gh release create "$TAG" --target "${{ github.sha }}" --generate-notes -- \
+              "${linux[@]}" "${windows[@]}" SHA256SUMS.txt
+          else
+            gh release create "$TAG" --verify-tag --generate-notes -- \
+              "${linux[@]}" "${windows[@]}" SHA256SUMS.txt
+          fi

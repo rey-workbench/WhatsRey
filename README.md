@@ -170,9 +170,9 @@ make run
 
 | GitHub Actions workflow | Trigger | Output (x86-64) |
 | --- | --- | --- |
-| [Linux](.github/workflows/linux.yml) | PR/push to `main`, manual | `.tar.gz` for Ubuntu 24.04, Debian 13, Fedora 43, Arch, and Alpine 3.23 |
+| [Linux](.github/workflows/linux.yml) | PR/push to `main`, manual | `.tar.gz` (5 distros), `.deb` (Ubuntu/Debian), `.rpm` (Fedora), `.AppImage` |
 | [Windows](.github/workflows/windows.yml) | PR/push to `main`, manual | Native Windows 10/11 `.exe` installer (no WSL or MSYS2 needed to run) |
-| [Release](.github/workflows/release.yml) | Push tag `vMAJOR.MINOR.PATCH` | GitHub Release with all six artifacts and `SHA256SUMS.txt`, only if both build workflows pass |
+| [Release](.github/workflows/release.yml) | Push tag `vMAJOR.MINOR.PATCH` or `Run workflow` | GitHub Release with all 10 artifacts (9 Linux + 1 Windows) and `SHA256SUMS.txt` |
 
 - Both platforms run the line limit audit and unit, integration, and local E2E tests.
   They do not pair with a live WhatsApp account.

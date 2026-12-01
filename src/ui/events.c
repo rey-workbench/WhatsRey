@@ -5,21 +5,16 @@
 #include <string.h>
 typedef struct { int kind; char a[512]; char b[128]; } ui_msg_t;
 static volatile int g_refresh_pending = 0;
-void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
-void ui_gtk_set_media_cb(wa_media_fn cb) { g_ui.media_cb = cb; }
-void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; }
-void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
-void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; }
-void ui_gtk_set_read_cb(wa_lookup_fn cb) { g_ui.read_cb = cb; }
-void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb) { g_ui.chatstate_cb = cb; }
-void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
+void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; } void ui_gtk_set_media_cb(wa_media_fn cb) { g_ui.media_cb = cb; }
+void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; } void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
+void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; } void ui_gtk_set_read_cb(wa_lookup_fn cb) { g_ui.read_cb = cb; }
+void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb) { g_ui.chatstate_cb = cb; } void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
 void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; }
 static gboolean on_sync_pulse(gpointer data) {
     (void)data;
     if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) { g_ui.sync_timer = 0; return G_SOURCE_REMOVE; }
     gtk_progress_bar_pulse(g_ui.sync_pb); return G_SOURCE_CONTINUE;
 }
-
 static void set_sync_loading(int active, const char *text) {
     if (!g_ui.sync_bar) return;
     gtk_widget_set_visible(g_ui.sync_bar, active != 0);
@@ -81,8 +76,16 @@ static gboolean on_idle_msg(gpointer data) {
             if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
             ui_render_contacts(); ui_update_chat_header(); ui_render_messages();
         } else if (app && !focused) {
+#ifdef _WIN32
             GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
             g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
+#else
+            GDBusConnection *bus = g_application_get_dbus_connection(app);
+            if (bus) g_dbus_connection_call(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications", "Notify", g_variant_new("(susss@as@a{sv}i)", APP_NAME, (guint32)0,
+                APP_ID, m->a[0] ? m->a : APP_NAME, m->b, g_variant_new_array(G_VARIANT_TYPE_STRING, NULL, 0),
+                g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0), -1), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+#endif
         }
     }
     free(m); return G_SOURCE_REMOVE;
@@ -92,8 +95,6 @@ static void post_msg(int kind, const char *a, const char *b) {
     m->kind = kind; if (a) snprintf(m->a, sizeof(m->a), "%s", a); if (b) snprintf(m->b, sizeof(m->b), "%s", b);
     if (kind == 3) g_timeout_add(300, on_idle_msg, m); else g_idle_add(on_idle_msg, m);
 }
-void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }
-void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
-void ui_gtk_log(const char *line) { post_msg(2, line, NULL); }
-void ui_gtk_notify(const char *title, const char *body) { post_msg(4, title, body); }
+void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); } void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }
+void ui_gtk_log(const char *line) { post_msg(2, line, NULL); } void ui_gtk_notify(const char *title, const char *body) { post_msg(4, title, body); }
 void ui_gtk_refresh_chats(void) { if (__sync_bool_compare_and_swap(&g_refresh_pending, 0, 1)) post_msg(3, NULL, NULL); }
