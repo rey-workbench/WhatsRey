@@ -24,6 +24,7 @@ static void *media_dl_worker(void *arg) {
             store_jid_path("media_", job->msg_id, ext, path, sizeof(path));
             if (store_write_atomic(path, dec, dlen) == 0) {
                 store_set_msg_extra(job->msg_id, path, NULL);
+                LOG_I("media", "saved %s (%zuB)", path, dlen);
                 wa_emit_refresh();
             }
             free(dec);

@@ -1,6 +1,7 @@
 #include "wa/internal.h"
 
 #include "proto/wabinary/wabinary.h"
+#include "store/store.h"
 
 #include <stdlib.h>
 #ifndef _WIN32
@@ -8,11 +9,18 @@
 #endif
 #include <time.h>
 
+static volatile int g_reset_req = 0;
+void wa_request_reset(void) { __sync_lock_test_and_set(&g_reset_req, 1); }
+
 int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
     time_t last_ping = time(NULL);
     time_t last_rx = time(NULL);
 
     for (;;) {
+        if (__sync_lock_test_and_set(&g_reset_req, 0)) {
+            session_clear(); store_clear();
+            return 1;
+        }
         wa_process_outbox(noise, ws, sess);
 
         time_t now = time(NULL);

@@ -8,6 +8,13 @@ static void cp_str(const uint8_t *p, size_t blen, char *dst, size_t cap) {
     memcpy(dst, p, n); dst[n] = '\0';
 }
 
+static void cp_url_path(const uint8_t *p, size_t blen, char *dst, size_t cap) {
+    if (dst[0]) return;
+    char tmp[512]; cp_str(p, blen, tmp, sizeof(tmp));
+    const char *s = strstr(tmp, "://"); s = s ? strchr(s + 3, '/') : tmp;
+    if (s && s[0] == '/') cp_str((const uint8_t *)s, strlen(s), dst, cap);
+}
+
 static int parse_media_inner(const uint8_t *buf, size_t len, uint32_t kind, wa_media_desc_t *out) {
     out->type = (kind == 3) ? WA_MEDIA_IMAGE : (kind == 7) ? WA_MEDIA_DOCUMENT
               : (kind == 8) ? WA_MEDIA_AUDIO : WA_MEDIA_VIDEO;
@@ -23,18 +30,22 @@ static int parse_media_inner(const uint8_t *buf, size_t len, uint32_t kind, wa_m
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
             const uint8_t *p = buf + pos; pos += (size_t)blen;
             if (kind == 3) {
-                if (f == 3) cp_str(p, (size_t)blen, out->caption, sizeof(out->caption));
+                if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
+                else if (f == 3) cp_str(p, (size_t)blen, out->caption, sizeof(out->caption));
                 else if (f == 8 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
                 else if (f == 10) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
             } else if (kind == 7) {
-                if (f == 7 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
+                if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
+                else if (f == 7 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
                 else if (f == 8) cp_str(p, (size_t)blen, out->filename, sizeof(out->filename));
                 else if (f == 10) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
             } else if (kind == 8) {
-                if (f == 7 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
+                if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
+                else if (f == 7 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
                 else if (f == 9) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
             } else if (kind == 9) {
-                if (f == 6 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
+                if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
+                else if (f == 6 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
                 else if (f == 7) cp_str(p, (size_t)blen, out->caption, sizeof(out->caption));
                 else if (f == 13) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
             }

@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "wa/wa.h"
 #include "store/session.h"
 #include "store/store.h"
 #include <stdio.h>
@@ -7,8 +8,8 @@ void ui_on_copy_qr(GtkButton *btn, gpointer data) {
     (void)data; if (g_ui.qr_text[0]) gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), g_ui.qr_text);
 }
 void ui_on_reset_session(GtkButton *btn, gpointer data) {
-    (void)btn; (void)data; session_clear(); store_clear(); g_ui.active_jid[0] = '\0';
-    ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "restart app untuk scan ulang QR");
+    (void)btn; (void)data; wa_request_reset(); g_ui.active_jid[0] = '\0';
+    ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "Memuat ulang sesi...");
 }
 
 void ui_on_toggle_add(GtkButton *btn, gpointer data) {
