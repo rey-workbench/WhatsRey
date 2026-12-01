@@ -60,8 +60,8 @@ GtkWidget *ui_build_chat_bg(void) {
 }
 
 static void on_draw_tick(GtkDrawingArea *a, cairo_t *cr, int w, int h, gpointer data) {
-    (void)a; (void)w; (void)h;
-    int st = GPOINTER_TO_INT(data);
+    (void)w; (void)h; (void)data;
+    int st = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(a), "tick_st"));
     if (st >= WA_STATUS_READ) cairo_set_source_rgb(cr, 0.325, 0.741, 0.922); /* #53bdeb */
     else cairo_set_source_rgba(cr, 0.682, 0.729, 0.757, 0.85); /* #aebac1 */
     cairo_set_line_width(cr, 1.5);
@@ -85,6 +85,7 @@ GtkWidget *ui_make_tick_widget(int status) {
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(da), 11);
     gtk_widget_set_valign(da, GTK_ALIGN_END);
     gtk_widget_set_margin_bottom(da, 2);
-    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(da), on_draw_tick, GINT_TO_POINTER(status), NULL);
+    g_object_set_data(G_OBJECT(da), "tick_st", GINT_TO_POINTER(status));
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(da), on_draw_tick, NULL, NULL);
     return da;
 }

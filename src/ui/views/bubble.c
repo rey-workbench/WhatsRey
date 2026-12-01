@@ -46,7 +46,8 @@ static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer 
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
     int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
     if (has_f && strncmp(m->text, "[Gambar]", 8) == 0) {
-        GtkWidget *pic = gtk_picture_new_for_filename(m->media_path);
+        GdkTexture *tex = ui_load_thumb_tex(m->media_path, 240, 170);
+        GtkWidget *pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new_for_filename(m->media_path);
         gtk_widget_set_size_request(pic, 240, 170);
         gtk_widget_set_cursor_from_name(pic, "pointer");
         GtkGesture *g = gtk_gesture_click_new();

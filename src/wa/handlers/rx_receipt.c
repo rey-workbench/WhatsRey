@@ -15,11 +15,12 @@ void wa_note_tx(const char *id, const char *jid, const char *text) {
 }
 
 static void handle_retry_receipt(const wa_node_t *node) {
-    const char *from = wa_node_get_attr(node, "from"), *id = wa_node_get_attr(node, "id");
+    const char *from = wa_node_get_attr(node, "from"), *part = wa_node_get_attr(node, "participant"), *id = wa_node_get_attr(node, "id");
     if (!from) return;
-    session_del_sig(from);
-    const char *rj = hist_resolve_jid(from);
-    if (rj && strcmp(rj, from) != 0) session_del_sig(rj);
+    const char *tgt = (part && part[0]) ? part : from;
+    session_del_sig(tgt);
+    const char *rj = hist_resolve_jid(tgt);
+    if (rj && strcmp(rj, tgt) != 0) session_del_sig(rj);
     const wa_node_t *rt = wa_node_find_child(node, "retry");
     const char *cs = rt ? wa_node_get_attr(rt, "count") : NULL;
     int cnt = cs ? atoi(cs) : 1;
