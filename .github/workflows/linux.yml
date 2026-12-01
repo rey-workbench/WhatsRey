@@ -39,5 +39,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.distro }}-x86_64
-          path: build/dist/*.tar.gz
+          path: |
+            build/dist/*.tar.gz
+            build/dist/*.deb
+            build/dist/*.rpm
+            build/dist/*.AppImage
           if-no-files-found: error

@@ -32,7 +32,7 @@ int signal_sk_encode_dist(const wa_sender_key_t *sk, const char *group_id, uint8
     pb_buf_append(&ax, &v, 1); pb_write_u32(&ax, 1, sk->key_id); pb_write_u32(&ax, 2, sk->iteration);
     pb_write_bytes(&ax, 3, sk->chain_key, 32); pb_write_bytes(&ax, 4, pub33, 33);
     pb_write_string(&wr, 1, group_id); pb_write_bytes(&wr, 2, ax.data, ax.len);
-    pb_write_bytes(&msg, 2, wr.data, wr.len);
+    uint8_t pad = 0x01; pb_write_bytes(&msg, 2, wr.data, wr.len); pb_buf_append(&msg, &pad, 1);
     pb_buf_free(&ax); pb_buf_free(&wr); *out = msg.data; *out_len = msg.len; return 0;
 }
 

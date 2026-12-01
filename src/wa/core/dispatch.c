@@ -11,8 +11,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *no
     wa_node_t *iq = wa_node_new("iq");
     wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "set");
     wa_node_set_attr(iq, "xmlns", "passive"); wa_node_set_attr(iq, "id", "active_1");
-    wa_node_add_child(iq, wa_node_new("active"));
-    wa_send_node(noise, ws, iq); wa_node_free(iq);
+    wa_node_add_child(iq, wa_node_new("active")); wa_send_node(noise, ws, iq); wa_node_free(iq);
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
@@ -23,13 +22,10 @@ static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t 
     const char *stype = wa_node_get_attr(node, "type"), *part = wa_node_get_attr(node, "participant");
     if (id && from) {
         wa_node_t *ack = wa_node_new("ack");
-        wa_node_set_attr(ack, "id", id);
-        wa_node_set_attr(ack, "to", from);
-        wa_node_set_attr(ack, "class", node->tag);
+        wa_node_set_attr(ack, "id", id); wa_node_set_attr(ack, "to", from); wa_node_set_attr(ack, "class", node->tag);
         if (stype) wa_node_set_attr(ack, "type", stype);
         if (part) wa_node_set_attr(ack, "participant", part);
-        wa_send_node(noise, ws, ack);
-        wa_node_free(ack);
+        wa_send_node(noise, ws, ack); wa_node_free(ack);
     }
     if (strcmp(node->tag, "notification") == 0 && stype && strcmp(stype, "encrypt") == 0)
         wa_upload_prekeys(noise, ws, sess);
@@ -81,11 +77,16 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
 
     const char *xmlns = wa_node_get_attr(node, "xmlns"), *type = wa_node_get_attr(node, "type"), *iq_id = wa_node_get_attr(node, "id");
     if (strcmp(node->tag, "iq") == 0 && type && iq_id && (!strcmp(type, "result") || !strcmp(type, "error"))) {
-        if (!strcmp(type, "error")) { if (strncmp(iq_id, "gmeta_", 6) == 0) wa_handle_group_meta_iq(node); return 0; }
-        if (strcmp(iq_id, "getkey_1") == 0 || strcmp(iq_id, "getkey_self") == 0) wa_handle_getkey_result(noise, ws, node, sess);
+        if (!strcmp(type, "error")) {
+            if (strcmp(iq_id, "getkey_1") == 0) g_wa_pending.active = 0;
+            else if (strcmp(iq_id, "getkey_grp") == 0) wa_group_flush_pending(noise, ws, sess, 0);
+            else if (strncmp(iq_id, "gmeta_", 6) == 0) { wa_handle_group_meta_iq(node); wa_group_flush_pending(noise, ws, sess, 0); }
+            return 0;
+        }
+        if (strncmp(iq_id, "getkey_", 7) == 0) wa_handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
         else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
-        else if (strncmp(iq_id, "gmeta_", 6) == 0) wa_handle_group_meta_iq(node);
+        else if (strncmp(iq_id, "gmeta_", 6) == 0) { wa_handle_group_meta_iq(node); wa_group_flush_pending(noise, ws, sess, 1); }
         else if (strcmp(iq_id, "appstate_1") == 0) wa_handle_appstate_iq(node);
         else if (strcmp(iq_id, "mconn_1") == 0) wa_handle_media_conn_iq(node);
         return 0;

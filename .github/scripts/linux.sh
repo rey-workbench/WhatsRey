@@ -7,11 +7,11 @@ case "$distro" in
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
         apt-get install -y --no-install-recommends gcc libc6-dev make pkg-config \
-            libssl-dev zlib1g-dev libgtk-4-dev liblmdb-dev ca-certificates
-        ;;
+            libssl-dev zlib1g-dev libgtk-4-dev liblmdb-dev ca-certificates curl ;;
     fedora-*)
-        dnf -y install gcc make pkgconf-pkg-config openssl-devel zlib-devel \
-            gtk4-devel lmdb-devel tar gzip findutils ca-certificates
+        dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False \
+            install gcc make pkgconf-pkg-config openssl-devel zlib-devel \
+            gtk4-devel lmdb-devel rpm-build tar gzip findutils ca-certificates
         ;;
     arch)
         pacman -Syu --noconfirm --needed gcc make pkgconf openssl zlib gtk4 \
@@ -34,3 +34,35 @@ mkdir -p "build/dist/$bundle/assets"
 cp build/whatsrey README.md "build/dist/$bundle/"
 cp -R assets/hicolor "build/dist/$bundle/assets/"
 tar -czf "build/dist/$bundle.tar.gz" -C build/dist "$bundle"
+
+case "$distro" in
+    ubuntu-*|debian-*)
+        d=build/deb
+        mkdir -p "$d/DEBIAN" "$d/usr/bin" "$d/usr/share/applications" "$d/usr/share/icons/hicolor/256x256/apps"
+        cp build/whatsrey "$d/usr/bin/whatsrey"
+        cp assets/hicolor/256x256/apps/com.rey.whatsrey.png "$d/usr/share/icons/hicolor/256x256/apps/"
+        printf '[Desktop Entry]\nName=WhatsRey\nExec=whatsrey\nIcon=com.rey.whatsrey\nType=Application\nCategories=Network;InstantMessaging;\n' > "$d/usr/share/applications/com.rey.whatsrey.desktop"
+        printf 'Package: whatsrey\nVersion: 0.1.0\nArchitecture: amd64\nMaintainer: WhatsRey\nDepends: libgtk-4-1, liblmdb0, libssl3t64 | libssl3, zlib1g\nDescription: Native C11 WhatsApp Multi-Device desktop client\n' > "$d/DEBIAN/control"
+        dpkg-deb --root-owner-group --build "$d" "build/dist/whatsrey-linux-$distro-x86_64.deb"
+        ;;
+    fedora-*)
+        r=$(pwd)/build/rpm
+        mkdir -p "$r/BUILD" "$r/RPMS" "$r/SOURCES" "$r/SPECS" "$r/SRPMS"
+        printf 'Name: whatsrey\nVersion: 0.1.0\nRelease: 1\nSummary: Native C11 WhatsApp Multi-Device desktop client\nLicense: MIT\nRequires: gtk4, lmdb-libs, openssl-libs, zlib-ng-compat\n%%description\nNative C11 WhatsApp Multi-Device desktop client.\n%%install\nmkdir -p %%{buildroot}/usr/bin %%{buildroot}/usr/share/applications %%{buildroot}/usr/share/icons/hicolor/256x256/apps\ncp %s/build/whatsrey %%{buildroot}/usr/bin/whatsrey\ncp %s/assets/hicolor/256x256/apps/com.rey.whatsrey.png %%{buildroot}/usr/share/icons/hicolor/256x256/apps/\nprintf "[Desktop Entry]\\nName=WhatsRey\\nExec=whatsrey\\nIcon=com.rey.whatsrey\\nType=Application\\nCategories=Network;InstantMessaging;\\n" > %%{buildroot}/usr/share/applications/com.rey.whatsrey.desktop\n%%files\n/usr/bin/whatsrey\n/usr/share/applications/com.rey.whatsrey.desktop\n/usr/share/icons/hicolor/256x256/apps/com.rey.whatsrey.png\n' "$(pwd)" "$(pwd)" > "$r/SPECS/whatsrey.spec"
+        rpmbuild --define "_topdir $r" -bb "$r/SPECS/whatsrey.spec"
+        cp "$r/RPMS/x86_64/"*.rpm "build/dist/whatsrey-linux-$distro-x86_64.rpm"
+        ;;
+esac
+
+if [ "$distro" = "ubuntu-24.04" ]; then
+    ad=build/AppDir
+    mkdir -p "$ad/usr/bin"
+    cp build/whatsrey "$ad/usr/bin/whatsrey"
+    cp assets/hicolor/256x256/apps/com.rey.whatsrey.png "$ad/com.rey.whatsrey.png"
+    printf '[Desktop Entry]\nName=WhatsRey\nExec=whatsrey\nIcon=com.rey.whatsrey\nType=Application\nCategories=Network;InstantMessaging;\n' > "$ad/com.rey.whatsrey.desktop"
+    printf '#!/bin/sh\nexec "$(dirname "$0")/usr/bin/whatsrey" "$@"\n' > "$ad/AppRun"
+    chmod +x "$ad/AppRun"
+    curl -fsSL -o build/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+    chmod +x build/appimagetool
+    ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool "$ad" "build/dist/whatsrey-linux-x86_64.AppImage"
+fi

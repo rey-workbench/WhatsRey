@@ -36,7 +36,7 @@ src/
 ├── wa/
 │   ├── wa.h, internal.h
 │   ├── core/        # worker.c, loop.c, dispatch.c, events.c, outbox.c
-│   ├── handlers/    # pair.c, rx_msg.c, tx_msg.c, rx_iq.c, rx_pp.c, rx_presence.c, rx_receipt.c
+│   ├── handlers/    # pair.c, rx_msg.c, tx_msg.c, rx_iq.c, rx_pp.c, rx_presence.c, rx_receipt.c, group.c, group_meta.c
 │   ├── history/     # lid.c, conv.c, sync.c
 │   ├── appstate/    # store.c, keys.c, sync.c
 │   └── media/       # conn.c, send.c

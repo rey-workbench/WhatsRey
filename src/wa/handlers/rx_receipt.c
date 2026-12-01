@@ -15,19 +15,20 @@ void wa_note_tx(const char *id, const char *jid, const char *text) {
 }
 
 static void handle_retry_receipt(const wa_node_t *node) {
-    const char *from = wa_node_get_attr(node, "from"), *id = wa_node_get_attr(node, "id");
+    const char *from = wa_node_get_attr(node, "from"), *part = wa_node_get_attr(node, "participant"), *id = wa_node_get_attr(node, "id");
     if (!from) return;
-    session_del_sig(from);
-    const char *rj = hist_resolve_jid(from);
-    if (rj && strcmp(rj, from) != 0) session_del_sig(rj);
+    const char *tgt = (part && part[0]) ? part : from;
+    session_del_sig(tgt);
+    const char *rj = hist_resolve_jid(tgt);
+    if (rj && strcmp(rj, tgt) != 0) session_del_sig(rj);
     const wa_node_t *rt = wa_node_find_child(node, "retry");
     const char *cs = rt ? wa_node_get_attr(rt, "count") : NULL;
     int cnt = cs ? atoi(cs) : 1;
     if (id && g_last_tx.id[0] && strcmp(id, g_last_tx.id) == 0 && cnt <= 2) {
         session_del_sig(g_last_tx.jid);
-        g_last_tx.id[0] = '\0';
         LOG_I("retry", "reset sig & resending to %s", g_last_tx.jid);
         wa_on_ui_action(g_last_tx.jid, -1, g_last_tx.id, 0, g_last_tx.text);
+        g_last_tx.id[0] = '\0';
     }
 }
 
@@ -60,10 +61,12 @@ void wa_handle_receipt_node(const wa_node_t *node) {
 
     const wa_node_t *lst = wa_node_find_child(node, "list");
     if (lst) {
+        store_begin_batch();
         for (size_t i = 0; i < lst->child_count; ++i) {
             const char *iid = wa_node_get_attr(lst->children[i], "id");
             if (iid && iid[0]) changed |= store_update_msg_status(iid, status);
         }
+        store_end_batch();
     }
     if (changed) wa_emit_refresh();
 }

@@ -1,5 +1,6 @@
 #include "ui/internal.h"
 #include "config/app.h"
+#include "wa/wa.h"
 
 static GtkWidget *make_chip(const char *label, int mode, int active) {
     GtkWidget *b = gtk_button_new_with_label(label); gtk_widget_add_css_class(b, "wa-chip");
@@ -75,4 +76,17 @@ GtkWidget *ui_build_sidebar(void) {
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), lb);
     gtk_box_append(GTK_BOX(side), sw);
     return side;
+}
+
+void ui_select_chat(const char *jid) {
+    if (!jid || !jid[0]) return;
+    snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
+    char disp[128], pp[576], gm[8] = {0};
+    if (strstr(jid, "@g.us")) wa_group_get_members(jid, gm, sizeof(gm));
+    if ((store_get_contact_name(jid, disp, sizeof(disp)) != 0 || (strstr(jid, "@g.us") && !gm[0])) && g_ui.lookup_cb) g_ui.lookup_cb(jid);
+    store_jid_path("pp_", jid, ".jpg", pp, sizeof(pp));
+    if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) g_ui.pp_cb(jid);
+    if (g_ui.presence_cb) g_ui.presence_cb(jid);
+    if (g_ui.read_cb) g_ui.read_cb(jid);
+    ui_update_chat_header(); ui_render_messages();
 }

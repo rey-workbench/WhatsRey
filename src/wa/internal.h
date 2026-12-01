@@ -44,10 +44,13 @@ void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_prefetch_start(void);
 void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws);
+typedef struct { char gid[128]; char members[64][96]; size_t count; char summary[256]; } wa_grp_cache_t;
+wa_grp_cache_t *wa_group_find(const char *gid);
 void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid);
 void wa_handle_group_meta_iq(const wa_node_t *node);
 void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                         const char *group_jid, const char *text);
+void wa_group_flush_pending(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, int fetch_missing);
 void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                 const wa_session_t *sess);
 void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me);
