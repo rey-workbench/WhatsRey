@@ -22,8 +22,8 @@ static void queue_slot(jid_slot_t *s, const char *jid) {
     pthread_mutex_lock(&g_q_mu);
     snprintf(s->jid, sizeof(s->jid), "%s", jid); s->queued = 1;
     pthread_mutex_unlock(&g_q_mu);
+    wa_wake_loop();
 }
-
 static void enqueue_msg(const char *jid, const char *text, const char *filepath,
                         int is_media, int is_ptt, int act, const char *tid, int fme) {
     pthread_mutex_lock(&g_q_mu);
@@ -38,8 +38,8 @@ static void enqueue_msg(const char *jid, const char *text, const char *filepath,
         g_outbox.count++;
     }
     pthread_mutex_unlock(&g_q_mu);
+    wa_wake_loop();
 }
-
 void wa_on_ui_send(const char *jid, const char *text) { enqueue_msg(jid, text, NULL, 0, 0, 0, NULL, 0); }
 void wa_on_ui_action(const char *jid, int act, const char *tid, int fme, const char *arg) { enqueue_msg(jid, arg, NULL, 0, 0, act, tid, fme); }
 void wa_on_ui_send_media(const char *jid, const char *filepath, int is_ptt, const char *cap) { enqueue_msg(jid, cap, filepath, 1, is_ptt, 0, NULL, 0); }
@@ -52,8 +52,8 @@ void wa_on_ui_chatstate(const char *jid, int comp) {
     pthread_mutex_lock(&g_q_mu);
     snprintf(g_cs_box.jid, sizeof(g_cs_box.jid), "%s", jid); g_cs_box.queued = 1; g_cs_composing = comp;
     pthread_mutex_unlock(&g_q_mu);
+    wa_wake_loop();
 }
-
 void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
     char l_jid[128] = {0}, pp_jid[128] = {0}, pr_jid[128] = {0}, rd_jid[128] = {0}, cs_jid[128] = {0}, pc_ph[128] = {0};
     outbox_item_t it = {0};

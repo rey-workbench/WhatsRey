@@ -10,22 +10,18 @@ static void notify_in(const char *target, const char *notify, const char *body) 
     char dn[128]; if (store_get_contact_name(target, dn, sizeof(dn)) != 0) snprintf(dn, sizeof(dn), "%s", notify && notify[0] ? notify : target);
     wa_emit_notify(dn, body);
 }
-void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {
-    if (from_me || !strstr(target, "@g.us") || (!sender[0] && (!notify || !notify[0]))) return;
-    const char *rj = sender[0] ? hist_resolve_jid(sender) : ""; char num[64] = {0}, cn[64] = {0}, disp[64] = {0};
-    if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *c = strchr(num, ':'), *at = strchr(num, '@'); if (c && (!at || c < at)) *c = '\0'; else if (at) *at = '\0'; }
-    int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0);
-    const char *pn = has_cn ? (cn[0] == '~' ? cn + 1 : NULL) : (notify && notify[0] ? (notify[0] == '~' ? notify + 1 : notify) : NULL);
-    if (has_cn && cn[0] != '~') snprintf(disp, sizeof(disp), "%.63s", cn);
-    else if (pn) snprintf(disp, sizeof(disp), "~ %.36s%s%.22s", pn, num[0] ? "  +" : "", num[0] ? num : "");
-    else snprintf(disp, sizeof(disp), "%.63s", num);
-    store_set_msg_sender(mid, disp);
+static int is_self_jid(const wa_session_t *sess, const char *sender) {
+    if (!sess || !sess->username || !sender || !sender[0]) return 0;
+    const char *rs = hist_resolve_jid(sender); char me[32];
+    int n = snprintf(me, sizeof(me), "%llu", (unsigned long long)sess->username);
+    return n > 0 && strncmp(rs, me, (size_t)n) == 0 && (rs[n] == '@' || rs[n] == ':');
 }
-static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const char *chat_jid, const char *msg_id,
-                             const char *sender, const char *notify, int64_t ts, const uint8_t *pt, size_t pt_len) {
+static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *chat_jid,
+                             const char *msg_id, const char *sender, const char *notify, int64_t ts, const uint8_t *pt, size_t pt_len) {
     char text[512], dest_jid[128] = {0}, tid[96] = {0}, act_arg[256] = {0}; int act = 0; wa_media_desc_t md;
-    int from_me = (signal_extract_device_sent_jid(pt, pt_len, dest_jid, sizeof(dest_jid)) == 0);
-    const char *target = from_me ? hist_resolve_jid(dest_jid) : chat_jid;
+    int dsm = (signal_extract_device_sent_jid(pt, pt_len, dest_jid, sizeof(dest_jid)) == 0);
+    int from_me = dsm || is_self_jid(sess, sender);
+    const char *target = dsm ? hist_resolve_jid(dest_jid) : chat_jid;
     if (signal_extract_msg_action(pt, pt_len, &act, tid, sizeof(tid), act_arg, sizeof(act_arg)) == 0 && act >= 2) {
         if (act == 2) store_set_msg_reaction(tid, act_arg); else store_edit_msg(tid, act == 3 ? act_arg : "[Pesan dihapus]");
         wa_emit_refresh();
@@ -81,7 +77,7 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
             else { session_save_sig(sig_key, &sig); if (sender_pn && sender_pn[0] && strcmp(sig_key, sender_pn) != 0) session_save_sig(sender_pn, &sig); }
             char sk_gid[128];
             if (!is_sk && signal_sk_parse_dist(pt, pt_len, sk_gid, sizeof(sk_gid), &sk) == 0) session_save_sk(sk_gid, sender, &sk);
-            handle_decrypted(noise, ws, chat_jid, msg_id, (sender_pn && sender_pn[0]) ? sender_pn : sender, notify, ts, pt, pt_len);
+            handle_decrypted(noise, ws, sess, chat_jid, msg_id, (part_pn && part_pn[0]) ? part_pn : ((sender_pn && sender_pn[0]) ? sender_pn : sender), notify, ts, pt, pt_len);
             free(pt);
         } else { LOG_W("rx", "decrypt failed (from=%s, type=%s)", sender, etype); if (strcmp(etype, "msg") == 0) session_del_sig(sig_key); }
     }

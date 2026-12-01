@@ -55,6 +55,7 @@ GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_make_doc_card(const char *raw);
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m);
+GtkWidget *ui_make_msg_label(const char *text);
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m);
 void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview);
 GtkWidget *ui_build_chat_view(void);

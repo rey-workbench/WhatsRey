@@ -67,5 +67,6 @@ int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess);
 void wa_request_reset(void);
 void wa_updater_start(void);
 void wa_group_get_members(const char *gid, char *out, size_t cap);
+const char *hist_resolve_jid(const char *jid);
 
 #endif

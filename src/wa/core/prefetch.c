@@ -11,11 +11,13 @@ static volatile int g_pf_pending = 0;
 static char g_pf_jids[PREFETCH_MAX][128];
 static size_t g_pf_count = 0, g_pf_idx = 0;
 
+int wa_prefetch_pending(void) { return g_pf_pending || (g_pf_idx < g_pf_count); }
 void wa_prefetch_start(void) {
     __sync_lock_test_and_set(&g_pf_pending, 1);
+    wa_wake_loop();
 }
 
-void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
+int wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
     if (__sync_lock_test_and_set(&g_pf_pending, 0)) {
         wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
         if (cs) {
@@ -30,7 +32,7 @@ void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
             free(cs); g_pf_idx = 0;
         }
     }
-    if (g_pf_idx >= g_pf_count) return;
+    if (g_pf_idx >= g_pf_count) return 0;
     const char *jid = g_pf_jids[g_pf_idx++];
     char disp[128], pp[576];
     if (strstr(jid, "@g.us") && store_get_contact_name(jid, disp, sizeof(disp)) != 0)
@@ -39,4 +41,5 @@ void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
     FILE *f = fopen(pp, "rb");
     if (f) fclose(f);
     else wa_send_pp_req(noise, ws, jid);
+    return g_pf_idx < g_pf_count;
 }

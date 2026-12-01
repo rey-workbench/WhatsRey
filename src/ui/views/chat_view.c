@@ -88,11 +88,8 @@ void ui_render_messages(void) {
         if (msgs[i].from_me) { g_ticks[i].da = ui_make_tick_widget(msgs[i].status); g_ticks[i].st = msgs[i].status; gtk_box_append(GTK_BOX(meta), g_ticks[i].da); }
         if (is_doc) gtk_box_append(GTK_BOX(bubble), ui_make_doc_card(msgs[i].text + 10));
         else if (mw) gtk_box_append(GTK_BOX(bubble), mw);
-        else {
-            GtkWidget *lt = gtk_label_new(msgs[i].text); gtk_widget_add_css_class(lt, "bubble-text");
-            gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
-            gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f); gtk_label_set_selectable(GTK_LABEL(lt), TRUE); gtk_box_append(GTK_BOX(bubble), lt);
-        } gtk_box_append(GTK_BOX(bubble), meta);
+        else gtk_box_append(GTK_BOX(bubble), ui_make_msg_label(msgs[i].text));
+        gtk_box_append(GTK_BOX(bubble), meta);
         gtk_box_append(g_ui.box_chat, ui_wrap_bubble_hover(bubble, &msgs[i]));
     }
     free(msgs); g_idle_add(scroll_chat_bottom, NULL);

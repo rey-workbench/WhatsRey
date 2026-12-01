@@ -42,7 +42,7 @@ src/
 │   └── media/       # conn.c, send.c
 └── ui/
     ├── ui.h, internal.h, theme.c, window.c, events.c, actions.c
-    └── views/       # rail.c, sidebar.c, contacts.c, search.c, chat_header.c, chat_bg.c, chat_view.c, bubble.c, composer.c, emoji.c, attach.c, media_preview.c, media_ui.c
+    └── views/       # rail.c, sidebar.c, contacts.c, search.c, chat_header.c, chat_bg.c, chat_view.c, bubble.c, format.c, composer.c, emoji.c, attach.c, media_preview.c, media_ui.c
 ```
 
 ## 4. Single Source of Truth & Separation of Concerns

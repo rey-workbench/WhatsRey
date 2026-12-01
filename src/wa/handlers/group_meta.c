@@ -59,3 +59,15 @@ void wa_group_get_members(const char *gid, char *out, size_t cap) {
     out[0] = '\0';
     for (int i = 0; i < 8; ++i) if (gid && strcmp(g_grps[i].gid, gid) == 0) { snprintf(out, cap, "%s", g_grps[i].summary); return; }
 }
+
+void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {
+    if (from_me || !strstr(target, "@g.us") || (!sender[0] && (!notify || !notify[0]))) return;
+    const char *rj = sender[0] ? hist_resolve_jid(sender) : ""; char num[64] = {0}, cn[64] = {0}, disp[64] = {0};
+    if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *c = strchr(num, ':'), *at = strchr(num, '@'); if (c && (!at || c < at)) *c = '\0'; else if (at) *at = '\0'; }
+    int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0);
+    const char *pn = has_cn ? (cn[0] == '~' ? cn + 1 : NULL) : (notify && notify[0] ? (notify[0] == '~' ? notify + 1 : notify) : NULL);
+    if (has_cn && cn[0] != '~') snprintf(disp, sizeof(disp), "%.63s", cn);
+    else if (pn) snprintf(disp, sizeof(disp), "~ %.36s%s%.22s", pn, num[0] ? "  +" : "", num[0] ? num : "");
+    else snprintf(disp, sizeof(disp), "%.63s", num);
+    store_set_msg_sender(mid, disp);
+}

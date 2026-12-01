@@ -5,16 +5,31 @@
 
 #include <stdlib.h>
 #ifndef _WIN32
+#include <fcntl.h>
 #include <sys/select.h>
+#include <unistd.h>
 #endif
 #include <time.h>
 
 static volatile int g_reset_req = 0;
-void wa_request_reset(void) { __sync_lock_test_and_set(&g_reset_req, 1); }
+#ifndef _WIN32
+static int g_wake[2] = {-1, -1};
+static void init_wake_pipe(void) {
+    if (g_wake[0] >= 0 || pipe(g_wake) != 0) return;
+    fcntl(g_wake[0], F_SETFL, O_NONBLOCK); fcntl(g_wake[1], F_SETFL, O_NONBLOCK);
+}
+void wa_wake_loop(void) { if (g_wake[1] >= 0) { char c = 1; (void)!write(g_wake[1], &c, 1); } }
+#else
+void wa_wake_loop(void) {}
+#endif
+void wa_request_reset(void) { __sync_lock_test_and_set(&g_reset_req, 1); wa_wake_loop(); }
 
 int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
     time_t last_ping = time(NULL);
     time_t last_rx = time(NULL);
+#ifndef _WIN32
+    init_wake_pipe();
+#endif
 
     for (;;) {
         if (__sync_lock_test_and_set(&g_reset_req, 0)) {
@@ -34,14 +49,20 @@ int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
         }
 
         if (noise->in_pos >= noise->in_len && ws->rx_pos >= ws->rx_len && SSL_pending(ws->ssl) == 0) {
-            fd_set rfds;
-            FD_ZERO(&rfds);
-            FD_SET(ws->sock, &rfds);
-            struct timeval tv = {.tv_sec = 0, .tv_usec = 100000};
+            fd_set rfds; FD_ZERO(&rfds); FD_SET(ws->sock, &rfds);
+            int pf = wa_prefetch_pending();
 #ifdef _WIN32
+            struct timeval tv = {.tv_sec = 0, .tv_usec = pf ? 100000 : 250000};
             int sel = select(0, &rfds, NULL, NULL, &tv);
 #else
-            int sel = select(ws->sock + 1, &rfds, NULL, NULL, &tv);
+            int maxfd = ws->sock;
+            if (g_wake[0] >= 0) { FD_SET(g_wake[0], &rfds); if (g_wake[0] > maxfd) maxfd = g_wake[0]; }
+            struct timeval tv = {.tv_sec = pf ? 0 : 20, .tv_usec = pf ? 100000 : 0};
+            int sel = select(maxfd + 1, &rfds, NULL, NULL, &tv);
+            if (sel > 0 && g_wake[0] >= 0 && FD_ISSET(g_wake[0], &rfds)) {
+                char buf[64]; while (read(g_wake[0], buf, sizeof(buf)) > 0) {}
+                if (!FD_ISSET(ws->sock, &rfds)) continue;
+            }
 #endif
             if (sel == 0) continue;
             if (sel < 0) return 0;

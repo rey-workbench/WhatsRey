@@ -43,7 +43,9 @@ void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
 void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_prefetch_start(void);
-void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws);
+int wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws);
+void wa_wake_loop(void);
+int wa_prefetch_pending(void);
 typedef struct { char gid[128]; char members[64][96]; size_t count; char summary[256]; } wa_grp_cache_t;
 wa_grp_cache_t *wa_group_find(const char *gid);
 void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid);
