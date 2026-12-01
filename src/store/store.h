@@ -39,6 +39,7 @@ typedef struct {
 void store_init(void);
 void store_begin_batch(void);
 void store_end_batch(void);
+void store_flush(void);
 void store_path(const char *name, char *out, size_t cap);
 void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap);
 int store_write_atomic(const char *path, const void *buf, size_t len);

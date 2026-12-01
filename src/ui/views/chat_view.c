@@ -23,12 +23,15 @@ static void on_load_more(GtkButton *b, gpointer d) {
         g_ui.action_cb(g_ui.active_jid, 5, g_old_id, g_old_fme, ts);
     }
 }
+static uint64_t fnv_str(uint64_t h, const char *s) {
+    for (; *s; ++s) h = (h ^ (uint8_t)*s) * 1099511628211ULL;
+    return (h ^ 0xFFu) * 1099511628211ULL;
+}
 static uint64_t hash_chat_msgs(const char *jid, const wa_chat_msg_t *ms, size_t n) {
-    uint64_t h = 1469598103934665603ULL ^ ((uint64_t)g_chat_lim << 48);
-    for (const char *p = jid; *p; ++p) h = (h ^ (uint8_t)*p) * 1099511628211ULL;
+    uint64_t h = fnv_str(1469598103934665603ULL ^ ((uint64_t)g_chat_lim << 48), jid);
     for (size_t i = 0; i < n; ++i) {
-        wa_chat_msg_t m = ms[i]; m.status = 0;
-        for (size_t k = 0; k < sizeof(m); ++k) h = (h ^ ((const uint8_t *)&m)[k]) * 1099511628211ULL;
+        h = (h ^ (uint64_t)ms[i].ts ^ ((uint64_t)ms[i].from_me << 56)) * 1099511628211ULL;
+        h = fnv_str(fnv_str(fnv_str(fnv_str(fnv_str(fnv_str(h, ms[i].id), ms[i].text), ms[i].media_path), ms[i].reaction), ms[i].quoted), ms[i].sender);
     }
     return h ? h : 1;
 }
@@ -93,7 +96,5 @@ void ui_render_messages(void) {
         if (is_grp_in) gtk_box_prepend(GTK_BOX(row), ui_make_sender_avatar(msgs[i].sender));
         gtk_box_append(g_ui.box_chat, row);
     }
-    free(msgs);
-    if (!g_keep_scroll) g_idle_add(ui_scroll_chat_bottom, NULL);
-    g_keep_scroll = 0;
+    free(msgs); if (!g_keep_scroll) g_idle_add(ui_scroll_chat_bottom, NULL); g_keep_scroll = 0;
 }

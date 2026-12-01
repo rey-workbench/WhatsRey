@@ -1,8 +1,6 @@
 #include "store/internal.h"
-
 #include <stdio.h>
 #include <string.h>
-
 static wa_chat_msg_t *find_msg_locked(const char *msg_id) {
     for (size_t i = g_msg_count; i > 0; --i) {
         if (g_msgs[i - 1].id[0] && strcmp(g_msgs[i - 1].id, msg_id) == 0)
@@ -85,14 +83,17 @@ size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out) {
 
 int store_get_last_msg_status(const char *jid) {
     if (!jid || !jid[0]) return 0;
-    int st = 0; int64_t best_ts = -1;
+    int st = 0; int64_t target_ts = 0, best_ts = -1;
     pthread_mutex_lock(&g_store_mu);
-    for (size_t i = 0; i < g_msg_count; ++i) {
-        const wa_chat_msg_t *m = &g_msgs[i];
-        if (strcmp(m->jid, jid) == 0 && m->ts >= best_ts) {
-            best_ts = m->ts;
-            st = m->from_me ? (m->status > 0 ? m->status : WA_STATUS_SERVER_ACK) : 0;
+    for (size_t i = 0; i < g_contact_count; ++i)
+        if (strcmp(g_contacts[i].jid, jid) == 0) { target_ts = g_contacts[i].last_ts; break; }
+    for (size_t i = g_msg_count; i > 0; --i) {
+        const wa_chat_msg_t *m = &g_msgs[i - 1];
+        if (strcmp(m->jid, jid) != 0) continue;
+        if (target_ts > 0 && m->ts == target_ts) {
+            st = m->from_me ? (m->status > 0 ? m->status : WA_STATUS_SERVER_ACK) : 0; break;
         }
+        if (m->ts > best_ts) { best_ts = m->ts; st = m->from_me ? (m->status > 0 ? m->status : WA_STATUS_SERVER_ACK) : 0; }
     }
     pthread_mutex_unlock(&g_store_mu);
     return st;
