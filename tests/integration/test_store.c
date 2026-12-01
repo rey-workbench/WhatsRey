@@ -86,6 +86,7 @@ static void test_latest_messages(void) {
     wa_chat_msg_t ms[2];
     assert(store_get_messages("628111@s.whatsapp.net", ms, 2) == 2);
     assert(strcmp(ms[0].text, "mid") == 0 && strcmp(ms[1].text, "newest") == 0);
+    assert(store_get_last_msg_status("628111@s.whatsapp.net") == WA_STATUS_SERVER_ACK);
     store_clear();
 }
 int main(void) {

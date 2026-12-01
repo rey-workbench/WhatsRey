@@ -79,3 +79,18 @@ size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out) {
     pthread_mutex_unlock(&g_store_mu);
     return cnt;
 }
+
+int store_get_last_msg_status(const char *jid) {
+    if (!jid || !jid[0]) return 0;
+    int st = 0; int64_t best_ts = -1;
+    pthread_mutex_lock(&g_store_mu);
+    for (size_t i = 0; i < g_msg_count; ++i) {
+        const wa_chat_msg_t *m = &g_msgs[i];
+        if (strcmp(m->jid, jid) == 0 && m->ts >= best_ts) {
+            best_ts = m->ts;
+            st = m->from_me ? (m->status > 0 ? m->status : WA_STATUS_SERVER_ACK) : 0;
+        }
+    }
+    pthread_mutex_unlock(&g_store_mu);
+    return st;
+}
