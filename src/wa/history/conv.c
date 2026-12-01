@@ -54,7 +54,7 @@ static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) 
     }
     const char *rjid = hist_resolve_jid(jid);
     if (hist_is_ignored(rjid)) return;
-    if (!from_me && push[0] && !strstr(rjid, "@g.us")) store_upsert_contact(rjid, push);
+    if (!from_me && push[0]) wa_upsert_pushname(rjid, push);
     if (has_text) {
         store_add_message_ex(rjid, mid, from_me, ts, from_me && !status ? WA_STATUS_SERVER_ACK : status, text);
         wa_set_group_sender(rjid, mid, part, push, from_me);

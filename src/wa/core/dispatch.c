@@ -2,7 +2,7 @@
 #include "config/app.h"
 #include <stdio.h>
 #include <string.h>
-static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
+static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
     char jid_buf[64];
     snprintf(jid_buf, sizeof(jid_buf), "%llu:%u@s.whatsapp.net", (unsigned long long)sess->username, sess->device);
     wa_emit_state("CONNECTED", jid_buf);
@@ -16,7 +16,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
-    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws); wa_md_ensure_self(noise, ws, sess); wa_prefetch_start();
+    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws); wa_md_ensure_self(noise, ws, sess, wa_node_get_attr(node, "lid")); wa_prefetch_start();
 }
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
     const char *id = wa_node_get_attr(node, "id"), *from = wa_node_get_attr(node, "from");
@@ -65,7 +65,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
         LOG_W("wa", "stream:error -> reconnecting with %s", WA_SESSION_FILE);
         return 1;
     }
-    if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, sess); return 0; }
+    if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, node, sess); return 0; }
     const wa_node_t *pd = wa_node_find_child(node, "pair-device");
     if (pd) { wa_handle_pair_device(noise, ws, node, pd, sess); return 0; }
     if (wa_node_find_child(node, "pair-success")) { wa_handle_pair_success(noise, ws, node, sess); return 0; }

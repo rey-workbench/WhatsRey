@@ -76,24 +76,24 @@ void hist_parse_lid_mapping(const uint8_t *buf, size_t len) {
     hist_lid_add(lid, pn);
 }
 
+void wa_upsert_pushname(const char *jid, const char *name) {
+    if (!jid || !name || !name[0] || strstr(jid, "@g.us")) return;
+    char pn[132]; snprintf(pn, sizeof(pn), name[0] == '~' ? "%s" : "~%s", name);
+    store_upsert_contact(jid, pn);
+}
 void hist_parse_pushname(const uint8_t *buf, size_t len) {
-    char jid[128] = {0}, name[128] = {0};
-    size_t pos = 0;
+    char jid[128] = {0}, name[128] = {0}; size_t pos = 0;
     while (pos < len) {
-        uint64_t tag = 0;
+        uint64_t tag = 0, blen = 0;
         if (pb_read_varint(buf, len, &pos, &tag) != 0) break;
-        uint32_t field = (uint32_t)(tag >> 3);
-        uint8_t wire = (uint8_t)(tag & 7);
+        uint32_t field = (uint32_t)(tag >> 3); uint8_t wire = (uint8_t)(tag & 7);
         if (wire == 2 && (field == 1 || field == 2)) {
-            uint64_t blen = 0;
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) break;
-            char *dst = (field == 1) ? jid : name;
-            size_t cap = (field == 1) ? sizeof(jid) : sizeof(name);
+            char *dst = (field == 1) ? jid : name; size_t cap = 128;
             size_t n = (size_t)blen < cap - 1 ? (size_t)blen : cap - 1;
-            memcpy(dst, buf + pos, n); dst[n] = '\0';
-            pos += (size_t)blen;
+            memcpy(dst, buf + pos, n); dst[n] = '\0'; pos += (size_t)blen;
         } else if (pb_skip_field(buf, len, &pos, wire) != 0) break;
     }
     const char *rjid = hist_resolve_jid(jid);
-    if (!hist_is_ignored(rjid) && name[0]) store_upsert_contact(rjid, name);
+    if (!hist_is_ignored(rjid)) wa_upsert_pushname(rjid, name);
 }

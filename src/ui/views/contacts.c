@@ -45,8 +45,11 @@ void ui_render_contacts(void) {
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
         if ((g_ui.filter_mode == 1 && !is_grp) || (g_ui.filter_mode == 2 && is_grp)) continue;
         ++shown;
-        char disp[128], pp[576], tstr[16];
-        if (cs[i].name[0]) snprintf(disp, sizeof(disp), "%s", cs[i].name); else ui_format_jid(cs[i].jid, disp, sizeof(disp));
+        char disp[160], num[128], pp[576], tstr[16];
+        ui_format_jid(cs[i].jid, num, sizeof(num));
+        if (cs[i].name[0] == '~') snprintf(disp, sizeof(disp), "%s  %s", num, cs[i].name);
+        else if (cs[i].name[0]) snprintf(disp, sizeof(disp), "%s", cs[i].name);
+        else snprintf(disp, sizeof(disp), "%s", num);
         store_jid_path("pp_", cs[i].jid, ".jpg", pp, sizeof(pp)); ui_fmt_contact_time(cs[i].last_ts, tstr, sizeof(tstr));
 
         GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
@@ -57,6 +60,8 @@ void ui_render_contacts(void) {
         gtk_widget_set_halign(vb, GTK_ALIGN_FILL); gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_valign(vb, GTK_ALIGN_CENTER);
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
         gtk_widget_set_halign(top, GTK_ALIGN_FILL); gtk_widget_set_hexpand(top, TRUE);
+        int shim = (is_grp && !cs[i].name[0]);
+        if (shim) gtk_widget_add_css_class(hb, "shimmer-row");
         GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(cs[i].last_msg);
         gtk_widget_add_css_class(ln, "contact-name"); gtk_widget_add_css_class(lt, "contact-time"); gtk_widget_add_css_class(lp, "contact-preview");
         gtk_label_set_xalign(GTK_LABEL(ln), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(ln), PANGO_ELLIPSIZE_END);
