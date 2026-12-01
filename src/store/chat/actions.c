@@ -31,7 +31,9 @@ void store_set_msg_sender(const char *msg_id, const char *sender) {
         snprintf(m->sender, sizeof(m->sender), "%s", sender);
         for (size_t i = 0; i < g_contact_count; ++i) {
             if (strcmp(g_contacts[i].jid, m->jid) == 0 && m->ts >= g_contacts[i].last_ts) {
-                char line[580]; snprintf(line, sizeof(line), "%s: %s", sender, m->text);
+                const char *sp = strstr(sender, "  +");
+                int slen = sp ? (int)(sp - sender) : (int)strlen(sender);
+                char line[580]; snprintf(line, sizeof(line), "%.*s: %s", slen, sender, m->text);
                 store_flatten_preview(line, g_contacts[i].last_msg, sizeof(g_contacts[i].last_msg));
                 break;
             }

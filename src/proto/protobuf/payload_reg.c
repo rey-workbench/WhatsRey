@@ -32,7 +32,7 @@ int pb_encode_client_payload_reg(const wa_reg_data_t *reg, pb_buf_t *out) {
     rc |= pb_write_string(&devprops, 1, "Ubuntu");
     rc |= pb_write_bytes(&devprops, 2, devver.data, devver.len);
     rc |= pb_write_u32(&devprops, 3, 1);
-    rc |= pb_write_bool(&devprops, 4, 0);
+    rc |= pb_write_bool(&devprops, 4, 1);
     rc |= pb_write_bytes(&devprops, 5, hsc.data, hsc.len);
 
     uint8_t reg_id_be[4], skey_id_be[3], keytype = 0x05, build_hash[16] = {0};

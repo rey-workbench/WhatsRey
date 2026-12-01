@@ -60,13 +60,16 @@ void ui_set_formatted_text(GtkLabel *lt, const char *text, int links) {
             g_string_append(gs, "\"><span foreground=\"#53bdeb\">"); append_esc(gs, p, (gssize)(q - p));
             g_string_append(gs, "</span></a>"); p = q; continue;
         }
-        if (links && *p == '@' && isdigit((unsigned char)p[1])) {
+        if (*p == '@' && isdigit((unsigned char)p[1])) {
             size_t n = 0; while (isdigit((unsigned char)p[1 + n]) && n < 30) n++;
             if (n >= 5) {
                 char dig[32], jid[96], disp[64]; memcpy(dig, p + 1, n); dig[n] = '\0';
                 resolve_mention_jid(dig, jid, sizeof(jid), disp, sizeof(disp));
-                g_string_append_printf(gs, "<a href=\"wa:%s\"><span foreground=\"#25d366\" underline=\"none\"><b>@", dig);
-                append_esc(gs, disp, -1); g_string_append(gs, "</b></span></a>"); p += 1 + n; continue;
+                if (links) g_string_append_printf(gs, "<a href=\"wa:%s\"><span foreground=\"#25d366\" underline=\"none\"><b>@", dig);
+                else g_string_append(gs, "@");
+                append_esc(gs, disp, -1);
+                if (links) g_string_append(gs, "</b></span></a>");
+                p += 1 + n; continue;
             }
         }
         const char *tag = fmt_tag(*p);

@@ -26,6 +26,8 @@ static const char WA_LIGHT_CSS[] =
     ".light-mode .scroll-down-btn { background: #ffffff; color: #54656f; border: 1px solid #d9dee0; }"
     ".light-mode .wa-logs { background: #f7f5f3; color: #54656f; border-top: 1px solid #e2e5e7; }"
     ".light-mode .avatar-default { background: #dfe5e7; color: #54656f; }"
+    ".light-mode .load-bg { background: #f0f2f5; } .light-mode .load-title { color: #41525d; } .light-mode .sync-pb trough { background: #d1d7db; }"
+    ".light-mode .load-out-btn { background: #ffffff; color: #111b21; box-shadow: 0 1px 4px rgba(0,0,0,0.08); } .light-mode .load-out-btn:hover { background: #f5f6f6; }"
     ".light-mode switch { background: #cfd5d8; } .light-mode switch:checked { background: #00a884; }";
 
 void ui_apply_light_css(void) {

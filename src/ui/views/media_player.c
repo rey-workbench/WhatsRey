@@ -85,3 +85,13 @@ GtkWidget *ui_make_audio_player(const char *path, const char *pp_path) {
     gtk_box_append(GTK_BOX(row), b); gtk_box_append(GTK_BOX(row), col); gtk_box_append(GTK_BOX(row), ov);
     return row;
 }
+
+void ui_play_notif_sound(void) {
+    static GtkMediaStream *snd = NULL;
+    if (!snd) {
+        if (!g_file_test("assets/notification.mp3", G_FILE_TEST_EXISTS)) return;
+        snd = gtk_media_file_new_for_filename("assets/notification.mp3");
+    }
+    gtk_media_stream_seek(snd, 0);
+    gtk_media_stream_set_playing(snd, TRUE);
+}

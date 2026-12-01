@@ -10,33 +10,33 @@ void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; } void ui_gtk_
 void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; } void ui_gtk_set_read_cb(wa_lookup_fn cb) { g_ui.read_cb = cb; }
 void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb) { g_ui.chatstate_cb = cb; } void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
 void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; }
+static double g_load_frac = 0.15;
 static gboolean on_sync_pulse(gpointer data) {
-    (void)data;
-    if (!g_ui.sync_pb || !g_ui.sync_bar || !gtk_widget_get_visible(g_ui.sync_bar)) { g_ui.sync_timer = 0; return G_SOURCE_REMOVE; }
-    gtk_progress_bar_pulse(g_ui.sync_pb); return G_SOURCE_CONTINUE;
+    (void)data; const char *cur = g_ui.root_stack ? gtk_stack_get_visible_child_name(GTK_STACK(g_ui.root_stack)) : NULL;
+    if (!g_ui.sync_pb || !cur || strcmp(cur, "loading") != 0) { g_ui.sync_timer = 0; g_load_frac = 0.15; return G_SOURCE_REMOVE; }
+    g_load_frac += (0.96 - g_load_frac) * 0.07; gtk_progress_bar_set_fraction(g_ui.sync_pb, g_load_frac); return G_SOURCE_CONTINUE;
 }
 static void set_sync_loading(int active, const char *text) {
-    if (!g_ui.sync_bar) return;
-    gtk_widget_set_visible(g_ui.sync_bar, active != 0);
-    if (g_ui.sync_spin) { if (active) gtk_spinner_start(g_ui.sync_spin); else gtk_spinner_stop(g_ui.sync_spin); }
-    if (g_ui.lbl_sync && text) gtk_label_set_text(g_ui.lbl_sync, text);
-    if (active && g_ui.sync_timer == 0) g_ui.sync_timer = g_timeout_add(90, on_sync_pulse, NULL);
+    if (!g_ui.root_stack || ui_privacy_is_locked()) return;
+    const char *cur = gtk_stack_get_visible_child_name(GTK_STACK(g_ui.root_stack));
+    if (active && cur && strcmp(cur, "app") != 0) {
+        if (g_ui.lbl_sync) gtk_label_set_text(g_ui.lbl_sync, (text && text[0]) ? text : "Loading your chats");
+        gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "loading");
+        if (g_ui.sync_timer == 0) { g_load_frac = 0.15; g_ui.sync_timer = g_timeout_add(60, on_sync_pulse, NULL); }
+    }
 }
-
 static gboolean on_idle_msg(gpointer data) {
     ui_msg_t *m = data;
     if (m->kind == 0) {
         if (g_ui.lbl_status && !g_ui.active_jid[0]) {
-            char buf[680];
-            if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b); else snprintf(buf, sizeof(buf), "%s", m->a);
+            char buf[680]; snprintf(buf, sizeof(buf), m->b[0] ? "%s · %s" : "%s", m->a, m->b);
             gtk_label_set_text(g_ui.lbl_status, buf); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
         }
         if (!strcmp(m->a, "PAIRING") || !strcmp(m->a, "PAIR_CODE") || !strcmp(m->a, "RESET")) {
             g_ui.active_jid[0] = '\0';
             if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "auth");
             if (!strcmp(m->a, "RESET")) {
-                g_ui.has_qr = false;
-                if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
+                g_ui.has_qr = false; if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
                 if (g_ui.lbl_pair_code) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_pair_code), FALSE);
                 if (g_ui.lbl_auth_status) gtk_label_set_text(g_ui.lbl_auth_status, m->b);
             }
@@ -75,7 +75,7 @@ static gboolean on_idle_msg(gpointer data) {
             __sync_lock_release(&g_refresh_pending);
             if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
             ui_render_contacts(); ui_update_chat_header(); ui_render_messages();
-        } else if (app && !focused) {
+        } else { ui_play_notif_sound(); if (app && !focused) {
 #ifdef _WIN32
             GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
             g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
@@ -86,7 +86,7 @@ static gboolean on_idle_msg(gpointer data) {
                 APP_ID, m->a[0] ? m->a : APP_NAME, m->b, g_variant_new_array(G_VARIANT_TYPE_STRING, NULL, 0),
                 g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0), -1), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
 #endif
-        }
+        } }
     }
     free(m); return G_SOURCE_REMOVE;
 }

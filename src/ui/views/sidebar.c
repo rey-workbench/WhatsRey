@@ -51,14 +51,6 @@ GtkWidget *ui_build_sidebar(void) {
     g_signal_connect(b_go, "clicked", G_CALLBACK(ui_on_add_chat), NULL);
     gtk_box_append(GTK_BOX(add_bar), e_add); gtk_box_append(GTK_BOX(add_bar), b_go);
     gtk_widget_set_visible(add_bar, FALSE); g_ui.box_add_bar = add_bar; gtk_box_append(GTK_BOX(side), add_bar);
-    GtkWidget *sbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_widget_add_css_class(sbar, "sync-bar"); gtk_widget_set_visible(sbar, FALSE);
-    GtkWidget *spin = gtk_spinner_new(), *slbl = gtk_label_new("Connecting..."), *spb = gtk_progress_bar_new();
-    gtk_widget_add_css_class(slbl, "sync-lbl"); gtk_widget_add_css_class(spb, "sync-pb");
-    gtk_widget_set_hexpand(spb, TRUE); gtk_widget_set_valign(spb, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(sbar), spin); gtk_box_append(GTK_BOX(sbar), slbl); gtk_box_append(GTK_BOX(sbar), spb);
-    g_ui.sync_bar = sbar; g_ui.sync_spin = GTK_SPINNER(spin); g_ui.lbl_sync = GTK_LABEL(slbl); g_ui.sync_pb = GTK_PROGRESS_BAR(spb);
-    gtk_box_append(GTK_BOX(side), sbar);
     GtkWidget *sw = gtk_scrolled_window_new(), *lb = gtk_list_box_new();
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_vexpand(sw, TRUE); gtk_widget_add_css_class(lb, "wa-list");

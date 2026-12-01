@@ -61,6 +61,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     gtk_paned_set_end_child(GTK_PANED(paned), chat_col);
     GtkWidget *stack = gtk_stack_new(); gtk_widget_set_vexpand(stack, TRUE);
     gtk_stack_add_named(GTK_STACK(stack), ui_build_auth_view(), "auth");
+    gtk_stack_add_named(GTK_STACK(stack), ui_build_loading_view(), "loading");
     gtk_stack_add_named(GTK_STACK(stack), main_row, "app");
     gtk_stack_add_named(GTK_STACK(stack), ui_build_lock_view(), "lock");
     g_ui.root_stack = stack;
@@ -69,7 +70,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     ui_render_contacts();
     GtkListBoxRow *first = gtk_list_box_get_row_at_index(g_ui.lb_contacts, 0);
     if (first) gtk_list_box_select_row(g_ui.lb_contacts, first);
-    gtk_stack_set_visible_child_name(GTK_STACK(stack), first ? "app" : "auth");
+    gtk_stack_set_visible_child_name(GTK_STACK(stack), first ? "loading" : "auth");
     if (ui_privacy_has_pass()) ui_privacy_lock();
     g_signal_connect(win, "notify::is-active", G_CALLBACK(on_win_focus), NULL);
     GtkEventController *kc = gtk_event_controller_key_new();
