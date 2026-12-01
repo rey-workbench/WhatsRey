@@ -1,4 +1,5 @@
 #include "wa/internal.h"
+#include "proto/protobuf/pb.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,8 +30,39 @@ size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n) {
     return 0;
 }
 
+void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
+    if (!sess->username) return;
+    char me[64]; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
+    wa_signal_session_t msig;
+    if (session_load_sig(me, &msig) == 0) return;
+    wa_node_t *iq = wa_node_new("iq"), *ky = wa_node_new("key"), *us = wa_node_new("user");
+    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "get");
+    wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "getkey_self");
+    wa_node_set_attr(us, "jid", me); wa_node_add_child(ky, us); wa_node_add_child(iq, ky);
+    wa_send_node(noise, ws, iq); wa_node_free(iq);
+}
+
+static void append_self_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
+                               const uint8_t *pt, size_t pt_len) {
+    if (!sess->username || !pt_len) return;
+    char me[64]; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
+    wa_signal_session_t msig;
+    if (strcmp(me, to_jid) == 0 || session_load_sig(me, &msig) != 0) return;
+    uint8_t pad = pt[pt_len - 1], p1 = 0x01, *ct = NULL;
+    size_t raw_len = (pad >= 1 && pad <= 16 && pad <= pt_len) ? (pt_len - pad) : pt_len, cl = 0;
+    pb_buf_t dsm, wrap; pb_buf_init(&dsm); pb_buf_init(&wrap);
+    pb_write_string(&dsm, 1, to_jid); pb_write_bytes(&dsm, 2, pt, raw_len);
+    pb_write_bytes(&wrap, 31, dsm.data, dsm.len); pb_buf_append(&wrap, &p1, 1);
+    int pk = 0;
+    if (signal_encrypt(&msig, &sess->ident_kp, sess->reg_id, wrap.data, wrap.len, &ct, &cl, &pk) == 0) {
+        session_save_sig(me, &msig); wa_node_add_child(parts, wa_make_enc_to_node(me, ct, cl, pk)); free(ct);
+    }
+    pb_buf_free(&dsm); pb_buf_free(&wrap);
+}
+
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len) {
+    append_self_fanout(parts, sess, to_jid, pt, pt_len);
     char devs[8][96]; size_t dn = wa_md_get_devices(to_jid, devs, 8);
     for (size_t i = 0; i < dn; ++i) {
         wa_signal_session_t dsig; uint8_t *dct = NULL; size_t dcl = 0; int dpk = 0;

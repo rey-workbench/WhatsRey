@@ -16,7 +16,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
-    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws); wa_prefetch_start();
+    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws); wa_md_ensure_self(noise, ws, sess); wa_prefetch_start();
 }
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
     const char *id = wa_node_get_attr(node, "id"), *from = wa_node_get_attr(node, "from");
@@ -81,7 +81,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
 
     const char *xmlns = wa_node_get_attr(node, "xmlns"), *type = wa_node_get_attr(node, "type"), *iq_id = wa_node_get_attr(node, "id");
     if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
-        if (strcmp(iq_id, "getkey_1") == 0) wa_handle_getkey_result(noise, ws, node, sess);
+        if (strcmp(iq_id, "getkey_1") == 0 || strcmp(iq_id, "getkey_self") == 0) wa_handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
         else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
         else if (strncmp(iq_id, "gmeta_", 6) == 0) wa_handle_group_meta_iq(node);

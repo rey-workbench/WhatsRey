@@ -36,6 +36,7 @@ wa_node_t *wa_make_enc_to_node(const char *jid, const uint8_t *ct, size_t len, i
 size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n);
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len);
+void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
 void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_prefetch_start(void);

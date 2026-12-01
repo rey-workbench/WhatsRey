@@ -33,11 +33,26 @@ GtkWidget *ui_make_doc_card(const char *raw) {
     return card;
 }
 
+static void free_str(gpointer d, GClosure *c) { (void)c; free(d); }
+static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer d) {
+    (void)n; (void)x; (void)y; const char *path = d; if (!path || !path[0]) return;
+    GtkWidget *w = gtk_window_new(), *pic = gtk_picture_new_for_filename(path);
+    gtk_window_set_title(GTK_WINDOW(w), "Preview"); gtk_window_set_default_size(GTK_WINDOW(w), 820, 620);
+    gtk_window_set_transient_for(GTK_WINDOW(w), GTK_WINDOW(gtk_widget_get_root(gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g)))));
+    gtk_window_set_modal(GTK_WINDOW(w), TRUE); gtk_picture_set_can_shrink(GTK_PICTURE(pic), TRUE);
+    gtk_window_set_child(GTK_WINDOW(w), pic); gtk_window_present(GTK_WINDOW(w));
+}
+
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
     int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
     if (has_f && strncmp(m->text, "[Gambar]", 8) == 0) {
         GtkWidget *pic = gtk_picture_new_for_filename(m->media_path);
-        gtk_widget_set_size_request(pic, 240, 170); return pic;
+        gtk_widget_set_size_request(pic, 240, 170);
+        gtk_widget_set_cursor_from_name(pic, "pointer");
+        GtkGesture *g = gtk_gesture_click_new();
+        g_signal_connect_data(g, "released", G_CALLBACK(on_zoom_img), strdup(m->media_path), free_str, 0);
+        gtk_widget_add_controller(pic, GTK_EVENT_CONTROLLER(g));
+        return pic;
     }
     if (strncmp(m->text, "[Audio]", 7) == 0 || strncmp(m->text, "[Voice Note]", 12) == 0) {
         GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); gtk_widget_set_size_request(row, 230, -1);

@@ -13,9 +13,11 @@ static uint32_t read_be_u(const uint8_t *p, size_t len) {
 
 void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                              const wa_session_t *sess) {
-    if (!g_wa_pending.active) return;
+    const char *iq_id = wa_node_get_attr(node, "id");
+    int is_self = (iq_id && strcmp(iq_id, "getkey_self") == 0);
+    if (!is_self && !g_wa_pending.active) return;
     const wa_node_t *usr = wa_node_find_child(wa_node_find_child(node, "list"), "user");
-    if (!usr) { g_wa_pending.active = 0; return; }
+    if (!usr) { if (!is_self) g_wa_pending.active = 0; return; }
 
     const wa_node_t *reg_n = wa_node_find_child(usr, "registration");
     const wa_node_t *id_n = wa_node_find_child(usr, "identity");
@@ -46,6 +48,11 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
     if (signal_init_outbound(&sig, &sess->ident_kp, read_be_u(reg_n->content, reg_n->content_len),
                              id_n->content, read_be_u(sid_n->content, sid_n->content_len),
                              sval_n->content, has_pk, r_pkid, r_pkpub) == 0) {
+        if (is_self) {
+            const char *uj = wa_node_get_attr(usr, "jid");
+            if (uj) session_save_sig(uj, &sig);
+            return;
+        }
         if (g_wa_pending.is_media)
             wa_send_media_file(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.filepath, g_wa_pending.is_ptt, g_wa_pending.text);
         else
@@ -53,7 +60,7 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
     } else {
         LOG_E("signal", "init_outbound failed");
     }
-    g_wa_pending.active = 0;
+    if (!is_self) g_wa_pending.active = 0;
 }
 
 void wa_handle_usync_result(const wa_node_t *node) {
