@@ -16,9 +16,9 @@ void wa_set_group_sender(const char *target, const char *mid, const char *sender
     if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *at = strchr(num, '@'); if (at) *at = '\0'; }
     int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0);
     if (has_cn && cn[0] != '~') snprintf(disp, sizeof(disp), "%.63s", cn);
-    else if (has_cn && num[0]) snprintf(disp, sizeof(disp), "%.30s  %.31s", num, cn);
-    else if (notify && notify[0] && num[0]) snprintf(disp, sizeof(disp), notify[0] == '~' ? "%.30s  %.31s" : "%.30s  ~%.30s", num, notify);
-    else snprintf(disp, sizeof(disp), "%.63s", num[0] ? num : notify);
+    else if (has_cn) snprintf(disp, sizeof(disp), "~ %.60s", cn + 1);
+    else if (notify && notify[0]) snprintf(disp, sizeof(disp), "~ %.60s", notify[0] == '~' ? notify + 1 : notify);
+    else snprintf(disp, sizeof(disp), "%.63s", num);
     store_set_msg_sender(mid, disp);
 }
 static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const char *chat_jid, const char *msg_id,

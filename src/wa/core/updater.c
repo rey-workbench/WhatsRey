@@ -12,7 +12,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
-
 static int parse_ver(const char *s, int v[3]) {
     if (*s == 'v' || *s == 'V') s++;
     return sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
@@ -57,7 +56,9 @@ static void apply_pkg(const uint8_t *pkg, size_t len, const char *tag) {
     STARTUPINFOA si = {.cb = sizeof(si)}; PROCESS_INFORMATION pi = {0};
     char cmd[MAX_PATH + 8]; snprintf(cmd, sizeof(cmd), "\"%s\" /S", tmp);
     if (CreateProcessA(tmp, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
-        CloseHandle(pi.hProcess); CloseHandle(pi.hThread); wa_emit_notify("WhatsRey Update", "Installing update...");
+        CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
+        LOG_I("updater", "started installer for %s", tag);
+        wa_emit_notify("WhatsRey Update", "Installing update...");
     }
 #else
     const char *gz = "/tmp/whatsrey-upd.tar.gz";
@@ -75,7 +76,6 @@ static void apply_pkg(const uint8_t *pkg, size_t len, const char *tag) {
     remove(gz);
 #endif
 }
-
 static void *updater_thread(void *arg) {
     (void)arg; uint8_t *js = NULL, *sums = NULL, *pkg = NULL; size_t jl = 0, sl = 0, pl = 0;
     if (tls_http_get("api.github.com", 443, "/repos/" APP_REPO "/releases/latest", &js, &jl) != 0) return NULL;

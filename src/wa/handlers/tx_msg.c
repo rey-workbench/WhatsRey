@@ -1,17 +1,13 @@
 #include "wa/internal.h"
 #include "proto/protobuf/pb.h"
 #include "store/store.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 void wa_upload_prekeys(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
     wa_node_t *iq = wa_node_new("iq");
-    wa_node_set_attr(iq, "to", "s.whatsapp.net");
-    wa_node_set_attr(iq, "type", "set");
-    wa_node_set_attr(iq, "xmlns", "encrypt");
-    wa_node_set_attr(iq, "id", "upload_pk_1");
+    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "set");
+    wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "upload_pk_1");
 
     uint8_t reg_be[4], kt = 0x05;
     pb_write_be32(reg_be, sess->reg_id);
@@ -62,6 +58,10 @@ static int send_pb_stanza(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     free(ct);
     wa_md_append_fanout(parts, sess, to_jid, pt, pt_len);
     wa_node_add_child(msg, parts);
+    for (size_t i = 0; !is_pkmsg && i < parts->child_count; ++i) {
+        const char *et = wa_node_get_attr(wa_node_find_child(parts->children[i], "enc"), "type");
+        if (et && strcmp(et, "pkmsg") == 0) is_pkmsg = 1;
+    }
     if (is_pkmsg) {
         uint8_t abuf[1024]; size_t alen = session_load_adv_acc(abuf, sizeof(abuf));
         if (alen > 0) wa_node_add_child(msg, wa_make_bin_node("device-identity", abuf, alen));

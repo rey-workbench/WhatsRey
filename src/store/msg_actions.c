@@ -27,7 +27,17 @@ void store_set_msg_sender(const char *msg_id, const char *sender) {
     if (!msg_id || !msg_id[0] || !sender || !sender[0]) return;
     pthread_mutex_lock(&g_store_mu);
     wa_chat_msg_t *m = find_msg_locked(msg_id);
-    if (m) { snprintf(m->sender, sizeof(m->sender), "%s", sender); store_save_locked(); }
+    if (m) {
+        snprintf(m->sender, sizeof(m->sender), "%s", sender);
+        for (size_t i = 0; i < g_contact_count; ++i) {
+            if (strcmp(g_contacts[i].jid, m->jid) == 0 && m->ts >= g_contacts[i].last_ts) {
+                char line[580]; snprintf(line, sizeof(line), "%s: %s", sender, m->text);
+                store_flatten_preview(line, g_contacts[i].last_msg, sizeof(g_contacts[i].last_msg));
+                break;
+            }
+        }
+        store_save_locked();
+    }
     pthread_mutex_unlock(&g_store_mu);
 }
 
