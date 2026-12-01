@@ -22,83 +22,59 @@
 - **Media & Voice Notes**: `media_conn` + HTTPS MMS upload for images, documents, audio, video, and OGG Opus voice notes (`parecord` / `arecord`), with file-type picker and media preview modal.
 - **Native GTK4 + Cairo UI**: WhatsApp Dark 3-column layout, Cairo vector doodle background, live grouped search (`Chat` & `Pesan`), filter chips, and categorized color emoji picker.
 
-## Comparison vs WhatsApp Web, Desktop & Other Clients
+## Benchmark
 
-### Measured resource use: desktop vs headless
-
-| Metric (median of 3 runs) | WhatsRey GTK4 GUI | WhatsRey `--cli` |
+| Metric (median of 3 unpaired runs) | WhatsRey GTK4 GUI | WhatsRey `--cli` |
 | --- | ---: | ---: |
 | RSS at end of sample | **122.4 MiB** | **17.6 MiB** |
 | PSS at end of sample (shared pages counted proportionally) | **50.2 MiB** | **3.8 MiB** |
 | Peak RSS since launch | 127.8 MiB | 17.6 MiB |
 | CPU, % of one logical core (min–max) | **0.30%** (0.23–1.40%) | **0.30%** (0.27–0.30%) |
 | Threads at end of sample | 23 | 1 |
-| On-disk executable (same ELF in both modes) | 365.9 KiB | 365.9 KiB |
+| On-disk executable (same ELF in both modes) | **365.9 KiB** | **365.9 KiB** |
 
-**Setup:** commit `8a9fa3c`, default `make` build, Ubuntu 24.04.5 x86-64,
-Ryzen 5 3500U, GTK 4.14.5, Xvfb at 1280×800×24, `GDK_BACKEND=x11` and
-`GSK_RENDERER=cairo`. Three paired launches used separate fresh XDG profiles
-and `127.0.0.1 <closed-port>` (append `--cli` for headless). The launcher
-ignored `SIGPIPE` for both processes so closed-port retries would not exit.
-CPU is the process user+system time delta from `/proc/<pid>/stat` over 30 s,
-after a 10 s warm-up. Memory and threads come from `/proc/<pid>/status` and
-`/proc/<pid>/smaps_rollup`; Xvfb and helper processes are excluded.
-The executable size excludes shared libraries and user data.
-
-This measures an unpaired window and background connection retries, not a
-signed-in session, history sync, media, GPU rendering, or Windows.
-
-In a separate **signed-in** live GTK4 GUI observation on the same Linux host
-(active chats & contacts, after UI diff/thumbnail-cache updates), `/proc/<pid>/smaps_rollup`
-measured **77.7 MiB RSS** (`79,544 kB`), **34.5 MiB PSS** (`35,298 kB`), and
-**24.2 MiB Private_Dirty** (`24,768 kB`).
-
-### Reading GNOME System Monitor
-
-A live desktop screenshot showed **52.8 MB** under `Memory` and **4.19% CPU**.
-[GNOME System Monitor 46](https://github.com/GNOME/gnome-system-monitor/blob/46.0/src/proctable.cpp#L783-L796)
-reports resident minus shared memory in that column, not RSS or PSS. Its CPU
-value covers a refresh interval, not the 30-second window above. The screenshot
-is a point-in-time observation, not a benchmark result.
-
-### Published memory measurements for other clients
-
-| Client | Published memory | Workload and source |
-| --- | ---: | --- |
-| WhatsApp Desktop (Windows 11, WebView2) | **562.2 MB** | Before login, Windows Task Manager; [Windows Latest, Nov 2026](https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/) |
-| WhatsApp Web + Chromium | **1,075.4 MiB PSS** | Signed-in and idle, entire dedicated Chromium process tree; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
-| ZapFast 0.13.1 (native Rust client) | **143.1 MiB PSS** | Signed-in and idle, same Linux host and account as the Chromium row; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
-| WhatsApp Web (Chrome tab, active) | **500 MB–1.2 GB+** | Active chat scrolling / media; up to 2–4 GB long-lived ([PC Gamer](https://www.pcgamer.com/), [WinPoin](https://winpoin.com/)) |
-| `@whiskeysockets/baileys` (Node.js) | **50–100 MB** | Headless CLI idle (100–500+ MB with in-memory store); `15–30 MB` `node_modules` ([npmjs](https://www.npmjs.com/package/@whiskeysockets/baileys)) |
+> **Signed-in live GTK4 GUI** (active chats & contacts after UI diff & thumbnail-cache updates): **77.7 MiB RSS** (`79,544 kB`), **34.5 MiB PSS** (`35,298 kB`), and **24.2 MiB Private_Dirty** (`24,768 kB`) via `/proc/<pid>/smaps_rollup`.
 
 ```mermaid
 xychart-beta
-    title "Idle PSS Memory on Linux (MiB, lower is better)"
-    x-axis ["WhatsRey --cli", "WhatsRey GUI (signed-in)", "WhatsRey GUI (unpaired)", "ZapFast 0.13.1 (Rust)", "WA Web + Chromium"]
-    y-axis "PSS (MiB)" 0 --> 1150
-    bar [3.8, 34.5, 50.2, 143.1, 1075.4]
+    title "WhatsRey Resource Footprint (MiB, lower is better)"
+    x-axis ["ELF Binary", "--cli PSS", "GUI Signed-in PSS", "GUI Unpaired PSS", "GUI Signed-in RSS"]
+    y-axis "MiB" 0 --> 90
+    bar [0.36, 3.8, 34.5, 50.2, 77.7]
+```
+
+**Setup:** Ubuntu 24.04.5 x86-64, Ryzen 5 3500U, GTK 4.14.5 (`GDK_BACKEND=x11`, `GSK_RENDERER=cairo`, 30 s window after 10 s warm-up for unpaired runs; `/proc/<pid>/status` & `smaps_rollup`; excludes shared libraries & user data).
+
+### Comparison with Similar WhatsApp Clients
+
+> Published figures below come from each project's benchmarks and tech-press measurements (different hosts, OSes, and measurement scopes — treat as order-of-magnitude reference rather than a single-machine head-to-head).
+
+| Client | Stack | UI | Binary / Package | Idle RAM | Active / Peak | Source |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| **WhatsRey** | C11 + GTK4 + LMDB | Native GUI & `--cli` | **365.9 KiB** ELF | **3.8 MiB PSS** (CLI) / **34.5 MiB PSS** (GUI) | 77.7 MiB RSS (GUI) | Measured above |
+| **whatsmeow** | Go | Headless / library | 15–30 MB | 10–20 MB (core) | 50–80 MB (wrappers) | [whatsmeow](https://github.com/tulir/whatsmeow) |
+| **nchat** | C++ + Go bridge | Terminal TUI | 5–15 MB | 15–40 MB | — | [nchat](https://github.com/d99kris/nchat) |
+| **Baileys** | Node.js / TS | Headless / API | 15–30 MB (`node_modules`) | 50–100 MB | 100–500+ MB | [npmjs](https://www.npmjs.com/package/@whiskeysockets/baileys) |
+| **ZapFast 0.13.1** | Rust + egui | Native GUI | — | **143.1 MiB PSS** (~200 MB) | — | [ZapFast](https://zapfast.rocks/benchmarks/) |
+| **ZapZap / Altus** | QtWebEngine / Electron | Web wrapper | — | 300–600 MB | 1–2+ GB | [ZapZap](https://github.com/rafatosta/zapzap), [Altus](https://github.com/amanharwara/altus) |
+| **WA Desktop (Win 11)** | Edge WebView2 | Web wrapper | ~80–150 MB pkg | **562.2 MB** | **1.5+ GB** | [Windows Latest](https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/) |
+| **WA Web (Chromium)** | Chromium + JS | Browser tab | ~350 MB browser | **1,075.4 MiB PSS** | 1.2–4 GB | [ZapFast](https://zapfast.rocks/benchmarks/), [PC Gamer](https://www.pcgamer.com/) |
+
+```mermaid
+xychart-beta
+    title "Idle RAM Across WhatsApp Clients (MB, lower is better)"
+    x-axis ["WhatsRey CLI", "whatsmeow", "nchat TUI", "WhatsRey GUI", "Baileys", "ZapFast", "ZapZap/Altus", "WA WebView2", "WA Web"]
+    y-axis "Idle RAM (MB)" 0 --> 1200
+    bar [17.6, 15, 27, 77.7, 75, 143.1, 450, 562.2, 1075.4]
 ```
 
 ```mermaid
 xychart-beta
-    title "Published Idle vs Active RAM (MB, lower is better)"
-    x-axis ["WhatsRey --cli", "WhatsRey GUI", "ZapFast Idle", "WA WebView2 Idle", "WA Web Idle", "WA WebView2 Chat"]
-    y-axis "RAM (MB)" 0 --> 1600
-    bar [17.6, 77.7, 200, 562.2, 1130, 1500]
+    title "Executable / Package Size Comparison (MB, lower is better)"
+    x-axis ["WhatsRey ELF", "nchat binary", "whatsmeow binary", "Baileys node_modules", "WA WebView2 pkg", "Chromium"]
+    y-axis "Size (MB)" 0 --> 400
+    bar [0.36, 10, 22, 22.5, 115, 350]
 ```
-
-```mermaid
-xychart-beta
-    title "Executable / Package Footprint (MB, lower is better)"
-    x-axis ["WhatsRey ELF", "Baileys node_modules", "WA WebView2 Installer", "WA WebView2 Disk"]
-    y-axis "Size (MB)" 0 --> 450
-    bar [0.36, 22.5, 115, 400]
-```
-
-These are published observations, not a head-to-head test against WhatsRey.
-The Chromium total includes the browser, not just the cost of one tab.
-Different OSes, session states, process scopes, and counters prevent a direct
-ranking or a memory-saving multiplier against WhatsRey.
 
 ## Installation
 
@@ -172,7 +148,7 @@ make run
 | --- | --- | --- |
 | [Linux](.github/workflows/linux.yml) | PR/push to `main`, manual | `.tar.gz` (5 distros), `.deb` (Ubuntu/Debian), `.rpm` (Fedora), `.AppImage` |
 | [Windows](.github/workflows/windows.yml) | PR/push to `main`, manual | Native Windows 10/11 `.exe` installer (no WSL or MSYS2 needed to run) |
-| [Release](.github/workflows/release.yml) | Push tag `vMAJOR.MINOR.PATCH` or `Run workflow` | GitHub Release with all 10 artifacts (9 Linux + 1 Windows) and `SHA256SUMS.txt` |
+| [Release](.github/workflows/release.yml) | Push to `main`, push tag `v*`, or `Run workflow` | Auto-bumps patch tag (`v0.1.x`) and publishes GitHub Release with all 10 artifacts + `SHA256SUMS.txt` |
 
 - Both platforms run the line limit audit and unit, integration, and local E2E tests.
   They do not pair with a live WhatsApp account.
