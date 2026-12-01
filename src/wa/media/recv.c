@@ -22,11 +22,11 @@ static int g_dl_active = 0;
 static void run_dl_job(const media_dl_job_t *job) {
     static const char *HKDF[] = {"WhatsApp Image Keys", "WhatsApp Document Keys",
                                  "WhatsApp Audio Keys", "WhatsApp Audio Keys", "WhatsApp Video Keys",
-                                 "WhatsApp Image Keys"};
-    static const char *EXTS[] = {".jpg", ".bin", ".ogg", ".ogg", ".mp4", ".webp"};
+                                 "WhatsApp Image Keys", "WhatsApp Video Keys"};
+    static const char *EXTS[] = {".jpg", ".bin", ".ogg", ".ogg", ".mp4", ".webp", ".mp4"};
     uint8_t *enc = NULL, *dec = NULL; size_t elen = 0, dlen = 0;
     if (tls_http_get(WA_MMG_HOST, 443, job->desc.direct_path, &enc, &elen) == 0 && elen > 10) {
-        int t = (job->desc.type >= 0 && job->desc.type <= 5) ? job->desc.type : 1;
+        int t = (job->desc.type >= 0 && job->desc.type <= 6) ? job->desc.type : 1;
         int ok = signal_decrypt_media(enc, elen, job->desc.media_key, HKDF[t], &dec, &dlen);
         free(enc);
         if (ok == 0 && dlen > 0) {

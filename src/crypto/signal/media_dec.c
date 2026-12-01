@@ -25,6 +25,7 @@ static int parse_media_inner(const uint8_t *buf, size_t len, uint32_t kind, wa_m
         if (w == 0) {
             if (pb_read_varint(buf, len, &pos, &v) != 0) return -1;
             if (kind == 8 && f == 6 && v) out->type = WA_MEDIA_PTT;
+            if (kind == 9 && f == 8 && v) out->type = WA_MEDIA_GIF;
         } else if (w == 2) {
             if (pb_read_varint(buf, len, &pos, &blen) != 0 || pos + blen > len) return -1;
             const uint8_t *p = buf + pos; pos += (size_t)blen;
@@ -56,7 +57,6 @@ static int parse_media_inner(const uint8_t *buf, size_t len, uint32_t kind, wa_m
     }
     return (out->has_key && out->direct_path[0]) ? 0 : -1;
 }
-
 static int scan_media_pb(const uint8_t *buf, size_t len, wa_media_desc_t *out) {
     size_t pos = 0;
     while (pos < len) {

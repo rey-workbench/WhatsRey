@@ -36,7 +36,7 @@ static void set_unread_lbl(GtkWidget *ub, int u) {
     gtk_label_set_text(GTK_LABEL(ub), ustr); gtk_widget_set_visible(ub, u > 0);
 }
 static void set_row_preview(GtkWidget *lp, GtkWidget *tk, const char *txt, int st, int typ) {
-    gtk_label_set_text(GTK_LABEL(lp), txt);
+    ui_set_formatted_text(GTK_LABEL(lp), txt, 0);
     if (typ) gtk_widget_add_css_class(lp, "contact-typing"); else gtk_widget_remove_css_class(lp, "contact-typing");
     g_object_set_data(G_OBJECT(tk), "tick_st", GINT_TO_POINTER(st)); gtk_widget_set_visible(tk, st > 0); gtk_widget_queue_draw(tk);
 }
@@ -81,12 +81,12 @@ void ui_render_contacts(void) {
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *bot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
         gtk_widget_set_halign(top, GTK_ALIGN_FILL); gtk_widget_set_hexpand(top, TRUE);
         if (strstr(c->jid, "@g.us") && !c->name[0]) gtk_widget_add_css_class(hb, "shimmer-row");
-        GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(pv), *ub = gtk_label_new("");
+        GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(NULL), *ub = gtk_label_new(""); ui_set_formatted_text(GTK_LABEL(lp), pv, 0);
         GtkWidget *tk = ui_make_tick_widget(st); gtk_widget_set_valign(tk, GTK_ALIGN_CENTER); gtk_widget_set_margin_bottom(tk, 0); gtk_widget_set_visible(tk, st > 0);
         gtk_widget_add_css_class(ln, "contact-name"); gtk_widget_add_css_class(lt, "contact-time"); gtk_widget_add_css_class(lp, "contact-preview"); gtk_widget_add_css_class(ub, "unread-badge"); if (typ) gtk_widget_add_css_class(lp, "contact-typing");
         gtk_label_set_xalign(GTK_LABEL(ln), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(ln), PANGO_ELLIPSIZE_END); gtk_widget_set_halign(ln, GTK_ALIGN_FILL); gtk_widget_set_hexpand(ln, TRUE);
         gtk_label_set_xalign(GTK_LABEL(lp), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(lp), PANGO_ELLIPSIZE_END); gtk_widget_set_halign(lp, GTK_ALIGN_FILL); gtk_widget_set_hexpand(lp, TRUE);
-        set_unread_lbl(ub, c->unread); gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
+        set_unread_lbl(ub, c->unread); gtk_widget_set_valign(ub, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
         gtk_box_append(GTK_BOX(bot), tk); gtk_box_append(GTK_BOX(bot), lp); gtk_box_append(GTK_BOX(bot), ub);
         gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), bot); gtk_box_append(GTK_BOX(hb), vb);
         GtkWidget *row = gtk_list_box_row_new(); gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);

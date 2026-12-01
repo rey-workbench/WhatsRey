@@ -4,7 +4,7 @@ static GtkWidget *g_btn_mic = NULL, *g_btn_send = NULL;
 
 static gboolean on_tv_key(GtkEventControllerKey *c, guint kv, guint kc, GdkModifierType st, gpointer d) {
     (void)c; (void)kc; (void)d;
-    if ((st & GDK_CONTROL_MASK) && (kv == GDK_KEY_v || kv == GDK_KEY_V) && ui_try_paste_media(g_ui.ent_msg)) return TRUE;
+    if (ui_composer_shortcut(g_ui.ent_msg, kv, st)) return TRUE;
     if ((kv != GDK_KEY_Return && kv != GDK_KEY_KP_Enter) || (st & GDK_SHIFT_MASK)) return FALSE;
     return (ui_on_send_btn(NULL, NULL), TRUE);
 }
@@ -60,7 +60,7 @@ GtkWidget *ui_build_composer(void) {
     GtkWidget *tv = gtk_text_view_new(), *sw = gtk_scrolled_window_new();
     gtk_widget_add_css_class(tv, "wa-input");
     gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv), GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(tv), 7); gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(tv), 7);
+    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(tv), 9); gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(tv), 8);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), 96);
     gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);

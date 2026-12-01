@@ -38,20 +38,15 @@ static const char *fmt_tag(char c) {
     return c == '*' ? "b" : c == '_' ? "i" : c == '~' ? "s" : c == '`' ? "tt" : NULL;
 }
 
-GtkWidget *ui_make_msg_label(const char *text) {
-    GtkWidget *lt = gtk_label_new(NULL);
-    gtk_widget_add_css_class(lt, "bubble-text");
-    gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
-    gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
-    gtk_label_set_selectable(GTK_LABEL(lt), TRUE);
+void ui_set_formatted_text(GtkLabel *lt, const char *text, int links) {
     if (!text || (!strpbrk(text, "@*_~`>") && !strstr(text, "http"))) {
-        gtk_label_set_text(GTK_LABEL(lt), text ? text : ""); return lt;
+        gtk_label_set_text(lt, text ? text : ""); return;
     }
     GString *gs = g_string_new(NULL);
     for (const char *p = text; *p;) {
         int sol = (p == text || p[-1] == '\n');
-        if (sol && !strncmp(p, "> ", 2)) { g_string_append(gs, "<span foreground=\"#8696a0\">│ </span>"); p += 2; continue; }
-        if (sol && (!strncmp(p, "* ", 2) || !strncmp(p, "- ", 2))) { g_string_append(gs, "• "); p += 2; continue; }
+        if (links && sol && !strncmp(p, "> ", 2)) { g_string_append(gs, "<span foreground=\"#8696a0\">│ </span>"); p += 2; continue; }
+        if (links && sol && (!strncmp(p, "* ", 2) || !strncmp(p, "- ", 2))) { g_string_append(gs, "• "); p += 2; continue; }
         if (!strncmp(p, "```", 3)) {
             const char *q = strstr(p + 3, "```");
             if (q && q > p + 3) {
@@ -59,13 +54,13 @@ GtkWidget *ui_make_msg_label(const char *text) {
                 g_string_append(gs, "</tt>"); p = q + 3; continue;
             }
         }
-        if (!strncmp(p, "https://", 8) || !strncmp(p, "http://", 7)) {
+        if (links && (!strncmp(p, "https://", 8) || !strncmp(p, "http://", 7))) {
             const char *q = p; while (*q && !isspace((unsigned char)*q)) q++;
             g_string_append(gs, "<a href=\""); append_esc(gs, p, (gssize)(q - p));
             g_string_append(gs, "\"><span foreground=\"#53bdeb\">"); append_esc(gs, p, (gssize)(q - p));
             g_string_append(gs, "</span></a>"); p = q; continue;
         }
-        if (*p == '@' && isdigit((unsigned char)p[1])) {
+        if (links && *p == '@' && isdigit((unsigned char)p[1])) {
             size_t n = 0; while (isdigit((unsigned char)p[1 + n]) && n < 30) n++;
             if (n >= 5) {
                 char dig[32], jid[96], disp[64]; memcpy(dig, p + 1, n); dig[n] = '\0';
@@ -84,8 +79,16 @@ GtkWidget *ui_make_msg_label(const char *text) {
         }
         append_esc(gs, p, 1); p++;
     }
-    gtk_label_set_markup(GTK_LABEL(lt), gs->str);
-    g_string_free(gs, TRUE);
+    gtk_label_set_markup(lt, gs->str); g_string_free(gs, TRUE);
+}
+
+GtkWidget *ui_make_msg_label(const char *text) {
+    GtkWidget *lt = gtk_label_new(NULL);
+    gtk_widget_add_css_class(lt, "bubble-text");
+    gtk_label_set_wrap(GTK_LABEL(lt), TRUE); gtk_label_set_wrap_mode(GTK_LABEL(lt), PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_max_width_chars(GTK_LABEL(lt), 46); gtk_label_set_xalign(GTK_LABEL(lt), 0.0f);
+    gtk_label_set_selectable(GTK_LABEL(lt), TRUE);
+    ui_set_formatted_text(GTK_LABEL(lt), text, 1);
     g_signal_connect(lt, "activate-link", G_CALLBACK(on_mention_link), NULL);
     return lt;
 }

@@ -45,8 +45,8 @@ GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
         gtk_widget_add_controller(pic, GTK_EVENT_CONTROLLER(g));
         return pic;
     }
-    if (has_f && strncmp(m->text, "[Video]", 7) == 0)
-        return ui_make_video_player(m->media_path);
+    if (has_f && (strncmp(m->text, "[Video]", 7) == 0 || strncmp(m->text, "[GIF]", 5) == 0))
+        return ui_make_video_player(m->media_path, strncmp(m->text, "[GIF]", 5) == 0);
     if (strncmp(m->text, "[Audio]", 7) == 0 || strncmp(m->text, "[Voice Note]", 12) == 0) {
         char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
         if (has_f) return ui_make_audio_player(m->media_path, pp);

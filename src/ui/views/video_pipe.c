@@ -49,13 +49,14 @@ static void devnull(int mask) {
     if (mask & 4) dup2(dn, STDERR_FILENO);
     close(dn);
 }
-int ui_vid_spawn(const char *path, int mw, int mh, int muted, pid_t *vp, pid_t *ap) {
+int ui_vid_spawn(const char *path, int mw, int mh, int muted, int loop, pid_t *vp, pid_t *ap) {
     int pfd[2]; if (pipe(pfd) != 0) return -1;
     char vf[128];
     snprintf(vf, sizeof(vf), "fps=15,scale=%d:%d:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2", mw, mh);
     if ((*vp = fork()) == 0) {
         dup2(pfd[1], STDOUT_FILENO); close(pfd[0]); close(pfd[1]); devnull(5);
-        execlp("ffmpeg", "ffmpeg", "-nostdin", "-re", "-loglevel", "quiet", "-i", path, "-vf", vf, "-f", "image2pipe", "-vcodec", "ppm", "-", (char *)NULL);
+        if (loop) execlp("ffmpeg", "ffmpeg", "-nostdin", "-re", "-stream_loop", "-1", "-loglevel", "quiet", "-i", path, "-vf", vf, "-f", "image2pipe", "-vcodec", "ppm", "-", (char *)NULL);
+        else execlp("ffmpeg", "ffmpeg", "-nostdin", "-re", "-loglevel", "quiet", "-i", path, "-vf", vf, "-f", "image2pipe", "-vcodec", "ppm", "-", (char *)NULL);
         _exit(127);
     }
     close(pfd[1]); *ap = 0;
