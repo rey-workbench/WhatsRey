@@ -9,7 +9,7 @@
 
 static volatile int g_pf_pending = 0;
 static char g_pf_jids[PREFETCH_MAX][128];
-static size_t g_pf_count = 0, g_pf_idx = 0, g_pf_skip = 0;
+static size_t g_pf_count = 0, g_pf_idx = 0;
 
 void wa_prefetch_start(void) {
     __sync_lock_test_and_set(&g_pf_pending, 1);
@@ -27,7 +27,7 @@ void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
             for (size_t i = 0; i < n && g_pf_count < PREFETCH_MAX; ++i)
                 if (!strstr(cs[i].jid, "@g.us") || cs[i].name[0])
                     snprintf(g_pf_jids[g_pf_count++], 128, "%s", cs[i].jid);
-            free(cs); g_pf_idx = 0; g_pf_skip = 0;
+            free(cs); g_pf_idx = 0;
         }
     }
     if (g_pf_idx >= g_pf_count) return;
@@ -39,5 +39,4 @@ void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
     FILE *f = fopen(pp, "rb");
     if (f) fclose(f);
     else wa_send_pp_req(noise, ws, jid);
-    (void)g_pf_skip;
 }

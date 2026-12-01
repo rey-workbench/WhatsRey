@@ -17,7 +17,6 @@ typedef struct {
 void wa_set_events(const wa_events_t *ev);
 void wa_emit_state(const char *state, const char *detail);
 void wa_emit_qr(const char *qr_payload);
-void wa_emit_log(const char *line);
 void wa_emit_refresh(void);
 void wa_emit_notify(const char *title, const char *body);
 

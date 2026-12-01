@@ -20,10 +20,6 @@ void wa_emit_qr(const char *qr_payload) {
     if (g_events.on_qr) g_events.on_qr(qr_payload);
 }
 
-void wa_emit_log(const char *line) {
-    if (g_events.on_log) g_events.on_log(line);
-}
-
 void wa_emit_refresh(void) {
     if (g_events.on_refresh) g_events.on_refresh();
 }

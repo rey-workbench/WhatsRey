@@ -7,7 +7,6 @@
 #include <string.h>
 #include <unistd.h>
 
-#define AS_KEY_FILE "appstate_keys.bin"
 #define AS_MAX_KEYS 32
 
 typedef struct { uint8_t id[16]; size_t id_len; uint8_t data[32]; } as_key_t;

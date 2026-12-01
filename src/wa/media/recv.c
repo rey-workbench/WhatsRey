@@ -15,7 +15,7 @@ static void *media_dl_worker(void *arg) {
     media_dl_job_t *job = arg;
     uint8_t *enc = NULL, *dec = NULL;
     size_t elen = 0, dlen = 0;
-    if (tls_http_get("mmg.whatsapp.net", 443, job->desc.direct_path, &enc, &elen) == 0 && elen > 10) {
+    if (tls_http_get(WA_MMG_HOST, 443, job->desc.direct_path, &enc, &elen) == 0 && elen > 10) {
         int t = (job->desc.type >= 0 && job->desc.type <= 4) ? job->desc.type : 1;
         if (signal_decrypt_media(enc, elen, job->desc.media_key, HKDF[t], &dec, &dlen) == 0 && dlen > 0) {
             char path[576];

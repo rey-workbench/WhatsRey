@@ -46,7 +46,7 @@ void wa_process_history_sync(const wa_history_notif_t *notif) {
     if (notif->inline_payload && notif->inline_len > 0) {
         z_in = notif->inline_payload; z_len = notif->inline_len;
     } else {
-        if (tls_http_get("mmg.whatsapp.net", 443, notif->direct_path, &enc, &enc_len) != 0) {
+        if (tls_http_get(WA_MMG_HOST, 443, notif->direct_path, &enc, &enc_len) != 0) {
             LOG_E("history", "download failed"); return;
         }
         if (signal_decrypt_media(enc, enc_len, notif->media_key, "WhatsApp History Keys", &gz, &gz_len) != 0) {

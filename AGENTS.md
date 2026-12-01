@@ -28,7 +28,11 @@ src/
 ├── crypto/
 │   ├── noise/       # noise.h, internal.h, dh.c, ed_math.c, xeddsa.c, gcm.c, state.c, frame.c, handshake.c
 │   └── signal/      # signal.h, internal.h, kdf.c, cbc.c, outbound.c, encrypt.c, decrypt.c, pkmsg.c, text.c, history.c, media_enc.c, media_pb.c
-├── store/           # store.h, session.h, internal.h, io.c, contacts.c, messages.c, merge.c, presence.c, session_io.c, session_store.c
+├── store/
+│   ├── store.h, session.h, internal.h
+│   ├── db/          # lmdb.c, path.c, file.c, log.c
+│   ├── chat/        # io.c, contacts.c, messages.c, actions.c, merge.c, presence.c, book.c
+│   └── session/     # io.c, prekeys.c
 ├── wa/
 │   ├── wa.h, internal.h
 │   ├── core/        # worker.c, loop.c, dispatch.c, events.c, outbox.c

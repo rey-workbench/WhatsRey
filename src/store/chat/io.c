@@ -1,14 +1,8 @@
-#include "internal.h"
+#include "store/internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
-typedef struct { char jid[128], name[128], last_msg[256]; int64_t last_ts; } contact_v4_t;
-typedef struct { char jid[128], id[64]; int from_me, status; int64_t ts; char text[512]; } msg_v4_t;
-typedef struct {
-    char jid[128], id[64]; int from_me, status; int64_t ts;
-    char text[512], media_path[192], reaction[16], quoted[128];
-} msg_v5_t;
 
 pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 int g_batch_depth = 0, g_dirty = 0;

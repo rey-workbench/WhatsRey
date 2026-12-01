@@ -13,7 +13,7 @@ static int http_do(const char *method, const char *host, uint16_t port, const ch
     char req[2048];
     int rlen = req_body
         ? snprintf(req, sizeof(req),
-                   "%s %s HTTP/1.0\r\nHost: %s\r\nOrigin: https://web.whatsapp.com\r\n"
+                   "%s %s HTTP/1.0\r\nHost: %s\r\nOrigin: " WA_ORIGIN "\r\n"
                    "Content-Type: application/octet-stream\r\nContent-Length: %zu\r\n\r\n",
                    method, path, host, req_len)
         : snprintf(req, sizeof(req), "%s %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: WhatsRey\r\n\r\n", method, path, host);

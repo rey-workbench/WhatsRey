@@ -62,7 +62,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
             session_clear(); wa_emit_state("DISCONNECTED", "device removed, re-pairing");
             return 1;
         }
-        LOG_W("wa", "stream:error -> reconnecting with %s", WA_SESSION_FILE);
+        LOG_W("wa", "stream:error -> reconnecting with %s", WA_DB_FILE);
         return 1;
     }
     if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, node, sess); return 0; }

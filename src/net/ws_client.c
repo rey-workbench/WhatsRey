@@ -24,7 +24,7 @@ int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *pa
         "Connection: Upgrade\r\n"
         "Sec-WebSocket-Key: %s\r\n"
         "Sec-WebSocket-Version: 13\r\n"
-        "Origin: https://web.whatsapp.com\r\n"
+        "Origin: " WA_ORIGIN "\r\n"
         "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36\r\n"
         "\r\n",
         path, host, key_b64);

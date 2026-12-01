@@ -59,7 +59,7 @@ void ui_render_messages(void) {
         if (sdisp[0] >= '0' && sdisp[0] <= '9' && !strchr(sdisp, '~')) {
             snprintf(qj, sizeof(qj), "%s@s.whatsapp.net", msgs[i].sender);
             if (store_get_contact_name(qj, cn, sizeof(cn)) == 0)
-                snprintf(sdisp, sizeof(sdisp), cn[0] == '~' ? "%s  %s" : "%s", cn[0] == '~' ? msgs[i].sender : cn, cn);
+                snprintf(sdisp, sizeof(sdisp), cn[0] == '~' ? "~ %s  +%s" : "%s", cn[0] == '~' ? cn + 1 : cn, msgs[i].sender);
         }
         GtkWidget *sl = gtk_label_new(sdisp);
         gtk_widget_add_css_class(sl, "bubble-sender"); gtk_label_set_xalign(GTK_LABEL(sl), 0.0f); gtk_box_append(GTK_BOX(bubble), sl);

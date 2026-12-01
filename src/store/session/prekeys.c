@@ -1,5 +1,5 @@
-#include "session.h"
-#include "store.h"
+#include "store/session.h"
+#include "store/store.h"
 
 #include <dirent.h>
 #include <openssl/crypto.h>

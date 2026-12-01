@@ -1,5 +1,6 @@
-#include "internal.h"
+#include "store/internal.h"
 #include <lmdb.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -9,11 +10,11 @@ static MDB_dbi g_dbi = 0;
 static char g_mdb_path[576] = {0};
 
 static int begin_tx(unsigned flags, MDB_txn **txn) {
-    char path[576]; store_path("whatsrey.mdb", path, sizeof(path));
+    char path[576]; store_path(WA_DB_FILE, path, sizeof(path));
     if (!g_env || strcmp(g_mdb_path, path) != 0) {
         if (g_env) { mdb_env_close(g_env); g_env = NULL; }
         if (mdb_env_create(&g_env) != 0) { g_env = NULL; return -1; }
-        mdb_env_set_mapsize(g_env, 64ULL * 1024 * 1024);
+        mdb_env_set_mapsize(g_env, WA_DB_MAPSIZE);
         if (mdb_env_open(g_env, path, MDB_NOSUBDIR, 0600) != 0) {
             mdb_env_close(g_env); g_env = NULL; return -1;
         }

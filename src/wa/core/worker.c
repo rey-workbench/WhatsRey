@@ -50,7 +50,7 @@ void *wa_worker(void *arg) {
         if (!has_session) {
             if (init_new_session(&sess) != 0) return NULL;
         } else {
-            LOG_I("wa", "loaded %s (user=%llu, dev=%u)", WA_SESSION_FILE,
+            LOG_I("wa", "loaded %s (user=%llu, dev=%u)", WA_DB_FILE,
                   (unsigned long long)sess.username, sess.device);
         }
 

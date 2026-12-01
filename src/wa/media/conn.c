@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char g_mhost[128] = "mmg.whatsapp.net";
+static char g_mhost[128] = WA_MMG_HOST;
 static char g_mauth[512] = {0};
 
 void wa_request_media_conn(noise_ctx_t *noise, ws_tls_t *ws) {
