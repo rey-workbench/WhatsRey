@@ -25,6 +25,8 @@ int signal_encode_media_msg(wa_media_type_t type, const char *url, const char *d
         if (caption && caption[0]) rc |= pb_write_string(&inner, 3, caption);
         rc |= pb_write_bytes(&inner, 4, enc->file_sha256, 32);
         rc |= write_u64(&inner, 5, enc->plain_len);
+        if (enc->height) rc |= pb_write_u32(&inner, 6, enc->height);
+        if (enc->width) rc |= pb_write_u32(&inner, 7, enc->width);
         rc |= pb_write_bytes(&inner, 8, enc->media_key, 32);
         rc |= pb_write_bytes(&inner, 9, enc->file_enc_sha256, 32);
         rc |= pb_write_string(&inner, 10, direct_path);

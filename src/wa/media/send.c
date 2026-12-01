@@ -48,7 +48,7 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
     if (!plain) { LOG_E("media", "failed to read file: %s", filepath); return; }
 
     wa_media_type_t mtype = WA_MEDIA_DOCUMENT;
-    char mime[64], url[512], dpath[256];
+    char mime[64], url[1024], dpath[512];
     detect_media_meta(filepath, force_ptt, &mtype, mime, sizeof(mime));
 
     wa_media_enc_t enc;

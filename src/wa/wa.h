@@ -27,6 +27,7 @@ typedef struct {
     char jid[160];
     char text[1024];
     char filepath[512];
+    char resend_id[64];
 } wa_pending_t;
 
 extern wa_pending_t g_wa_pending;
