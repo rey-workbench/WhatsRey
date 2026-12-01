@@ -84,6 +84,6 @@ void store_clear(void) {
     pthread_mutex_lock(&g_store_mu);
     free(g_contacts); g_contacts = NULL; g_contact_count = g_contact_cap = 0;
     free(g_msgs); g_msgs = NULL; g_msg_count = g_msg_cap = 0;
-    char path[576]; store_path("store.bin", path, sizeof(path)); remove(path);
+    kv_del("store");
     pthread_mutex_unlock(&g_store_mu);
 }

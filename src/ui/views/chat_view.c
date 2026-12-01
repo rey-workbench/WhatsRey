@@ -1,6 +1,5 @@
 #include "ui/internal.h"
 #include "config/compat.h"
-#include "wa/wa.h"
 #include "store/store.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,14 +30,25 @@ GtkWidget *ui_build_chat_view(void) {
     gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw); return ov;
 }
 
+static uint64_t hash_chat_msgs(const char *jid, const wa_chat_msg_t *ms, size_t n) {
+    uint64_t h = 1469598103934665603ULL;
+    for (const char *p = jid; *p; ++p) h = (h ^ (uint8_t)*p) * 1099511628211ULL;
+    for (size_t i = 0; i < n; ++i)
+        for (size_t k = 0; k < sizeof(ms[i]); ++k) h = (h ^ ((const uint8_t *)&ms[i])[k]) * 1099511628211ULL;
+    return h ? h : 1;
+}
 void ui_render_messages(void) {
+    static uint64_t last_hash = 0;
     if (!g_ui.box_chat) return;
+    wa_chat_msg_t *msgs = g_ui.active_jid[0] ? malloc(80 * sizeof(*msgs)) : NULL;
+    size_t n = msgs ? store_get_messages(g_ui.active_jid, msgs, 80) : 0;
+    uint64_t h = g_ui.active_jid[0] ? hash_chat_msgs(g_ui.active_jid, msgs, n) : 0;
+    if (h == last_hash) { free(msgs); return; }
+    last_hash = h;
     for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.box_chat)); c;) { GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_box_remove(g_ui.box_chat, c); c = nx; }
-    if (!g_ui.active_jid[0]) return;
-    wa_chat_msg_t *msgs = malloc(256 * sizeof(*msgs)); if (!msgs) return;
-    size_t n = store_get_messages(g_ui.active_jid, msgs, 256), start = n > 80 ? n - 80 : 0;
+    if (!msgs) return;
     time_t now = time(NULL); struct tm tm_now; wa_localtime(&now, &tm_now); int last_day = -1;
-    for (size_t i = start; i < n; ++i) {
+    for (size_t i = 0; i < n; ++i) {
         struct tm tm_val; time_t t = (time_t)msgs[i].ts; wa_localtime(&t, &tm_val);
         int day_key = tm_val.tm_year * 400 + tm_val.tm_yday;
         if (day_key != last_day) {
@@ -85,16 +95,4 @@ void ui_render_messages(void) {
         gtk_box_append(g_ui.box_chat, ui_wrap_bubble_hover(bubble, &msgs[i]));
     }
     free(msgs); g_idle_add(scroll_chat_bottom, NULL);
-}
-void ui_select_chat(const char *jid) {
-    if (!jid || !jid[0]) return;
-    snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
-    char disp[128], pp[576], gm[8] = {0};
-    if (strstr(jid, "@g.us")) wa_group_get_members(jid, gm, sizeof(gm));
-    if ((store_get_contact_name(jid, disp, sizeof(disp)) != 0 || (strstr(jid, "@g.us") && !gm[0])) && g_ui.lookup_cb) g_ui.lookup_cb(jid);
-    store_jid_path("pp_", jid, ".jpg", pp, sizeof(pp));
-    if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) g_ui.pp_cb(jid);
-    if (g_ui.presence_cb) g_ui.presence_cb(jid);
-    if (g_ui.read_cb) g_ui.read_cb(jid);
-    ui_update_chat_header(); ui_render_messages();
 }

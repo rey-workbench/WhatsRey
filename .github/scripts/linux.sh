@@ -10,7 +10,8 @@ case "$distro" in
             libssl-dev zlib1g-dev libgtk-4-dev liblmdb-dev ca-certificates
         ;;
     fedora-*)
-        dnf -y install gcc make pkgconf-pkg-config openssl-devel zlib-devel \
+        dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False \
+            install gcc make pkgconf-pkg-config openssl-devel zlib-devel \
             gtk4-devel lmdb-devel tar gzip findutils ca-certificates
         ;;
     arch)

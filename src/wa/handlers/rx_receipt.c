@@ -60,10 +60,12 @@ void wa_handle_receipt_node(const wa_node_t *node) {
 
     const wa_node_t *lst = wa_node_find_child(node, "list");
     if (lst) {
+        store_begin_batch();
         for (size_t i = 0; i < lst->child_count; ++i) {
             const char *iid = wa_node_get_attr(lst->children[i], "id");
             if (iid && iid[0]) changed |= store_update_msg_status(iid, status);
         }
+        store_end_batch();
     }
     if (changed) wa_emit_refresh();
 }
