@@ -68,6 +68,8 @@ void ui_attach_drop_target(GtkWidget *target);
 int ui_try_paste_media(GtkWidget *ref);
 GtkWidget *ui_make_audio_player(const char *path, const char *pp_path);
 GtkWidget *ui_make_video_player(const char *path);
+int ui_vid_read_frame(int fd, GtkPicture *pic, volatile int *stop);
+int ui_vid_spawn(const char *path, int mw, int mh, int muted, pid_t *vp, pid_t *ap);
 void ui_show_media_preview(GtkWindow *parent, const char *filepath);
 GtkWidget *ui_build_rec_bar(GtkWidget *pill);
 void ui_on_voice_clicked(GtkButton *btn, gpointer data);
