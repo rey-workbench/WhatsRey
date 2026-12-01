@@ -19,10 +19,8 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
 }
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
-    const char *id = wa_node_get_attr(node, "id");
-    const char *from = wa_node_get_attr(node, "from");
-    const char *stype = wa_node_get_attr(node, "type");
-    const char *part = wa_node_get_attr(node, "participant");
+    const char *id = wa_node_get_attr(node, "id"), *from = wa_node_get_attr(node, "from");
+    const char *stype = wa_node_get_attr(node, "type"), *part = wa_node_get_attr(node, "participant");
     if (id && from) {
         wa_node_t *ack = wa_node_new("ack");
         wa_node_set_attr(ack, "id", id);
@@ -76,12 +74,12 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     if (strcmp(node->tag, "ack") == 0) { wa_handle_receipt_node(node); return 0; }
     if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
         if (strcmp(node->tag, "receipt") == 0) wa_handle_receipt_node(node);
+        if (wa_node_find_child(node, "link_code_companion_reg"))
+            wa_handle_link_code_notif(noise, ws, node, sess);
         handle_stanza_ack(noise, ws, node, sess); return 0;
     }
 
-    const char *xmlns = wa_node_get_attr(node, "xmlns");
-    const char *type = wa_node_get_attr(node, "type");
-    const char *iq_id = wa_node_get_attr(node, "id");
+    const char *xmlns = wa_node_get_attr(node, "xmlns"), *type = wa_node_get_attr(node, "type"), *iq_id = wa_node_get_attr(node, "id");
     if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
         if (strcmp(iq_id, "getkey_1") == 0) wa_handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);

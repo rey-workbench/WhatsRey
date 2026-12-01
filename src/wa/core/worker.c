@@ -31,8 +31,7 @@ static int init_new_session(wa_session_t *sess) {
         noise_x25519_keygen(&sess->ident_kp) != 0 ||
         noise_x25519_keygen(&sess->skey_kp) != 0 ||
         RAND_bytes(sess->adv_secret, sizeof(sess->adv_secret)) != 1) {
-        wa_emit_state("ERROR", "keygen failed");
-        return -1;
+        wa_emit_state("ERROR", "keygen failed"); return -1;
     }
     sess->reg_id = (wa_rand_u32() % 16380) + 1;
     sess->skey_id = (wa_rand_u32() & 0xFFFFFF) | 1;
