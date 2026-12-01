@@ -64,6 +64,8 @@ int hist_is_ignored(const char *jid);
 void hist_parse_lid_mapping(const uint8_t *buf, size_t len);
 void hist_parse_pushname(const uint8_t *buf, size_t len);
 void hist_parse_conversation(const uint8_t *buf, size_t len);
+void wa_send_history_ondemand(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
+                              const char *chat_jid, const char *oldest_id, int oldest_from_me, int64_t oldest_ts);
 
 int as_read_inner(const uint8_t *buf, size_t len, uint32_t field,
                   const uint8_t **out, size_t *out_len);

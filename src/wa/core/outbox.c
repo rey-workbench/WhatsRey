@@ -1,10 +1,9 @@
 #include "wa/internal.h"
 #include "store/store.h"
-
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-
 #define OUTBOX_CAP 8
 
 typedef struct {
@@ -80,6 +79,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     wa_prefetch_tick(noise, ws);
     if (!has_msg) return;
     char jid[160]; snprintf(jid, sizeof(jid), strchr(it.jid, '@') ? "%s" : "%s@s.whatsapp.net", it.jid);
+    if (it.act == 5) { wa_send_history_ondemand(noise, ws, sess, jid, it.target_id, it.target_from_me, strtoll(it.text, NULL, 10)); return; }
     if (strstr(jid, "@g.us") && !it.is_media && !it.act) { wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
     if (session_load_sig(jid, &sig) == 0) {

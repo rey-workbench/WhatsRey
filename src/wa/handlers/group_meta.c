@@ -43,10 +43,17 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
         const char *pj = wa_node_get_attr(c, "jid"), *pn = wa_node_get_attr(c, "phone_number");
         if (pj && pn && pj[0] && pn[0]) hist_lid_add(pj, pn);
         if (pj && pj[0] && gc->count < 64) snprintf(gc->members[gc->count++], 96, "%s", pj);
-        const char *src = (pn && pn[0]) ? pn : pj;
+        const char *src = (pn && pn[0]) ? pn : (pj ? hist_resolve_jid(pj) : NULL);
         if (src && src[0] && strlen(gc->summary) < 200) {
             char nm[64];
-            if (store_get_contact_name(src, nm, sizeof(nm)) != 0) { snprintf(nm, sizeof(nm), "%s", src); char *a = strchr(nm, '@'); if (a) *a = '\0'; }
+            if (store_get_contact_name(src, nm, sizeof(nm)) != 0) {
+                if (strstr(src, "@lid")) continue;
+                char tmp[48]; snprintf(tmp, sizeof(tmp), "%s", src);
+                char *a = strchr(tmp, '@'); if (a) *a = '\0';
+                size_t tl = strlen(tmp);
+                if (tl >= 10 && tmp[0] == '6' && tmp[1] == '2') snprintf(nm, sizeof(nm), "+62 %.3s-%.4s-%s", tmp + 2, tmp + 5, tmp + 9);
+                else snprintf(nm, sizeof(nm), "+%s", tmp);
+            }
             size_t sl = strlen(gc->summary);
             snprintf(gc->summary + sl, sizeof(gc->summary) - sl, "%s%s", sl ? ", " : "", nm);
         }
@@ -63,11 +70,13 @@ void wa_group_get_members(const char *gid, char *out, size_t cap) {
 void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {
     if (from_me || !strstr(target, "@g.us") || (!sender[0] && (!notify || !notify[0]))) return;
     const char *rj = sender[0] ? hist_resolve_jid(sender) : ""; char num[64] = {0}, cn[64] = {0}, disp[64] = {0};
-    if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *c = strchr(num, ':'), *at = strchr(num, '@'); if (c && (!at || c < at)) *c = '\0'; else if (at) *at = '\0'; }
-    int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0);
+    if (rj[0] && !strstr(rj, "@lid")) { snprintf(num, sizeof(num), "%s", rj); char *c = strchr(num, ':'), *at = strchr(num, '@'); if (c && (!at || c < at)) *c = '\0'; else if (at) *at = '\0'; }
+    int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0) ||
+                 (sender[0] && strcmp(sender, rj) != 0 && store_get_contact_name(sender, cn, sizeof(cn)) == 0);
     const char *pn = has_cn ? (cn[0] == '~' ? cn + 1 : NULL) : (notify && notify[0] ? (notify[0] == '~' ? notify + 1 : notify) : NULL);
     if (has_cn && cn[0] != '~') snprintf(disp, sizeof(disp), "%.63s", cn);
     else if (pn) snprintf(disp, sizeof(disp), "~ %.36s%s%.22s", pn, num[0] ? "  +" : "", num[0] ? num : "");
-    else snprintf(disp, sizeof(disp), "%.63s", num);
+    else if (num[0]) snprintf(disp, sizeof(disp), "%.63s", num);
+    else snprintf(disp, sizeof(disp), "%.63s", rj[0] ? rj : sender);
     store_set_msg_sender(mid, disp);
 }

@@ -11,8 +11,10 @@ static unsigned hash_str(const char *s) {
 }
 
 static int extract_digits(const char *sender, char *out, size_t cap) {
-    const char *pl = strstr(sender, "  +");
-    const char *num = pl ? pl + 3 : ((sender[0] >= '0' && sender[0] <= '9' && !strchr(sender, '~')) ? sender : NULL);
+    const char *src = strstr(sender, "@lid") ? hist_resolve_jid(sender) : sender;
+    if (strstr(src, "@lid")) return 0;
+    const char *pl = strstr(src, "  +");
+    const char *num = pl ? pl + 3 : ((src[0] >= '0' && src[0] <= '9' && !strchr(src, '~')) ? src : NULL);
     if (!num || num[0] < '0' || num[0] > '9') return 0;
     size_t k = 0;
     while (num[k] >= '0' && num[k] <= '9' && k + 1 < cap) { out[k] = num[k]; k++; }
@@ -21,28 +23,25 @@ static int extract_digits(const char *sender, char *out, size_t cap) {
 }
 
 GtkWidget *ui_make_sender_label(const char *sender) {
-    char name[128] = {0}, digits[40] = {0}, ph[48] = {0}, cls[8];
+    char name[128] = {0}, digits[40] = {0}, ph[48] = {0}, cls[8], cn[64] = {0};
     int has_num = extract_digits(sender, digits, sizeof(digits));
-    if (has_num) ui_format_jid(digits, ph, sizeof(ph));
+    if (has_num) { ui_format_jid(digits, ph, sizeof(ph)); if (strcmp(ph, "Pengguna") == 0) ph[0] = '\0'; }
     const char *pl = strstr(sender, "  +");
     if (pl) {
-        size_t nl = (size_t)(pl - sender);
-        if (nl >= sizeof(name)) nl = sizeof(name) - 1;
+        size_t nl = (size_t)(pl - sender); if (nl >= sizeof(name)) nl = sizeof(name) - 1;
         memcpy(name, sender, nl); name[nl] = '\0';
-    } else if (has_num) {
-        char qj[96], cn[64];
-        snprintf(qj, sizeof(qj), "%s@s.whatsapp.net", digits);
-        if (store_get_contact_name(qj, cn, sizeof(cn)) == 0) {
+    } else if (has_num || strstr(sender, "@lid")) {
+        char qj[96] = {0}; if (has_num) snprintf(qj, sizeof(qj), "%s@s.whatsapp.net", digits);
+        int ok = (qj[0] && store_get_contact_name(qj, cn, sizeof(cn)) == 0) ||
+                 (strstr(sender, "@lid") && store_get_contact_name(sender, cn, sizeof(cn)) == 0);
+        if (ok) {
             if (cn[0] == '~') snprintf(name, sizeof(name), "~ %s", cn + 1);
             else { snprintf(name, sizeof(name), "%s", cn); ph[0] = '\0'; }
-        } else { snprintf(name, sizeof(name), "%s", ph); ph[0] = '\0'; }
-    } else {
-        snprintf(name, sizeof(name), "%s", sender);
-    }
+        } else { snprintf(name, sizeof(name), "%s", ph[0] ? ph : "Anggota"); ph[0] = '\0'; }
+    } else snprintf(name, sizeof(name), "%s", sender);
     snprintf(cls, sizeof(cls), "sc%u", hash_str(has_num ? digits : sender) & 7u);
     GtkWidget *sl = gtk_label_new(name);
-    gtk_widget_add_css_class(sl, "bubble-sender");
-    gtk_widget_add_css_class(sl, cls);
+    gtk_widget_add_css_class(sl, "bubble-sender"); gtk_widget_add_css_class(sl, cls);
     gtk_label_set_xalign(GTK_LABEL(sl), 0.0f);
     if (!ph[0]) return sl;
     GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);

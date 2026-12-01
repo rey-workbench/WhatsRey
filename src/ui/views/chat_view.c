@@ -11,9 +11,18 @@ static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, s
 }
 
 static struct { GtkWidget *da; int st; } g_ticks[256];
-static int g_chat_lim = 30, g_keep_scroll = 0;
-static char g_chat_jid[128] = "";
-static void on_load_more(GtkButton *b, gpointer d) { (void)b; (void)d; g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1; ui_render_messages(); }
+static int g_chat_lim = 30, g_keep_scroll = 0, g_old_fme = 0;
+static int64_t g_old_ts = 0;
+static char g_chat_jid[128] = "", g_old_id[64] = "";
+static void on_load_more(GtkButton *b, gpointer d) {
+    if (GPOINTER_TO_INT(d)) { g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1; ui_render_messages(); return; }
+    if (g_ui.action_cb && g_ui.active_jid[0] && g_old_id[0]) {
+        char ts[32]; snprintf(ts, sizeof(ts), "%lld", (long long)g_old_ts);
+        gtk_button_set_label(b, "Meminta riwayat dari HP..."); gtk_widget_set_sensitive(GTK_WIDGET(b), FALSE);
+        g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1;
+        g_ui.action_cb(g_ui.active_jid, 5, g_old_id, g_old_fme, ts);
+    }
+}
 static uint64_t hash_chat_msgs(const char *jid, const wa_chat_msg_t *ms, size_t n) {
     uint64_t h = 1469598103934665603ULL ^ ((uint64_t)g_chat_lim << 48);
     for (const char *p = jid; *p; ++p) h = (h ^ (uint8_t)*p) * 1099511628211ULL;
@@ -44,10 +53,13 @@ void ui_render_messages(void) {
     last_hash = h; memset(g_ticks, 0, sizeof(g_ticks));
     for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.box_chat)); c;) { GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_box_remove(g_ui.box_chat, c); c = nx; }
     if (!msgs) return;
-    if (has_more) {
-        GtkWidget *bm = gtk_button_new_with_label("Muat pesan lebih lama");
-        gtk_widget_add_css_class(bm, "wa-chip"); gtk_widget_set_halign(bm, GTK_ALIGN_CENTER);
-        g_signal_connect(bm, "clicked", G_CALLBACK(on_load_more), NULL); gtk_box_append(g_ui.box_chat, bm);
+    if (n > st) {
+        snprintf(g_old_id, sizeof(g_old_id), "%s", msgs[st].id); g_old_fme = msgs[st].from_me; g_old_ts = msgs[st].ts;
+        if (has_more || g_old_id[0]) {
+            GtkWidget *bm = gtk_button_new_with_label(has_more ? "Muat pesan lebih lama" : "Tarik pesan lama dari HP");
+            gtk_widget_add_css_class(bm, "wa-chip"); gtk_widget_set_halign(bm, GTK_ALIGN_CENTER);
+            g_signal_connect(bm, "clicked", G_CALLBACK(on_load_more), GINT_TO_POINTER(has_more)); gtk_box_append(g_ui.box_chat, bm);
+        }
     }
     time_t now = time(NULL); struct tm tm_now; wa_localtime(&now, &tm_now); int last_day = -1;
     for (size_t i = st; i < n; ++i) {

@@ -27,7 +27,7 @@ static uint64_t hash_row(const char *d, const char *t, const char *m, int u, int
 }
 static void fmt_row_fields(const wa_contact_t *c, char *disp, size_t dcap, char *tstr, size_t tcap, char *pp, size_t pcap) {
     char num[128]; ui_format_jid(c->jid, num, sizeof(num));
-    if (c->name[0] == '~') snprintf(disp, dcap, "%.64s  %.90s", num, c->name);
+    if (c->name[0] == '~') snprintf(disp, dcap, strcmp(num, "Pengguna") == 0 ? "%.120s" : "%.64s  %.90s", strcmp(num, "Pengguna") == 0 ? c->name : num, c->name);
     else snprintf(disp, dcap, "%s", c->name[0] ? c->name : num);
     store_jid_path("pp_", c->jid, ".jpg", pp, pcap); ui_fmt_contact_time(c->last_ts, tstr, tcap);
 }

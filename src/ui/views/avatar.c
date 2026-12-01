@@ -1,5 +1,5 @@
 #include "ui/internal.h"
-
+#include "wa/wa.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -56,17 +56,27 @@ GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h) {
 }
 
 void ui_format_jid(const char *jid, char *out, size_t cap) {
-    char tmp[128]; snprintf(tmp, sizeof(tmp), "%s", jid);
-    int is_pn = (!strchr(jid, '@') || strstr(jid, "@s.whatsapp.net") != NULL);
+    const char *rj = (jid && strstr(jid, "@lid")) ? hist_resolve_jid(jid) : jid;
+    if (!rj || !rj[0]) { snprintf(out, cap, "%s", ""); return; }
+    if (strstr(rj, "@lid")) {
+        char nm[64];
+        if (store_get_contact_name(rj, nm, sizeof(nm)) == 0) snprintf(out, cap, "%s", nm);
+        else snprintf(out, cap, "Pengguna");
+        return;
+    }
+    char tmp[128]; snprintf(tmp, sizeof(tmp), "%s", rj);
+    int is_pn = (!strchr(rj, '@') || strstr(rj, "@s.whatsapp.net") != NULL);
     char *at = strchr(tmp, '@'); if (at) *at = '\0';
     char *col = strchr(tmp, ':'); if (col) *col = '\0';
     size_t n = strlen(tmp);
-    int dig = (n >= 7);
+    int dig = (n >= 7 && n <= 15);
     for (size_t i = 0; i < n && dig; ++i) if (tmp[i] < '0' || tmp[i] > '9') dig = 0;
-    if (is_pn && dig && n >= 10 && tmp[0] == '6' && tmp[1] == '2')
+    if (is_pn && dig && n >= 10 && n <= 14 && tmp[0] == '6' && tmp[1] == '2')
         snprintf(out, cap, "+62 %.3s-%.4s-%s", tmp + 2, tmp + 5, tmp + 9);
-    else if (is_pn && dig)
+    else if (is_pn && dig && n <= 13)
         snprintf(out, cap, "+%s", tmp);
+    else if (is_pn && dig)
+        snprintf(out, cap, "Pengguna");
     else
         snprintf(out, cap, "%s", tmp);
 }
