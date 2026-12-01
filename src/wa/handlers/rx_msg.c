@@ -27,8 +27,8 @@ static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_
         if (act == 2) store_set_msg_reaction(tid, act_arg); else store_edit_msg(tid, act == 3 ? act_arg : "[Pesan dihapus]");
         wa_emit_refresh();
     } else if (signal_extract_media_msg(pt, pt_len, &md) == 0) {
-        static const char *LBL[] = {"[Gambar]", "[Dokumen]", "[Audio]", "[Voice Note]", "[Video]"};
-        char prev[512]; int t = (md.type >= 0 && md.type <= 4) ? md.type : 1;
+        static const char *LBL[] = {"[Gambar]", "[Dokumen]", "[Audio]", "[Voice Note]", "[Video]", "[Stiker]"};
+        char prev[512]; int t = (md.type >= 0 && md.type <= 5) ? md.type : 1;
         if (t == WA_MEDIA_DOCUMENT && md.filename[0]) snprintf(prev, sizeof(prev), "[Dokumen] %s", md.filename);
         else if (md.caption[0]) snprintf(prev, sizeof(prev), "%s %s", LBL[t], md.caption); else snprintf(prev, sizeof(prev), "%s", LBL[t]);
         if (!from_me) notify_in(target, notify, prev);

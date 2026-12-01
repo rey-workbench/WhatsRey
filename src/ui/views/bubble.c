@@ -32,10 +32,12 @@ static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer 
 
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
     int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
-    if (has_f && strncmp(m->text, "[Gambar]", 8) == 0) {
-        GdkTexture *tex = ui_load_thumb_tex(m->media_path, 260, 260);
+    int is_stk = (strncmp(m->text, "[Stiker]", 8) == 0);
+    if (has_f && (strncmp(m->text, "[Gambar]", 8) == 0 || is_stk)) {
+        int lim = is_stk ? 150 : 260;
+        GdkTexture *tex = ui_load_thumb_tex(m->media_path, lim, lim);
         GtkWidget *pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new_for_filename(m->media_path);
-        gtk_widget_set_size_request(pic, tex ? gdk_texture_get_width(tex) : 240, tex ? gdk_texture_get_height(tex) : 170);
+        gtk_widget_set_size_request(pic, tex ? gdk_texture_get_width(tex) : (is_stk ? 150 : 240), tex ? gdk_texture_get_height(tex) : (is_stk ? 150 : 170));
         gtk_widget_add_css_class(pic, "bubble-img"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN);
         gtk_widget_set_cursor_from_name(pic, "pointer");
         GtkGesture *g = gtk_gesture_click_new();

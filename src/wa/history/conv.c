@@ -58,7 +58,7 @@ static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) 
     if (has_text) {
         store_add_message_ex(rjid, mid, from_me, ts, from_me && !status ? WA_STATUS_SERVER_ACK : status, text);
         wa_set_group_sender(rjid, mid, part, push, from_me);
-        if (has_media && md.type == WA_MEDIA_IMAGE && ts > 0 && time(NULL) - ts < 7 * 86400 && g_hist_img_dl < 32) { g_hist_img_dl++; wa_download_media_async(mid, &md); }
+        if (has_media && (md.type == WA_MEDIA_IMAGE || md.type == WA_MEDIA_STICKER) && ts > 0 && time(NULL) - ts < 7 * 86400 && g_hist_img_dl < 32) { g_hist_img_dl++; wa_download_media_async(mid, &md); }
         else if (!has_media && strncmp(text, "[Gambar]", 8) == 0) LOG_W("media", "hist no desc id=%s", mid);
     }
 }

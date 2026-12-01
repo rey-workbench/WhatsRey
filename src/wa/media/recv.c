@@ -5,6 +5,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #define MAX_MEDIA_DL 2
 #define DL_QUEUE_CAP 32
@@ -16,11 +21,12 @@ static int g_dl_active = 0;
 
 static void run_dl_job(const media_dl_job_t *job) {
     static const char *HKDF[] = {"WhatsApp Image Keys", "WhatsApp Document Keys",
-                                 "WhatsApp Audio Keys", "WhatsApp Audio Keys", "WhatsApp Video Keys"};
-    static const char *EXTS[] = {".jpg", ".bin", ".ogg", ".ogg", ".mp4"};
+                                 "WhatsApp Audio Keys", "WhatsApp Audio Keys", "WhatsApp Video Keys",
+                                 "WhatsApp Image Keys"};
+    static const char *EXTS[] = {".jpg", ".bin", ".ogg", ".ogg", ".mp4", ".webp"};
     uint8_t *enc = NULL, *dec = NULL; size_t elen = 0, dlen = 0;
     if (tls_http_get(WA_MMG_HOST, 443, job->desc.direct_path, &enc, &elen) == 0 && elen > 10) {
-        int t = (job->desc.type >= 0 && job->desc.type <= 4) ? job->desc.type : 1;
+        int t = (job->desc.type >= 0 && job->desc.type <= 5) ? job->desc.type : 1;
         int ok = signal_decrypt_media(enc, elen, job->desc.media_key, HKDF[t], &dec, &dlen);
         free(enc);
         if (ok == 0 && dlen > 0) {
@@ -29,6 +35,19 @@ static void run_dl_job(const media_dl_job_t *job) {
                               ? strrchr(job->desc.filename, '.') : EXTS[t];
             store_jid_path("media_", job->msg_id, ext, path, sizeof(path));
             if (store_write_atomic(path, dec, dlen) == 0) {
+#ifndef _WIN32
+                if (t == WA_MEDIA_STICKER) {
+                    char png[576]; store_jid_path("media_", job->msg_id, ".png", png, sizeof(png));
+                    pid_t p = fork();
+                    if (p == 0) {
+                        int dn = open("/dev/null", O_RDWR);
+                        if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); close(dn); }
+                        execlp("ffmpeg", "ffmpeg", "-y", "-nostdin", "-loglevel", "quiet", "-i", path, "-frames:v", "1", png, (char *)NULL);
+                        _exit(127);
+                    }
+                    if (p > 0 && waitpid(p, NULL, 0) > 0 && access(png, R_OK) == 0) snprintf(path, sizeof(path), "%s", png);
+                }
+#endif
                 store_set_msg_extra(job->msg_id, path, NULL);
                 LOG_I("media", "saved %s (%zuB)", path, dlen);
                 wa_emit_refresh();
