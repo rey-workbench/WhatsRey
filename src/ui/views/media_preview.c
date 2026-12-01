@@ -71,6 +71,7 @@ void ui_show_media_preview(GtkWindow *parent, const char *filepath) {
     if (is_image_ext(ext)) {
         GtkWidget *pic = gtk_picture_new_for_filename(filepath);
         gtk_widget_set_size_request(pic, 360, 220);
+        gtk_widget_add_css_class(pic, "bubble-img"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN);
         gtk_box_append(GTK_BOX(mid), pic);
     } else {
         gtk_widget_add_css_class(mid, "preview-card");
@@ -93,7 +94,6 @@ void ui_show_media_preview(GtkWindow *parent, const char *filepath) {
     g_signal_connect(cap, "activate", G_CALLBACK(on_prev_send), ctx);
     gtk_box_append(GTK_BOX(bot), cap); gtk_box_append(GTK_BOX(bot), bs);
     gtk_box_append(GTK_BOX(vb), bot);
-
     gtk_window_set_child(GTK_WINDOW(win), vb);
     gtk_window_present(GTK_WINDOW(win));
 }

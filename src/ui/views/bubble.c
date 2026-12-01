@@ -25,12 +25,9 @@ GtkWidget *ui_make_doc_card(const char *raw) {
 
 static void free_str(gpointer d, GClosure *c) { (void)c; free(d); }
 static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer d) {
-    (void)n; (void)x; (void)y; const char *path = d; if (!path || !path[0]) return;
-    GtkWidget *w = gtk_window_new(), *pic = gtk_picture_new_for_filename(path);
-    gtk_window_set_title(GTK_WINDOW(w), "Preview"); gtk_window_set_default_size(GTK_WINDOW(w), 820, 620);
-    gtk_window_set_transient_for(GTK_WINDOW(w), GTK_WINDOW(gtk_widget_get_root(gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g)))));
-    gtk_window_set_modal(GTK_WINDOW(w), TRUE); gtk_picture_set_can_shrink(GTK_PICTURE(pic), TRUE);
-    gtk_window_set_child(GTK_WINDOW(w), pic); gtk_window_present(GTK_WINDOW(w));
+    (void)n; (void)x; (void)y;
+    GtkWidget *w = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
+    ui_show_image_viewer(GTK_WINDOW(gtk_widget_get_root(w)), d);
 }
 
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {

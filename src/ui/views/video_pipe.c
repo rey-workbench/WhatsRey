@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 typedef struct { GtkPicture *pic; GdkTexture *tex; } vframe_t;
@@ -77,5 +78,15 @@ int ui_vid_spawn(const char *path, int mw, int mh, int muted, pid_t *vp, pid_t *
         _exit(127);
     }
     return pfd[0];
+}
+
+GdkTexture *ui_vid_poster(const char *path, int mw, int mh) {
+    char th[520]; snprintf(th, sizeof(th), "%s.jpg", path);
+    if (!g_file_test(th, G_FILE_TEST_EXISTS)) {
+        pid_t p = fork();
+        if (p == 0) { devnull(7); execlp("ffmpeg", "ffmpeg", "-y", "-nostdin", "-loglevel", "quiet", "-i", path, "-frames:v", "1", "-vf", "scale=240:-2", th, (char *)NULL); _exit(127); }
+        if (p > 0) waitpid(p, NULL, 0);
+    }
+    return ui_load_thumb_tex(th, mw, mh);
 }
 #endif

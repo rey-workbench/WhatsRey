@@ -78,12 +78,20 @@ static void test_merge_jid(void) {
     store_clear();
 }
 
+static void test_latest_messages(void) {
+    store_clear();
+    store_add_message("628111@s.whatsapp.net", 0, 1700000010, "old");
+    store_add_message("628111@s.whatsapp.net", 1, 1700000030, "newest");
+    store_add_message("628111@s.whatsapp.net", 0, 1700000020, "mid");
+    wa_chat_msg_t ms[2];
+    assert(store_get_messages("628111@s.whatsapp.net", ms, 2) == 2);
+    assert(strcmp(ms[0].text, "mid") == 0 && strcmp(ms[1].text, "newest") == 0);
+    store_clear();
+}
 int main(void) {
-    test_data_home();
-    store_init();
-    test_store_roundtrip();
-    test_session_permissions_and_clear();
-    test_merge_jid();
+    test_data_home(); store_init();
+    test_store_roundtrip(); test_session_permissions_and_clear();
+    test_merge_jid(); test_latest_messages();
     printf("integration tests passed!\n");
     return 0;
 }

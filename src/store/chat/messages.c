@@ -56,11 +56,18 @@ void store_add_message(const char *jid, int from_me, int64_t ts, const char *tex
 }
 
 size_t store_get_messages(const char *jid, wa_chat_msg_t *out, size_t max_out) {
-    if (!jid) return 0;
+    if (!jid || !max_out) return 0;
     pthread_mutex_lock(&g_store_mu);
     size_t cnt = 0;
-    for (size_t i = 0; i < g_msg_count && cnt < max_out; ++i)
-        if (strcmp(g_msgs[i].jid, jid) == 0) out[cnt++] = g_msgs[i];
+    for (size_t i = 0; i < g_msg_count; ++i) {
+        if (strcmp(g_msgs[i].jid, jid) != 0) continue;
+        if (cnt < max_out) out[cnt++] = g_msgs[i];
+        else {
+            size_t mi = 0;
+            for (size_t k = 1; k < cnt; ++k) if (out[k].ts < out[mi].ts) mi = k;
+            if (g_msgs[i].ts >= out[mi].ts) out[mi] = g_msgs[i];
+        }
+    }
     pthread_mutex_unlock(&g_store_mu);
     for (size_t i = 1; i < cnt; ++i) {
         wa_chat_msg_t key = out[i]; size_t j = i;

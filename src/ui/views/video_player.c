@@ -18,10 +18,9 @@ typedef struct {
 
 static gboolean on_vid_eof(gpointer d) {
     GtkWidget *b = d;
-    gtk_button_set_icon_name(GTK_BUTTON(b), "media-playback-start-symbolic");
+    if (GTK_IS_BUTTON(b)) gtk_button_set_icon_name(GTK_BUTTON(b), "media-playback-start-symbolic");
     g_object_unref(b); return G_SOURCE_REMOVE;
 }
-
 static void *vid_reader(void *arg) {
     vid_ctx_t *ctx = arg;
     while (!ctx->stop && ui_vid_read_frame(ctx->fd, GTK_PICTURE(ctx->pic), &ctx->stop) == 0) {}
@@ -32,19 +31,17 @@ static void *vid_reader(void *arg) {
     }
     return NULL;
 }
-
-static void stop_vid(vid_ctx_t *ctx) {
+static void stop_vid(vid_ctx_t *ctx, int reset_ui) {
     if (!ctx->running) return;
     ctx->stop = 1;
     if (ctx->vpid > 0) { kill(ctx->vpid, SIGKILL); waitpid(ctx->vpid, NULL, 0); ctx->vpid = 0; }
     if (ctx->apid > 0) { kill(ctx->apid, SIGKILL); waitpid(ctx->apid, NULL, 0); ctx->apid = 0; }
     if (ctx->fd >= 0) { close(ctx->fd); ctx->fd = -1; }
     pthread_join(ctx->th, NULL); ctx->running = 0;
-    gtk_button_set_icon_name(GTK_BUTTON(ctx->bplay), "media-playback-start-symbolic");
+    if (reset_ui && GTK_IS_BUTTON(ctx->bplay))
+        gtk_button_set_icon_name(GTK_BUTTON(ctx->bplay), "media-playback-start-symbolic");
 }
-
-static void on_vid_free(gpointer d) { stop_vid(d); free(d); }
-
+static void on_vid_free(gpointer d) { stop_vid(d, 0); free(d); }
 static void start_vid(vid_ctx_t *ctx) {
     if (ctx->running) return;
     ctx->stop = 0;
@@ -54,20 +51,17 @@ static void start_vid(vid_ctx_t *ctx) {
     gtk_button_set_icon_name(GTK_BUTTON(ctx->bplay), "media-playback-stop-symbolic");
     pthread_create(&ctx->th, NULL, vid_reader, ctx);
 }
-
-static void on_play(GtkButton *b, gpointer d) { (void)b; vid_ctx_t *c = d; if (c->running) stop_vid(c); else start_vid(c); }
-
+static void on_play(GtkButton *b, gpointer d) { (void)b; vid_ctx_t *c = d; if (c->running) stop_vid(c, 1); else start_vid(c); }
 static void on_mute(GtkButton *b, gpointer d) {
     (void)b; vid_ctx_t *c = d; c->muted = !c->muted;
     gtk_button_set_icon_name(GTK_BUTTON(c->bmute), c->muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic");
     if (c->muted && c->apid > 0) { kill(c->apid, SIGKILL); waitpid(c->apid, NULL, 0); c->apid = 0; }
 }
-
 static GtkWidget *make_vid_view(const char *path, int mw, int mh, GtkWidget *fs_win);
 static void on_fs(GtkButton *b, gpointer d) {
     (void)b; vid_ctx_t *c = d;
     if (c->fs_win) { gtk_window_destroy(GTK_WINDOW(c->fs_win)); return; }
-    stop_vid(c);
+    stop_vid(c, 1);
     GtkWidget *w = gtk_window_new();
     gtk_window_set_title(GTK_WINDOW(w), "Video"); gtk_window_fullscreen(GTK_WINDOW(w));
     gtk_window_set_transient_for(GTK_WINDOW(w), GTK_WINDOW(gtk_widget_get_root(c->ov)));
@@ -75,18 +69,11 @@ static void on_fs(GtkButton *b, gpointer d) {
     gtk_window_set_child(GTK_WINDOW(w), make_vid_view(c->path, 960, 540, w));
     gtk_window_present(GTK_WINDOW(w));
 }
-
 static GtkWidget *make_vid_view(const char *path, int mw, int mh, GtkWidget *fs_win) {
     vid_ctx_t *ctx = calloc(1, sizeof(*ctx));
     ctx->fd = -1; ctx->mw = mw; ctx->mh = mh; ctx->fs_win = fs_win;
     snprintf(ctx->path, sizeof(ctx->path), "%s", path);
-    char th[520]; snprintf(th, sizeof(th), "%s.jpg", path);
-    if (!g_file_test(th, G_FILE_TEST_EXISTS)) {
-        pid_t p = fork();
-        if (p == 0) { execlp("ffmpeg", "ffmpeg", "-y", "-loglevel", "quiet", "-i", path, "-frames:v", "1", "-vf", "scale=240:-2", th, (char *)NULL); _exit(127); }
-        if (p > 0) waitpid(p, NULL, 0);
-    }
-    GdkTexture *tex = ui_load_thumb_tex(th, mw, mh);
+    GdkTexture *tex = ui_vid_poster(path, mw, mh);
     ctx->pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new();
     if (!fs_win) gtk_widget_set_size_request(ctx->pic, tex ? gdk_texture_get_width(tex) : mw, tex ? gdk_texture_get_height(tex) : mh);
     gtk_widget_add_css_class(ctx->pic, "bubble-img"); gtk_widget_set_overflow(ctx->pic, GTK_OVERFLOW_HIDDEN);
