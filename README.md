@@ -41,8 +41,8 @@ Run desktop client (with file-watch auto-rebuild) or headless CLI mode:
 ```sh
 make run
 # or directly (will change the commands):
-./build/wa_baileys
-./build/wa_baileys --cli
+./build/whatsrey
+./build/whatsrey --cli
 ```
 
 ## Builds and Releases

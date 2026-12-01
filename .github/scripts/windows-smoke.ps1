@@ -8,7 +8,7 @@ if ($install.ExitCode -ne 0) { throw "Installer exited $($install.ExitCode)" }
 
 $cache = Join-Path $root 'lib/gdk-pixbuf-2.0/2.10.0/loaders.cache'
 if (-not (Test-Path $cache)) { throw 'Missing installed pixbuf loader cache' }
-$exe = Join-Path $root 'bin/wa_baileys.exe'
+$exe = Join-Path $root 'bin/whatsrey.exe'
 $smoke = Start-Process $exe -ArgumentList '--help' -PassThru -Wait
 if ($smoke.ExitCode -ne 0) { throw "Installed binary exited $($smoke.ExitCode)" }
 

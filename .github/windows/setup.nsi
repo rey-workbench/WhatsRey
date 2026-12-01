@@ -24,7 +24,7 @@ cache_error:
     Abort "Gagal menyiapkan loader gambar."
 cache_ready:
     WriteUninstaller "$INSTDIR\uninstall.exe"
-    CreateShortcut "$SMPROGRAMS\${APP_NAME}.lnk" "$INSTDIR\bin\wa_baileys.exe"
+    CreateShortcut "$SMPROGRAMS\${APP_NAME}.lnk" "$INSTDIR\bin\whatsrey.exe"
 SectionEnd
 
 Section "Uninstall"

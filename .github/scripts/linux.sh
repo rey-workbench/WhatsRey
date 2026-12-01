@@ -27,10 +27,10 @@ sh .github/scripts/line-limit.sh
 make clean
 make -j2
 make test
-./build/wa_baileys --help
+./build/whatsrey --help
 
 bundle=whatsrey-linux-$distro-x86_64
 mkdir -p "build/dist/$bundle/assets"
-cp build/wa_baileys README.md "build/dist/$bundle/"
+cp build/whatsrey README.md "build/dist/$bundle/"
 cp -R assets/hicolor "build/dist/$bundle/assets/"
 tar -czf "build/dist/$bundle.tar.gz" -C build/dist "$bundle"

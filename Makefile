@@ -27,7 +27,7 @@ E2E_OBJS  := $(BUILD)/tests/e2e/test_e2e.o $(CORE_OBJS)
 
 .PHONY: all clean test test-unit test-integration test-e2e run deps
 
-all: $(BUILD)/wa_baileys$(EXE)
+all: $(BUILD)/whatsrey$(EXE)
 
 deps:
 	@if command -v apt-get >/dev/null 2>&1; then \
@@ -51,12 +51,12 @@ run:
 			last="$$cur"; \
 			if $(MAKE) --no-print-directory all; then \
 				[ -n "$$pid" ] && kill "$$pid" 2>/dev/null && wait "$$pid" 2>/dev/null; \
-				./$(BUILD)/wa_baileys$(EXE) $(ARGS) & pid=$$!; \
+				./$(BUILD)/whatsrey$(EXE) $(ARGS) & pid=$$!; \
 			fi; \
 		fi; sleep 1; \
 	done'
 
-$(BUILD)/wa_baileys$(EXE): $(OBJS)
+$(BUILD)/whatsrey$(EXE): $(OBJS)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(APP_LDFLAGS) $(LDFLAGS) $(GTK_LIB)
 $(BUILD)/test_unit$(EXE): $(UNIT_OBJS)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)

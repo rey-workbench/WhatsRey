@@ -10,7 +10,7 @@ stage=build/dist/windows
 prefix=/ucrt64
 pixbuf=lib/gdk-pixbuf-2.0/2.10.0/loaders
 mkdir -p "$stage/bin" "$stage/$pixbuf" "$stage/share/glib-2.0" "$stage/share/icons"
-cp build/wa_baileys.exe "$stage/bin/"
+cp build/whatsrey.exe "$stage/bin/"
 cp -R assets "$stage/bin/"
 cp README.md "$stage/"
 cp "$prefix/bin/gdk-pixbuf-query-loaders.exe" "$stage/bin/"
