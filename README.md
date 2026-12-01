@@ -100,7 +100,50 @@ The Chromium total includes the browser, not just the cost of one tab.
 Different OSes, session states, process scopes, and counters prevent a direct
 ranking or a memory-saving multiplier against WhatsRey.
 
-## Quick Start
+## Installation
+
+Download prebuilt binaries from [GitHub Releases](https://github.com/rey-workbench/ubuntu-whatsapp/releases):
+
+### Windows 10/11 (`.exe` installer)
+1. Download `whatsrey-windows-x86_64-setup.exe`.
+2. Run the installer (per-user install, creates a Start menu shortcut; no WSL or MSYS2 needed).
+
+### Linux (`.deb`, `.rpm`, `.AppImage`, `.tar.gz`)
+
+- **Debian, Ubuntu, Linux Mint, Pop!_OS, Kali, Zorin, elementary, MX, antiX (`.deb`):**
+  ```sh
+  sudo apt install ./whatsrey-linux-ubuntu-24.04-x86_64.deb
+  # or debian-13: sudo apt install ./whatsrey-linux-debian-13-x86_64.deb
+  ```
+- **Fedora, RHEL, Rocky Linux, AlmaLinux (`.rpm`):**
+  ```sh
+  sudo dnf install ./whatsrey-linux-fedora-43-x86_64.rpm
+  ```
+- **Universal Linux (`.AppImage`):**
+  ```sh
+  chmod +x whatsrey-linux-x86_64.AppImage
+  ./whatsrey-linux-x86_64.AppImage
+  ```
+- **Portable `.tar.gz` — install runtime libraries per distro:**
+  - **Debian / Ubuntu / Mint / Pop!_OS / Kali / Zorin / elementary / MX / antiX:** `sudo apt install -y libgtk-4-1 liblmdb0 libssl3 zlib1g fonts-noto-color-emoji`
+  - **Fedora / RHEL / Rocky / AlmaLinux:** `sudo dnf install -y gtk4 lmdb-libs openssl-libs zlib-ng-compat google-noto-emoji-color-fonts`
+  - **openSUSE:** `sudo zypper install -y libgtk-4-1 liblmdb0 libopenssl3 libz1 noto-coloremoji-fonts`
+  - **Arch Linux / Manjaro / EndeavourOS / Garuda / SteamOS:** `sudo pacman -S --needed gtk4 lmdb openssl zlib noto-fonts-emoji`
+  - **Gentoo:** `sudo emerge gui-libs/gtk dev-db/lmdb dev-libs/openssl sys-libs/zlib`
+  - **Void Linux:** `sudo xbps-install -Sy gtk4 lmdb openssl zlib noto-fonts-emoji`
+  - **NixOS:** `nix-env -iA nixpkgs.gtk4 nixpkgs.lmdb nixpkgs.openssl nixpkgs.zlib` (or add to `environment.systemPackages` in `/etc/nixos/configuration.nix`)
+  - **Solus:** `sudo eopkg install -y libgtk-4 lmdb openssl zlib`
+  - **Alpine Linux:** `sudo apk add gtk4.0 lmdb libssl3 zlib font-noto-emoji`
+
+  Extract and launch:
+  ```sh
+  tar -xzf whatsrey-linux-*-x86_64.tar.gz
+  cd whatsrey-linux-*-x86_64
+  ./whatsrey        # GTK4 desktop GUI
+  ./whatsrey --cli  # headless CLI mode
+  ```
+
+## Quick Start (Build from Source)
 
 Install system dependencies (`apt`, `dnf`, `pacman`, `zypper`, `apk`):
 

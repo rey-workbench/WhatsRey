@@ -39,9 +39,9 @@ jobs:
             exit 1
           }
           shopt -s nullglob
-          linux=(whatsrey-linux-*.tar.gz)
+          linux=(whatsrey-linux-*.tar.gz whatsrey-linux-*.deb whatsrey-linux-*.rpm whatsrey-linux-*.AppImage)
           windows=(whatsrey-windows-x86_64-setup.exe)
-          [[ ${#linux[@]} -eq 5 && ${#windows[@]} -eq 1 ]]
+          [[ ${#linux[@]} -eq 9 && ${#windows[@]} -eq 1 ]]
           sha256sum "${linux[@]}" "${windows[@]}" > SHA256SUMS.txt
           gh release create "$TAG" --verify-tag --generate-notes -- \
             "${linux[@]}" "${windows[@]}" SHA256SUMS.txt
