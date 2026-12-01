@@ -19,7 +19,7 @@ static int is_self_jid(const wa_session_t *sess, const char *sender) {
 }
 static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *chat_jid,
                              const char *msg_id, const char *sender, const char *notify, int64_t ts, const uint8_t *pt, size_t pt_len) {
-    char text[512], dest_jid[128] = {0}, tid[96] = {0}, act_arg[256] = {0}; int act = 0; wa_media_desc_t md;
+    char text[2048], dest_jid[128] = {0}, tid[96] = {0}, act_arg[256] = {0}; int act = 0; wa_media_desc_t md;
     int dsm = (signal_extract_device_sent_jid(pt, pt_len, dest_jid, sizeof(dest_jid)) == 0);
     int from_me = dsm || is_self_jid(sess, sender);
     const char *target = dsm ? hist_resolve_jid(dest_jid) : chat_jid;

@@ -4,6 +4,10 @@
 #include <string.h>
 #include <zlib.h>
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
+typedef struct {
+    char jid[128], id[64]; int from_me, status; int64_t ts;
+    char text[512], media_path[192], reaction[16], quoted[128], sender[64];
+} msg_v6_t;
 
 pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 int g_batch_depth = 0, g_dirty = 0;
@@ -64,6 +68,27 @@ void store_init(void) {
                 memcpy(g_msgs, b + sizeof(hdr) + hdr.contact_count * sizeof(wa_contact_t), hdr.msg_count * sizeof(wa_chat_msg_t));
                 g_msg_count = hdr.msg_count;
             }
+        } else if (ok && hdr.version == 6U &&
+                   rlen == sizeof(hdr) + hdr.contact_count * sizeof(wa_contact_t) + hdr.msg_count * sizeof(msg_v6_t)) {
+            if (hdr.contact_count && store_ensure_contacts_locked(hdr.contact_count) == 0) {
+                memcpy(g_contacts, b + sizeof(hdr), hdr.contact_count * sizeof(wa_contact_t));
+                g_contact_count = hdr.contact_count;
+            }
+            if (hdr.msg_count && store_ensure_msgs_locked(hdr.msg_count) == 0) {
+                const msg_v6_t *o = (const msg_v6_t *)(b + sizeof(hdr) + hdr.contact_count * sizeof(wa_contact_t));
+                for (size_t i = 0; i < hdr.msg_count; ++i) {
+                    memset(&g_msgs[i], 0, sizeof(g_msgs[i]));
+                    memcpy(g_msgs[i].jid, o[i].jid, sizeof(o[i].jid)); memcpy(g_msgs[i].id, o[i].id, sizeof(o[i].id));
+                    g_msgs[i].from_me = o[i].from_me; g_msgs[i].status = o[i].status; g_msgs[i].ts = o[i].ts;
+                    snprintf(g_msgs[i].text, sizeof(g_msgs[i].text), "%s", o[i].text);
+                    memcpy(g_msgs[i].media_path, o[i].media_path, sizeof(o[i].media_path));
+                    memcpy(g_msgs[i].reaction, o[i].reaction, sizeof(o[i].reaction));
+                    memcpy(g_msgs[i].quoted, o[i].quoted, sizeof(o[i].quoted));
+                    memcpy(g_msgs[i].sender, o[i].sender, sizeof(o[i].sender));
+                }
+                g_msg_count = hdr.msg_count;
+            }
+            store_save_locked();
         } else if (!ok) kv_del("store");
         free(raw);
     }

@@ -75,7 +75,7 @@ void ui_render_messages(void) {
         if (msgs[i].from_me) { g_ticks[i - st].da = ui_make_tick_widget(msgs[i].status); g_ticks[i - st].st = msgs[i].status; gtk_box_append(GTK_BOX(meta), g_ticks[i - st].da); }
         if (is_doc) gtk_box_append(GTK_BOX(bubble), ui_make_doc_card(msgs[i].text + 10));
         else if (mw) gtk_box_append(GTK_BOX(bubble), mw);
-        else gtk_box_append(GTK_BOX(bubble), ui_make_msg_label(msgs[i].text));
+        else gtk_box_append(GTK_BOX(bubble), ui_make_msg_body(msgs[i].text));
         gtk_box_append(GTK_BOX(bubble), meta);
         GtkWidget *row = ui_wrap_bubble_hover(bubble, &msgs[i]);
         if (is_grp_in) gtk_box_prepend(GTK_BOX(row), ui_make_sender_avatar(msgs[i].sender));

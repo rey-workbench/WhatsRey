@@ -1,4 +1,6 @@
 #include "ui/internal.h"
+#include "wa/wa.h"
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -64,7 +66,35 @@ GtkWidget *ui_make_sender_avatar(const char *sender) {
         }
     }
     GtkWidget *av = ui_make_avatar(pp, 28);
-    gtk_widget_set_valign(av, GTK_ALIGN_START);
-    gtk_widget_set_margin_top(av, 2);
-    return av;
+    gtk_widget_set_valign(av, GTK_ALIGN_START); gtk_widget_set_margin_top(av, 2); return av;
+}
+static void resolve_disp(const char *raw, char *out, size_t cap) {
+    char s1[96], s2[96], nm[64];
+    if (strchr(raw, '@')) {
+        const char *rj = hist_resolve_jid(raw);
+        if (store_get_contact_name(rj, nm, sizeof(nm)) == 0) { snprintf(out, cap, "%s", nm[0] == '~' ? nm + 1 : nm); return; }
+        ui_format_jid(rj, out, cap); return;
+    }
+    snprintf(s1, sizeof(s1), "%.60s@s.whatsapp.net", raw); snprintf(s2, sizeof(s2), "%.60s@lid", raw);
+    const char *res = hist_resolve_jid(s2), *cand = (res && strcmp(res, s2) != 0) ? res : (strlen(raw) >= 14 ? s2 : s1);
+    if (store_get_contact_name(cand, nm, sizeof(nm)) == 0 || store_get_contact_name(s2, nm, sizeof(nm)) == 0 ||
+        store_get_contact_name(s1, nm, sizeof(nm)) == 0) snprintf(out, cap, "%s", nm[0] == '~' ? nm + 1 : nm);
+    else ui_format_jid(cand, out, cap);
+}
+void ui_format_notif(const char *t, const char *b, char *to, size_t tc, char *bo, size_t bc) {
+    if (t && strchr(t, '@')) resolve_disp(t, to, tc);
+    else snprintf(to, tc, "%s", (t && t[0]) ? (t[0] == '~' ? t + 1 : t) : "WhatsRey");
+    size_t j = 0;
+    for (const char *p = b ? b : ""; *p && j + 1 < bc;) {
+        if (*p == '@' && isdigit((unsigned char)p[1])) {
+            size_t n = 0; while (isdigit((unsigned char)p[1 + n]) && n < 30) n++;
+            if (n >= 5) {
+                char dig[32], disp[64]; memcpy(dig, p + 1, n); dig[n] = '\0'; resolve_disp(dig, disp, sizeof(disp));
+                j += (size_t)snprintf(bo + j, bc - j, "@%s", disp); if (j >= bc) j = bc - 1;
+                p += 1 + n; continue;
+            }
+        }
+        bo[j++] = *p++;
+    }
+    bo[j] = '\0';
 }

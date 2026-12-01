@@ -28,7 +28,7 @@ static void parse_msg_key(const uint8_t *buf, size_t len, char *jid, size_t jcap
 static int g_hist_img_dl = 0;
 
 static void parse_web_msg(const uint8_t *buf, size_t len, const char *conv_jid) {
-    char jid[128] = {0}, mid[64] = {0}, part[128] = {0}, text[512] = {0}, push[128] = {0};
+    char jid[128] = {0}, mid[64] = {0}, part[128] = {0}, text[2048] = {0}, push[128] = {0};
     int from_me = 0, has_text = 0, has_media = 0, status = 0; int64_t ts = 0; wa_media_desc_t md = {0};
     snprintf(jid, sizeof(jid), "%s", conv_jid); size_t pos = 0;
     while (pos < len) {

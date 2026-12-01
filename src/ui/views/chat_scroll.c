@@ -1,4 +1,6 @@
 #include "ui/internal.h"
+#include <stdlib.h>
+#include <string.h>
 
 gboolean ui_scroll_chat_bottom(gpointer data) {
     (void)data;
@@ -61,4 +63,31 @@ const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ) {
         *typ = 1; return ps == WA_PRES_RECORDING ? "merekam audio..." : "mengetik...";
     }
     *st = store_get_last_msg_status(c->jid); return c->last_msg;
+}
+
+static void on_read_more(GtkButton *b, gpointer d) {
+    const char *full = g_object_get_data(G_OBJECT(b), "full");
+    if (full && GTK_IS_LABEL(d)) ui_set_formatted_text(GTK_LABEL(d), full, 1);
+    gtk_widget_set_visible(GTK_WIDGET(b), FALSE);
+}
+
+GtkWidget *ui_make_msg_body(const char *text) {
+    if (!text) return ui_make_msg_label("");
+    size_t len = strlen(text), cut = 0; int nl = 0;
+    for (size_t i = 0; i < len; ++i) {
+        if (text[i] == '\n') nl++;
+        if (!cut && (i >= 420 || nl >= 11)) cut = i;
+    }
+    if (!cut || len - cut < 40) return ui_make_msg_label(text);
+    while (cut > 0 && ((unsigned char)text[cut] & 0xC0) == 0x80) cut--;
+    char prev[480]; size_t n = cut < sizeof(prev) - 5 ? cut : sizeof(prev) - 5;
+    memcpy(prev, text, n); memcpy(prev + n, "...", 4);
+    GtkWidget *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    GtkWidget *lt = ui_make_msg_label(prev);
+    GtkWidget *bm = gtk_button_new_with_label("Baca selengkapnya");
+    gtk_widget_add_css_class(bm, "auth-link"); gtk_widget_set_halign(bm, GTK_ALIGN_START);
+    g_object_set_data_full(G_OBJECT(bm), "full", strdup(text), free);
+    g_signal_connect(bm, "clicked", G_CALLBACK(on_read_more), lt);
+    gtk_box_append(GTK_BOX(vb), lt); gtk_box_append(GTK_BOX(vb), bm);
+    return vb;
 }

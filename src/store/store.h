@@ -29,7 +29,7 @@ typedef struct {
     int from_me;
     int status;
     int64_t ts;
-    char text[512];
+    char text[2048];
     char media_path[192];
     char reaction[16];
     char quoted[128];

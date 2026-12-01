@@ -76,14 +76,14 @@ static gboolean on_idle_msg(gpointer data) {
             if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
             ui_render_contacts(); ui_update_chat_header(); ui_render_messages();
         } else { ui_play_notif_sound(); if (app && !focused) {
+            char nt[128], nb[512]; ui_format_notif(m->a, m->b, nt, sizeof(nt), nb, sizeof(nb));
 #ifdef _WIN32
-            GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
-            g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
+            GNotification *n = g_notification_new(nt); g_notification_set_body(n, nb); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
 #else
             GDBusConnection *bus = g_application_get_dbus_connection(app);
             if (bus) g_dbus_connection_call(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                 "org.freedesktop.Notifications", "Notify", g_variant_new("(susss@as@a{sv}i)", APP_NAME, (guint32)0,
-                APP_ID, m->a[0] ? m->a : APP_NAME, m->b, g_variant_new_array(G_VARIANT_TYPE_STRING, NULL, 0),
+                APP_ID, nt, nb, g_variant_new_array(G_VARIANT_TYPE_STRING, NULL, 0),
                 g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0), -1), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
 #endif
         } }
