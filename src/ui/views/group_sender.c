@@ -1,0 +1,70 @@
+#include "ui/internal.h"
+#include <stdio.h>
+#include <string.h>
+
+static unsigned hash_str(const char *s) {
+    unsigned h = 2166136261u;
+    for (; s && *s; ++s) h = (h ^ (unsigned char)*s) * 16777619u;
+    return h;
+}
+
+static int extract_digits(const char *sender, char *out, size_t cap) {
+    const char *pl = strstr(sender, "  +");
+    const char *num = pl ? pl + 3 : ((sender[0] >= '0' && sender[0] <= '9' && !strchr(sender, '~')) ? sender : NULL);
+    if (!num || num[0] < '0' || num[0] > '9') return 0;
+    size_t k = 0;
+    while (num[k] >= '0' && num[k] <= '9' && k + 1 < cap) { out[k] = num[k]; k++; }
+    out[k] = '\0';
+    return k >= 6;
+}
+
+GtkWidget *ui_make_sender_label(const char *sender) {
+    char name[128] = {0}, digits[40] = {0}, ph[48] = {0}, cls[8];
+    int has_num = extract_digits(sender, digits, sizeof(digits));
+    if (has_num) ui_format_jid(digits, ph, sizeof(ph));
+    const char *pl = strstr(sender, "  +");
+    if (pl) {
+        size_t nl = (size_t)(pl - sender);
+        if (nl >= sizeof(name)) nl = sizeof(name) - 1;
+        memcpy(name, sender, nl); name[nl] = '\0';
+    } else if (has_num) {
+        char qj[96], cn[64];
+        snprintf(qj, sizeof(qj), "%s@s.whatsapp.net", digits);
+        if (store_get_contact_name(qj, cn, sizeof(cn)) == 0) {
+            if (cn[0] == '~') snprintf(name, sizeof(name), "~ %s", cn + 1);
+            else { snprintf(name, sizeof(name), "%s", cn); ph[0] = '\0'; }
+        } else { snprintf(name, sizeof(name), "%s", ph); ph[0] = '\0'; }
+    } else {
+        snprintf(name, sizeof(name), "%s", sender);
+    }
+    snprintf(cls, sizeof(cls), "sc%u", hash_str(has_num ? digits : sender) & 7u);
+    GtkWidget *sl = gtk_label_new(name);
+    gtk_widget_add_css_class(sl, "bubble-sender");
+    gtk_widget_add_css_class(sl, cls);
+    gtk_label_set_xalign(GTK_LABEL(sl), 0.0f);
+    if (!ph[0]) return sl;
+    GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_widget_set_hexpand(sl, TRUE); gtk_widget_set_halign(sl, GTK_ALIGN_START);
+    GtkWidget *nl = gtk_label_new(ph);
+    gtk_widget_add_css_class(nl, "contact-time");
+    gtk_widget_set_halign(nl, GTK_ALIGN_END); gtk_widget_set_valign(nl, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(hb), sl); gtk_box_append(GTK_BOX(hb), nl);
+    return hb;
+}
+
+GtkWidget *ui_make_sender_avatar(const char *sender) {
+    char d[40], sjid[96] = {0}, pp[576] = {0};
+    if (extract_digits(sender, d, sizeof(d))) {
+        snprintf(sjid, sizeof(sjid), "%s@s.whatsapp.net", d);
+        store_jid_path("pp_", sjid, ".jpg", pp, sizeof(pp));
+        if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) {
+            static char req[16][64]; static unsigned ridx = 0; int seen = 0;
+            for (int i = 0; i < 16; ++i) if (strcmp(req[i], sjid) == 0) seen = 1;
+            if (!seen) { snprintf(req[ridx++ & 15u], 64, "%s", sjid); g_ui.pp_cb(sjid); }
+        }
+    }
+    GtkWidget *av = ui_make_avatar(pp, 28);
+    gtk_widget_set_valign(av, GTK_ALIGN_START);
+    gtk_widget_set_margin_top(av, 2);
+    return av;
+}

@@ -73,9 +73,9 @@ static GtkWidget *make_vid_view(const char *path, int mw, int mh, GtkWidget *fs_
     vid_ctx_t *ctx = calloc(1, sizeof(*ctx));
     ctx->fd = -1; ctx->mw = mw; ctx->mh = mh; ctx->fs_win = fs_win;
     snprintf(ctx->path, sizeof(ctx->path), "%s", path);
-    GdkTexture *tex = ui_vid_poster(path, mw, mh);
-    ctx->pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new();
-    if (!fs_win) gtk_widget_set_size_request(ctx->pic, tex ? gdk_texture_get_width(tex) : mw, tex ? gdk_texture_get_height(tex) : mh);
+    ctx->pic = gtk_picture_new();
+    if (!fs_win) gtk_widget_set_size_request(ctx->pic, mw, mh);
+    ui_vid_poster_async(path, GTK_PICTURE(ctx->pic), mw, mh);
     gtk_widget_add_css_class(ctx->pic, "bubble-img"); gtk_widget_set_overflow(ctx->pic, GTK_OVERFLOW_HIDDEN);
     GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     gtk_widget_add_css_class(bar, "vid-bar"); gtk_widget_set_halign(bar, GTK_ALIGN_CENTER); gtk_widget_set_valign(bar, GTK_ALIGN_END);

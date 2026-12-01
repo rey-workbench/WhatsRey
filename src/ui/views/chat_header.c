@@ -88,12 +88,12 @@ void ui_update_chat_header(void) {
     }
     if (g_ui.img_chat_hdr && g_hdr_avatar_slot) {
         char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
-        int ok = g_file_test(pp, G_FILE_TEST_EXISTS);
-        if (ok) gtk_image_set_from_file(g_ui.img_chat_hdr, pp);
+        GdkTexture *tex = ui_load_thumb_tex(pp, 48, 48);
+        if (tex) gtk_image_set_from_paintable(g_ui.img_chat_hdr, GDK_PAINTABLE(tex));
         else gtk_image_set_from_icon_name(g_ui.img_chat_hdr, "avatar-default-symbolic");
-        gtk_image_set_pixel_size(g_ui.img_chat_hdr, ok ? 38 : 20);
-        gtk_widget_remove_css_class(g_hdr_avatar_slot, ok ? "avatar-default" : "avatar");
-        gtk_widget_add_css_class(g_hdr_avatar_slot, ok ? "avatar" : "avatar-default");
+        gtk_image_set_pixel_size(g_ui.img_chat_hdr, tex ? 38 : 20);
+        gtk_widget_remove_css_class(g_hdr_avatar_slot, tex ? "avatar-default" : "avatar");
+        gtk_widget_add_css_class(g_hdr_avatar_slot, tex ? "avatar" : "avatar-default");
         gtk_widget_set_visible(g_hdr_avatar_slot, TRUE);
     }
 }

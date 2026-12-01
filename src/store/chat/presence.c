@@ -2,8 +2,9 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
-typedef struct { char jid[128]; int state; int64_t last_seen; } pres_entry_t;
+typedef struct { char jid[128]; int state; int64_t last_seen, updated_at; } pres_entry_t;
 
 static pres_entry_t g_pres[STORE_MAX_CONTACTS];
 static size_t g_pres_count = 0;
@@ -29,6 +30,7 @@ void store_set_presence(const char *jid, int state, int64_t last_seen) {
             g_pres_count++;
         }
         g_pres[idx].state = state;
+        g_pres[idx].updated_at = (int64_t)time(NULL);
         if (last_seen > 0) g_pres[idx].last_seen = last_seen;
         else if (state == WA_PRES_UNAVAILABLE && last_seen == -1) g_pres[idx].last_seen = 0;
     }
@@ -43,6 +45,9 @@ int store_get_presence(const char *jid, int *state_out, int64_t *last_seen_out) 
     pthread_mutex_lock(&g_store_mu);
     for (size_t i = 0; i < g_pres_count; ++i) {
         if (strcmp(g_pres[i].jid, norm) == 0) {
+            if ((g_pres[i].state == WA_PRES_COMPOSING || g_pres[i].state == WA_PRES_RECORDING) &&
+                (int64_t)time(NULL) - g_pres[i].updated_at > 15)
+                g_pres[i].state = WA_PRES_AVAILABLE;
             if (state_out) *state_out = g_pres[i].state;
             if (last_seen_out) *last_seen_out = g_pres[i].last_seen;
             found = 0;

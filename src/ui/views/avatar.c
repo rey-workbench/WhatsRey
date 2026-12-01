@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 
 #define AVATAR_CACHE_CAP 256
-#define THUMB_CACHE_CAP  32
+#define THUMB_CACHE_CAP  128
 
 typedef struct {
     char path[256];
@@ -56,9 +56,19 @@ GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h) {
 }
 
 void ui_format_jid(const char *jid, char *out, size_t cap) {
-    snprintf(out, cap, "%s", jid);
-    char *at = strchr(out, '@'); if (at) *at = '\0';
-    char *col = strchr(out, ':'); if (col) *col = '\0';
+    char tmp[128]; snprintf(tmp, sizeof(tmp), "%s", jid);
+    int is_pn = (!strchr(jid, '@') || strstr(jid, "@s.whatsapp.net") != NULL);
+    char *at = strchr(tmp, '@'); if (at) *at = '\0';
+    char *col = strchr(tmp, ':'); if (col) *col = '\0';
+    size_t n = strlen(tmp);
+    int dig = (n >= 7);
+    for (size_t i = 0; i < n && dig; ++i) if (tmp[i] < '0' || tmp[i] > '9') dig = 0;
+    if (is_pn && dig && n >= 10 && tmp[0] == '6' && tmp[1] == '2')
+        snprintf(out, cap, "+62 %.3s-%.4s-%s", tmp + 2, tmp + 5, tmp + 9);
+    else if (is_pn && dig)
+        snprintf(out, cap, "+%s", tmp);
+    else
+        snprintf(out, cap, "%s", tmp);
 }
 
 GtkWidget *ui_make_avatar(const char *pp_path, int size) {

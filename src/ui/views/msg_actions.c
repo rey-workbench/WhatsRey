@@ -70,17 +70,16 @@ static void on_row_leave(GtkEventControllerMotion *c, gpointer d) {
     gtk_widget_set_opacity(h->act, 0.0); gtk_widget_set_opacity(h->rb, 0.0);
 }
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
-    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     gtk_widget_set_halign(row, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     if (m->from_me) gtk_widget_set_margin_start(row, 80); else gtk_widget_set_margin_end(row, 80);
     if (!m->id[0]) { gtk_box_append(GTK_BOX(row), bubble); return row; }
     GtkWidget *ov = gtk_overlay_new(), *act = gtk_menu_button_new(), *rb = gtk_menu_button_new();
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(act), "pan-down-symbolic");
-    gtk_widget_add_css_class(act, "msg-hover-btn"); gtk_widget_add_css_class(act, m->from_me ? "msg-hover-me" : "msg-hover-them");
-    gtk_widget_set_halign(act, GTK_ALIGN_END); gtk_widget_set_valign(act, GTK_ALIGN_START);
+    gtk_widget_add_css_class(act, "msg-react-btn"); gtk_widget_set_valign(act, GTK_ALIGN_CENTER);
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(rb), "face-smile-symbolic");
     gtk_widget_add_css_class(rb, "msg-react-btn"); gtk_widget_set_valign(rb, GTK_ALIGN_CENTER);
-    gtk_overlay_set_child(GTK_OVERLAY(ov), bubble); gtk_overlay_add_overlay(GTK_OVERLAY(ov), act);
+    gtk_overlay_set_child(GTK_OVERLAY(ov), bubble);
     if (m->reaction[0]) {
         GtkWidget *rp = gtk_label_new(m->reaction); gtk_widget_add_css_class(rp, "react-pill");
         gtk_widget_set_valign(rp, GTK_ALIGN_END); gtk_widget_set_halign(rp, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
@@ -88,8 +87,8 @@ GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
         gtk_overlay_add_overlay(GTK_OVERLAY(ov), rp);
     }
     gtk_widget_set_opacity(act, 0.0); gtk_widget_set_opacity(rb, 0.0);
-    if (m->from_me) { gtk_box_append(GTK_BOX(row), rb); gtk_box_append(GTK_BOX(row), ov); }
-    else { gtk_box_append(GTK_BOX(row), ov); gtk_box_append(GTK_BOX(row), rb); }
+    if (m->from_me) { gtk_box_append(GTK_BOX(row), act); gtk_box_append(GTK_BOX(row), rb); gtk_box_append(GTK_BOX(row), ov); }
+    else { gtk_box_append(GTK_BOX(row), ov); gtk_box_append(GTK_BOX(row), rb); gtk_box_append(GTK_BOX(row), act); }
     hov_ctx_t *h = calloc(1, sizeof(*h)); h->from_me = m->from_me; h->act = act; h->rb = rb;
     snprintf(h->id, sizeof(h->id), "%s", m->id); snprintf(h->text, sizeof(h->text), "%.127s", m->text);
     snprintf(h->reaction, sizeof(h->reaction), "%s", m->reaction);

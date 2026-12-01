@@ -2,22 +2,16 @@
 #include <stdio.h>
 
 static GtkMediaStream *g_playing_audio = NULL;
+typedef struct { GtkMediaStream *ms; GtkWidget *btn, *col; char path[512]; } aud_ctx_t;
 
-static void on_ms_free(gpointer d) {
-    GtkMediaStream *ms = d;
-    if (g_playing_audio == ms) g_playing_audio = NULL;
-    gtk_media_stream_set_playing(ms, FALSE);
-    g_object_unref(ms);
-}
-
-static void on_aud_toggle(GtkButton *b, gpointer d) {
-    (void)b;
-    GtkMediaStream *ms = d;
-    gboolean play = !gtk_media_stream_get_playing(ms);
-    if (play && g_playing_audio && g_playing_audio != ms)
-        gtk_media_stream_set_playing(g_playing_audio, FALSE);
-    if (play) g_playing_audio = ms;
-    gtk_media_stream_set_playing(ms, play);
+static void on_aud_free(gpointer d) {
+    aud_ctx_t *c = d;
+    if (c->ms) {
+        if (g_playing_audio == c->ms) g_playing_audio = NULL;
+        gtk_media_stream_set_playing(c->ms, FALSE);
+        g_object_unref(c->ms);
+    }
+    free(c);
 }
 
 static void on_aud_state(GObject *o, GParamSpec *p, gpointer d) {
@@ -51,25 +45,38 @@ static void on_aud_ended(GObject *o, GParamSpec *p, gpointer d) {
     }
 }
 
+static void on_aud_toggle(GtkButton *b, gpointer d) {
+    (void)b;
+    aud_ctx_t *c = d;
+    if (!c->ms) {
+        c->ms = gtk_media_file_new_for_filename(c->path);
+        g_signal_connect_object(c->ms, "notify::playing", G_CALLBACK(on_aud_state), c->btn, 0);
+        g_signal_connect_object(c->ms, "notify::timestamp", G_CALLBACK(on_aud_time), c->col, 0);
+        g_signal_connect_object(c->ms, "notify::duration", G_CALLBACK(on_aud_time), c->col, 0);
+        g_signal_connect_object(c->ms, "notify::ended", G_CALLBACK(on_aud_ended), c->btn, 0);
+    }
+    gboolean play = !gtk_media_stream_get_playing(c->ms);
+    if (play && g_playing_audio && g_playing_audio != c->ms)
+        gtk_media_stream_set_playing(g_playing_audio, FALSE);
+    if (play) g_playing_audio = c->ms;
+    gtk_media_stream_set_playing(c->ms, play);
+}
+
 GtkWidget *ui_make_audio_player(const char *path, const char *pp_path) {
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     gtk_widget_set_size_request(row, 230, -1);
-    GtkMediaStream *ms = gtk_media_file_new_for_filename(path);
-    g_object_set_data_full(G_OBJECT(row), "ms", ms, on_ms_free);
+    aud_ctx_t *c = calloc(1, sizeof(*c));
+    snprintf(c->path, sizeof(c->path), "%s", path);
+    g_object_set_data_full(G_OBJECT(row), "actx", c, on_aud_free);
     GtkWidget *b = gtk_button_new_from_icon_name("media-playback-start-symbolic");
-    gtk_widget_add_css_class(b, "icon-btn");
-    g_signal_connect(b, "clicked", G_CALLBACK(on_aud_toggle), ms);
-    g_signal_connect_object(ms, "notify::playing", G_CALLBACK(on_aud_state), b, 0);
+    gtk_widget_add_css_class(b, "icon-btn"); c->btn = b;
+    g_signal_connect(b, "clicked", G_CALLBACK(on_aud_toggle), c);
     GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
-    gtk_widget_set_hexpand(col, TRUE); gtk_widget_set_valign(col, GTK_ALIGN_CENTER);
-    GtkWidget *pb = gtk_progress_bar_new();
-    GtkWidget *tm = gtk_label_new("0:00");
+    gtk_widget_set_hexpand(col, TRUE); gtk_widget_set_valign(col, GTK_ALIGN_CENTER); c->col = col;
+    GtkWidget *pb = gtk_progress_bar_new(), *tm = gtk_label_new("0:00");
     gtk_widget_add_css_class(tm, "bubble-time"); gtk_label_set_xalign(GTK_LABEL(tm), 0.0f);
     g_object_set_data(G_OBJECT(col), "pb", pb); g_object_set_data(G_OBJECT(col), "tm", tm);
     gtk_box_append(GTK_BOX(col), pb); gtk_box_append(GTK_BOX(col), tm);
-    g_signal_connect_object(ms, "notify::timestamp", G_CALLBACK(on_aud_time), col, 0);
-    g_signal_connect_object(ms, "notify::duration", G_CALLBACK(on_aud_time), col, 0);
-    g_signal_connect_object(ms, "notify::ended", G_CALLBACK(on_aud_ended), row, 0);
     GtkWidget *ov = gtk_overlay_new(), *mic = gtk_image_new_from_icon_name("audio-input-microphone-symbolic");
     gtk_widget_add_css_class(mic, "ptt-mic-badge");
     gtk_widget_set_halign(mic, GTK_ALIGN_START); gtk_widget_set_valign(mic, GTK_ALIGN_END);

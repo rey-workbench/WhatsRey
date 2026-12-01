@@ -33,3 +33,19 @@ void ui_attach_scroll_fab(GtkWidget *ov, GtkScrolledWindow *sw) {
     g_signal_connect_object(adj, "changed", G_CALLBACK(on_vadj_changed), btn, 0);
     gtk_overlay_add_overlay(GTK_OVERLAY(ov), btn);
 }
+
+GtkWidget *ui_build_chat_view(void) {
+    GtkWidget *ov = gtk_overlay_new(), *sw = gtk_scrolled_window_new();
+    gtk_widget_set_hexpand(ov, TRUE); gtk_widget_set_vexpand(ov, TRUE);
+    gtk_overlay_set_child(GTK_OVERLAY(ov), ui_build_chat_bg());
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_widget_add_css_class(sw, "wa-chat-bg"); gtk_widget_set_hexpand(sw, TRUE); gtk_widget_set_vexpand(sw, TRUE);
+    g_ui.sw_chat = GTK_SCROLLED_WINDOW(sw);
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_widget_set_hexpand(box, TRUE); gtk_widget_set_halign(box, GTK_ALIGN_FILL);
+    gtk_widget_set_margin_top(box, 12); gtk_widget_set_margin_bottom(box, 12);
+    gtk_widget_set_margin_start(box, 24); gtk_widget_set_margin_end(box, 24);
+    g_ui.box_chat = GTK_BOX(box); gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), box);
+    gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw); ui_attach_scroll_fab(ov, GTK_SCROLLED_WINDOW(sw));
+    return ov;
+}

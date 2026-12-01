@@ -5,6 +5,7 @@
 #include <string.h>
 static void notify_in(const char *target, const char *notify, const char *body) {
     store_upsert_contact(target, NULL);
+    store_set_presence(target, WA_PRES_AVAILABLE, 0);
     if (!strstr(target, "@g.us")) wa_upsert_pushname(target, notify);
     store_inc_unread(target, 1);
     char dn[128]; if (store_get_contact_name(target, dn, sizeof(dn)) != 0) snprintf(dn, sizeof(dn), "%s", notify && notify[0] ? notify : target);

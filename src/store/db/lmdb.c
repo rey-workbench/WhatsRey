@@ -15,7 +15,7 @@ static int begin_tx(unsigned flags, MDB_txn **txn) {
         if (g_env) { mdb_env_close(g_env); g_env = NULL; }
         if (mdb_env_create(&g_env) != 0) { g_env = NULL; return -1; }
         mdb_env_set_mapsize(g_env, WA_DB_MAPSIZE);
-        if (mdb_env_open(g_env, path, MDB_NOSUBDIR, 0600) != 0) {
+        if (mdb_env_open(g_env, path, MDB_NOSUBDIR | MDB_NOSYNC, 0600) != 0) {
             mdb_env_close(g_env); g_env = NULL; return -1;
         }
         MDB_txn *t = NULL;

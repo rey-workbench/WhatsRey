@@ -31,7 +31,7 @@ static const char WA_DARK_CSS[] =
     ".date-pill { background: #182229; color: #8696a0; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 5px 12px; margin: 8px 0; }"
     ".bubble-me { background: #144d37; color: #e9edef; border-radius: 8px 0px 8px 8px; padding: 6px 9px 6px 10px; }"
     ".bubble-them { background: #202c33; color: #e9edef; border-radius: 0px 8px 8px 8px; padding: 6px 9px 6px 10px; }"
-    ".bubble-text { font-size: 14px; color: #e9edef; } .bubble-sender { font-size: 12px; font-weight: 600; color: #25d366; }"
+    ".bubble-text { font-size: 14px; color: #e9edef; } .bubble-sender { font-size: 12px; font-weight: 600; } .sc0 { color: #53bdeb; } .sc1 { color: #25d366; } .sc2 { color: #f15c6d; } .sc3 { color: #ffbc38; } .sc4 { color: #a78bfa; } .sc5 { color: #fb923c; } .sc6 { color: #2dd4bf; } .sc7 { color: #f472b6; }"
     ".bubble-time { font-size: 10px; color: #aebac1; opacity: 0.8; }"
     ".tick-grey { font-size: 11px; color: #aebac1; } .bubble-img { border-radius: 10px; }"
     ".tick-blue { font-size: 11px; color: #53bdeb; font-weight: 700; }"
