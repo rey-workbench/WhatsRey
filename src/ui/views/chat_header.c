@@ -1,9 +1,9 @@
 #include "ui/internal.h"
 #include "config/compat.h"
-
+#include "wa/wa.h"
 #include "store/store.h"
-
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 static GtkWidget *g_hdr_avatar_slot = NULL;
@@ -63,6 +63,7 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_widget_add_css_class(name, "chat-title"); gtk_widget_add_css_class(sub, "chat-sub");
     gtk_label_set_xalign(GTK_LABEL(name), 0.0f); gtk_widget_set_halign(name, GTK_ALIGN_FILL);
     gtk_label_set_xalign(GTK_LABEL(sub), 0.0f); gtk_widget_set_halign(sub, GTK_ALIGN_FILL);
+    gtk_label_set_ellipsize(GTK_LABEL(sub), PANGO_ELLIPSIZE_END);
     g_ui.lbl_chat_hdr = GTK_LABEL(name); g_ui.lbl_chat_sub = GTK_LABEL(sub); g_ui.lbl_status = GTK_LABEL(sub);
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
     gtk_box_append(GTK_BOX(hdr), titles);
@@ -75,11 +76,12 @@ GtkWidget *ui_build_chat_header(void) {
 
 void ui_update_chat_header(void) {
     if (!g_ui.lbl_chat_hdr || !g_ui.active_jid[0]) return;
-    char disp[128], psub[96];
+    char disp[128], psub[256];
     int has_name = (store_get_contact_name(g_ui.active_jid, disp, sizeof(disp)) == 0);
     if (!has_name) ui_format_jid(g_ui.active_jid, disp, sizeof(disp));
     gtk_label_set_text(g_ui.lbl_chat_hdr, disp);
-    fmt_presence(g_ui.active_jid, psub, sizeof(psub));
+    if (strstr(g_ui.active_jid, "@g.us")) wa_group_get_members(g_ui.active_jid, psub, sizeof(psub));
+    else fmt_presence(g_ui.active_jid, psub, sizeof(psub));
     if (g_ui.lbl_chat_sub) {
         gtk_label_set_text(g_ui.lbl_chat_sub, psub);
         gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_chat_sub), psub[0] != '\0');
