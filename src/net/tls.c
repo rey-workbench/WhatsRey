@@ -1,12 +1,7 @@
 #include "internal.h"
 #include "config/log.h"
 
-#include <netdb.h>
-#include <stdio.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/time.h>
-#include <unistd.h>
 
 int net_has_crlf(const char *s) {
     return !s || strpbrk(s, "\r\n") != NULL;
@@ -47,38 +42,22 @@ int net_ssl_write_exact(SSL *ssl, const uint8_t *src, size_t len) {
 
 int net_tcp_tls_connect(ws_tls_t *ws, const char *host, uint16_t port) {
     memset(ws, 0, sizeof(*ws));
-    ws->sock = -1;
-    char port_str[16];
-    snprintf(port_str, sizeof(port_str), "%u", port);
-
-    struct addrinfo hints = {0}, *res = NULL, *p = NULL;
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    if (getaddrinfo(host, port_str, &hints, &res) != 0) return -1;
-
-    for (p = res; p != NULL; p = p->ai_next) {
-        int fd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
-        if (fd < 0) continue;
-        struct timeval tv = {.tv_sec = 15, .tv_usec = 0};
-        int ka = 1;
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &ka, sizeof(ka));
-        if (connect(fd, p->ai_addr, p->ai_addrlen) == 0) { ws->sock = fd; break; }
-        close(fd);
-    }
-    freeaddrinfo(res);
-    if (ws->sock < 0) return -1;
+    ws->sock = net_socket_connect(host, port);
+    if (ws->sock == NET_SOCKET_INVALID) return -1;
 
     ws->ctx = SSL_CTX_new(TLS_client_method());
     if (!ws->ctx) goto fail;
+#ifdef _WIN32
+    if (SSL_CTX_load_verify_store(ws->ctx, "org.openssl.winstore:") != 1) goto fail;
+#else
     SSL_CTX_set_default_verify_paths(ws->ctx);
+#endif
     SSL_CTX_set_verify(ws->ctx, SSL_VERIFY_PEER, NULL);
     ws->ssl = SSL_new(ws->ctx);
     if (!ws->ssl) goto fail;
     SSL_set_tlsext_host_name(ws->ssl, host);
     SSL_set1_host(ws->ssl, host);
-    SSL_set_fd(ws->ssl, ws->sock);
+    if (SSL_set_fd(ws->ssl, (int)ws->sock) != 1) goto fail;
     if (SSL_connect(ws->ssl) != 1) goto fail;
     return 0;
 fail:
@@ -89,5 +68,8 @@ fail:
 void ws_tls_close(ws_tls_t *ws) {
     if (ws->ssl) { SSL_shutdown(ws->ssl); SSL_free(ws->ssl); ws->ssl = NULL; }
     if (ws->ctx) { SSL_CTX_free(ws->ctx); ws->ctx = NULL; }
-    if (ws->sock >= 0) { close(ws->sock); ws->sock = -1; }
+    if (ws->sock != NET_SOCKET_INVALID) {
+        net_socket_close(ws->sock);
+        ws->sock = NET_SOCKET_INVALID;
+    }
 }

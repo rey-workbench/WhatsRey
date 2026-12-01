@@ -1,11 +1,6 @@
 #include "internal.h"
-#include "config/app.h"
-#include <fcntl.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
 typedef struct { char jid[128], name[128], last_msg[256]; int64_t last_ts; } contact_v4_t;
 typedef struct { char jid[128], id[64]; int from_me, status; int64_t ts; char text[512]; } msg_v4_t;
@@ -15,22 +10,6 @@ int g_batch_depth = 0, g_dirty = 0;
 wa_contact_t *g_contacts = NULL;
 size_t g_contact_count = 0, g_contact_cap = 0, g_msg_count = 0, g_msg_cap = 0;
 wa_chat_msg_t *g_msgs = NULL;
-static char g_data_dir[512] = {0};
-
-static void init_data_dir(void) {
-    if (g_data_dir[0]) return;
-    const char *xdg = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-    char base[448];
-    if (xdg && xdg[0]) { snprintf(base, sizeof(base), "%s", xdg); mkdir(base, 0700); }
-    else if (home && home[0]) {
-        snprintf(base, sizeof(base), "%s/.local", home); mkdir(base, 0700);
-        snprintf(base, sizeof(base), "%s/.local/share", home); mkdir(base, 0700);
-    } else snprintf(base, sizeof(base), ".");
-    snprintf(g_data_dir, sizeof(g_data_dir), "%s/%s", base, APP_DATA_SUBDIR);
-    mkdir(g_data_dir, 0700);
-}
-
-void store_path(const char *name, char *out, size_t cap) { init_data_dir(); snprintf(out, cap, "%s/%s", g_data_dir, name); }
 
 void store_jid_path(const char *prefix, const char *jid, const char *ext, char *out, size_t cap) {
     char fname[192];
@@ -47,16 +26,13 @@ void store_save_locked(void) {
     if (g_batch_depth > 0) { g_dirty = 1; return; }
     char path[576], tmp[592];
     store_path("store.bin", path, sizeof(path)); snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (fd < 0) return;
-    FILE *f = fdopen(fd, "wb");
-    if (!f) { close(fd); return; }
+    FILE *f = store_open_private(tmp);
+    if (!f) return;
     store_hdr_t hdr = {STORE_BIN_MAGIC, STORE_BIN_VERSION, (uint32_t)g_contact_count, (uint32_t)g_msg_count};
     int ok = fwrite(&hdr, sizeof(hdr), 1, f) == 1 &&
              (!g_contact_count || fwrite(g_contacts, sizeof(wa_contact_t), g_contact_count, f) == g_contact_count) &&
              (!g_msg_count || fwrite(g_msgs, sizeof(wa_chat_msg_t), g_msg_count, f) == g_msg_count);
-    fclose(f);
-    if (ok) rename(tmp, path); else remove(tmp);
+    store_commit_file(f, ok, tmp, path);
     g_dirty = 0;
 }
 

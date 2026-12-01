@@ -1,4 +1,5 @@
 #include "config/log.h"
+#include "config/compat.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -11,7 +12,7 @@ void wa_log_set_sink(wa_log_sink_fn sink) { g_log_sink = sink; }
 void wa_logf(const char *lvl, const char *mod, const char *fmt, ...) {
     time_t now = time(NULL);
     struct tm tv;
-    localtime_r(&now, &tv);
+    wa_localtime(&now, &tv);
     char body[384], line[448];
     va_list ap;
     va_start(ap, fmt);

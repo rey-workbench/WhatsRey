@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/time.h>
 
 int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *path) {
     if (net_has_crlf(host) || net_has_crlf(path)) return -1;
@@ -47,8 +45,7 @@ int ws_tls_connect(ws_tls_t *ws, const char *host, uint16_t port, const char *pa
 
     ws->rx_pos = (size_t)((hdr_end + 4) - (char *)ws->rx_buf);
     ws->rx_len = total;
-    struct timeval no_to = {.tv_sec = 0, .tv_usec = 0};
-    setsockopt(ws->sock, SOL_SOCKET, SO_RCVTIMEO, &no_to, sizeof(no_to));
+    net_socket_clear_recv_timeout(ws->sock);
     return 0;
 fail:
     ws_tls_close(ws);

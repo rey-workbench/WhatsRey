@@ -2,12 +2,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 static void on_open_media(GtkButton *b, gpointer d) {
     (void)d;
     const char *path = g_object_get_data(G_OBJECT(b), "mpath");
     if (!path || !path[0]) return;
-    if (fork() == 0) { execlp("xdg-open", "xdg-open", path, (char *)NULL); _exit(127); }
+    GFile *file = g_file_new_for_path(path);
+    char *uri = g_file_get_uri(file);
+    g_app_info_launch_default_for_uri(uri, NULL, NULL);
+    g_free(uri);
+    g_object_unref(file);
 }
 
 GtkWidget *ui_make_doc_card(const char *raw) {

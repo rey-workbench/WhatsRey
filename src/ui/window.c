@@ -78,6 +78,8 @@ static void on_activate(GtkApplication *app, gpointer data) {
 }
 
 int ui_gtk_run(int argc, char **argv, wa_worker_fn worker, void *arg) {
+    g_setenv("GDK_DISABLE", "gl,vulkan", FALSE);
+    g_setenv("GSK_RENDERER", "cairo", FALSE);
     g_ui.worker = worker;
     g_ui.worker_arg = arg;
     GtkApplication *app = gtk_application_new(APP_ID, G_APPLICATION_DEFAULT_FLAGS);

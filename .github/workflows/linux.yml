@@ -1,0 +1,43 @@
+name: Linux
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.distro }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {distro: ubuntu-24.04, image: 'ubuntu:24.04'}
+          - {distro: debian-13, image: 'debian:13'}
+          - {distro: fedora-43, image: 'fedora:43'}
+          - {distro: arch, image: 'archlinux:base'}
+          - {distro: alpine-3.23, image: 'alpine:3.23'}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, test, and package in distro container
+        env:
+          IMAGE: ${{ matrix.image }}
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir /work "$IMAGE" \
+            sh .github/scripts/linux.sh "$DISTRO"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.distro }}-x86_64
+          path: build/dist/*.tar.gz
+          if-no-files-found: error

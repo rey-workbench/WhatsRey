@@ -3,6 +3,7 @@
 
 #include "store.h"
 #include <pthread.h>
+#include <stdio.h>
 
 #define STORE_BIN_MAGIC   0x54534157U /* "WAST" */
 #define STORE_BIN_VERSION 5U
@@ -18,6 +19,8 @@ extern size_t g_msg_count, g_msg_cap;
 int store_ensure_contacts_locked(size_t need);
 int store_ensure_msgs_locked(size_t need);
 void store_save_locked(void);
+FILE *store_open_private(const char *path);
+int store_commit_file(FILE *f, int ok, const char *tmp, const char *path);
 void store_flatten_preview(const char *in, char *out, size_t cap);
 wa_contact_t *store_find_or_add_locked(const char *jid);
 

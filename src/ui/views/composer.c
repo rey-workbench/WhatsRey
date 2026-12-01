@@ -64,11 +64,13 @@ GtkWidget *ui_build_composer(void) {
     g_signal_connect(entry, "changed", G_CALLBACK(on_msg_changed), NULL);
     g_ui.ent_msg = GTK_ENTRY(entry);
 
+#ifndef _WIN32
     GtkWidget *btn_mic = gtk_button_new_from_icon_name("audio-input-microphone-symbolic");
     gtk_widget_add_css_class(btn_mic, "icon-btn");
     gtk_widget_set_tooltip_text(btn_mic, "Rekam / Kirim Voice Note");
     g_signal_connect(btn_mic, "clicked", G_CALLBACK(ui_on_voice_clicked), NULL);
     g_btn_mic = btn_mic;
+#endif
 
     GtkWidget *btn_send = gtk_button_new_from_icon_name("mail-send-symbolic");
     gtk_widget_add_css_class(btn_send, "send-btn");
@@ -79,9 +81,14 @@ GtkWidget *ui_build_composer(void) {
 
     gtk_box_append(GTK_BOX(pill), btn_att); gtk_box_append(GTK_BOX(pill), btn_emo);
     gtk_box_append(GTK_BOX(pill), entry);
-    gtk_box_append(GTK_BOX(pill), btn_mic); gtk_box_append(GTK_BOX(pill), btn_send);
+#ifndef _WIN32
+    gtk_box_append(GTK_BOX(pill), btn_mic);
+#endif
+    gtk_box_append(GTK_BOX(pill), btn_send);
     gtk_box_append(GTK_BOX(wrap), pill);
+#ifndef _WIN32
     gtk_box_append(GTK_BOX(wrap), ui_build_rec_bar(pill));
+#endif
     gtk_box_append(GTK_BOX(outer), wrap);
     return outer;
 }

@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#include "config/compat.h"
 
 #include "store/store.h"
 
@@ -12,7 +13,7 @@ void ui_fmt_contact_time(int64_t ts, char *out, size_t cap) {
     if (ts <= 0) { out[0] = '\0'; return; }
     time_t now = time(NULL), t = (time_t)ts;
     struct tm tm_now, tm_val;
-    localtime_r(&now, &tm_now); localtime_r(&t, &tm_val);
+    wa_localtime(&now, &tm_now); wa_localtime(&t, &tm_val);
     if (tm_now.tm_year == tm_val.tm_year && tm_now.tm_yday == tm_val.tm_yday)
         snprintf(out, cap, "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
     else if (tm_now.tm_year == tm_val.tm_year && tm_now.tm_yday == tm_val.tm_yday + 1)

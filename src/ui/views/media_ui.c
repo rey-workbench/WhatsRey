@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#ifndef _WIN32
 #include <signal.h>
 #include <stdio.h>
 #include <sys/wait.h>
@@ -90,3 +91,4 @@ void ui_on_voice_clicked(GtkButton *btn, gpointer data) {
         g_rec_timer = g_timeout_add(250, on_rec_tick, NULL);
     }
 }
+#endif

@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#include "config/compat.h"
 #include "store/store.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,11 +41,11 @@ void ui_render_messages(void) {
     if (!msgs) return;
     size_t n = store_get_messages(g_ui.active_jid, msgs, 256);
     size_t start = n > 80 ? n - 80 : 0;
-    time_t now = time(NULL); struct tm tm_now; localtime_r(&now, &tm_now);
+    time_t now = time(NULL); struct tm tm_now; wa_localtime(&now, &tm_now);
     int last_day = -1;
 
     for (size_t i = start; i < n; ++i) {
-        struct tm tm_val; time_t t = (time_t)msgs[i].ts; localtime_r(&t, &tm_val);
+        struct tm tm_val; time_t t = (time_t)msgs[i].ts; wa_localtime(&t, &tm_val);
         int day_key = tm_val.tm_year * 400 + tm_val.tm_yday;
         if (day_key != last_day) {
             last_day = day_key;

@@ -3,6 +3,14 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#ifdef _WIN32
+#include <winsock2.h>
+typedef SOCKET net_socket_t;
+#define NET_SOCKET_INVALID INVALID_SOCKET
+#else
+typedef int net_socket_t;
+#define NET_SOCKET_INVALID (-1)
+#endif
 #include <openssl/ssl.h>
 
 #define WS_OP_CONT   0x0
@@ -13,7 +21,7 @@
 #define WS_OP_PONG   0xA
 
 typedef struct {
-    int sock;
+    net_socket_t sock;
     SSL_CTX *ctx;
     SSL *ssl;
     uint8_t rx_buf[4096];

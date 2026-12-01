@@ -4,10 +4,12 @@
 #include "ui/ui.h"
 #include "wa/wa.h"
 
-#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 static void cli_on_state(const char *state, const char *detail) {
     LOG_I("state", "%s %s", state, detail ? detail : "");
@@ -53,10 +55,10 @@ int main(int argc, char **argv) {
     ui_gtk_set_chatstate_cb(wa_on_ui_chatstate);
     ui_gtk_set_action_cb(wa_on_ui_action);
     ui_gtk_set_pair_code_cb(wa_on_ui_pair_code);
+#ifdef __GLIBC__
     mallopt(M_ARENA_MAX, 2);
     mallopt(M_TRIM_THRESHOLD, 65536);
     mallopt(M_MMAP_THRESHOLD, 65536);
-    setenv("GDK_DISABLE", "gl,vulkan", 0);
-    setenv("GSK_RENDERER", "cairo", 0);
+#endif
     return ui_gtk_run(1, argv, wa_worker, &wa);
 }

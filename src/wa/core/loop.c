@@ -3,7 +3,9 @@
 #include "proto/wabinary/wabinary.h"
 
 #include <stdlib.h>
+#ifndef _WIN32
 #include <sys/select.h>
+#endif
 #include <time.h>
 
 int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
@@ -28,7 +30,11 @@ int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
             FD_ZERO(&rfds);
             FD_SET(ws->sock, &rfds);
             struct timeval tv = {.tv_sec = 0, .tv_usec = 100000};
+#ifdef _WIN32
+            int sel = select(0, &rfds, NULL, NULL, &tv);
+#else
             int sel = select(ws->sock + 1, &rfds, NULL, NULL, &tv);
+#endif
             if (sel == 0) continue;
             if (sel < 0) return 0;
         }

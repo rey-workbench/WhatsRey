@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    uses: ./.github/workflows/linux.yml
+  windows:
+    uses: ./.github/workflows/windows.yml
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish verified tag with binaries and checksums
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo 'Expected release tag vMAJOR.MINOR.PATCH' >&2
+            exit 1
+          }
+          shopt -s nullglob
+          linux=(whatsrey-linux-*.tar.gz)
+          windows=(whatsrey-windows-x86_64-setup.exe)
+          [[ ${#linux[@]} -eq 5 && ${#windows[@]} -eq 1 ]]
+          sha256sum "${linux[@]}" "${windows[@]}" > SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --generate-notes -- \
+            "${linux[@]}" "${windows[@]}" SHA256SUMS.txt

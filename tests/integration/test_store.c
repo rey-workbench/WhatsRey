@@ -1,5 +1,6 @@
 #include "store/session.h"
 #include "store/store.h"
+#include "../test_data.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -45,11 +46,15 @@ static void test_session_permissions_and_clear(void) {
     store_path(WA_SESSION_FILE, path, sizeof(path));
     struct stat st;
     assert(stat(path, &st) == 0);
+#ifndef _WIN32
     assert((st.st_mode & 0777) == 0600);
+#endif
 
+    s.device = 2;
+    assert(session_save(&s) == 0);
     wa_session_t loaded = {0};
     assert(session_load(&loaded) == 0);
-    assert(loaded.username == 628111ULL && loaded.device == 1);
+    assert(loaded.username == 628111ULL && loaded.device == 2);
 
     session_clear();
     assert(session_load(&loaded) != 0);
@@ -74,7 +79,7 @@ static void test_merge_jid(void) {
 }
 
 int main(void) {
-    setenv("XDG_DATA_HOME", "/tmp/wa_baileys_test", 1);
+    test_data_home();
     store_init();
     test_store_roundtrip();
     test_session_permissions_and_clear();

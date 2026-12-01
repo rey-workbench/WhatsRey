@@ -1,6 +1,7 @@
 #include "crypto/signal/signal.h"
 #include "proto/wabinary/wabinary.h"
 #include "store/store.h"
+#include "../test_data.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -9,7 +10,7 @@
 
 /* Local E2E: Signal encrypt -> WABinary node encode/decode -> Signal decrypt -> Store persist */
 static void test_e2e_message_pipeline(void) {
-    setenv("XDG_DATA_HOME", "/tmp/wa_baileys_e2e", 1);
+    test_data_home();
     store_init();
     store_clear();
 

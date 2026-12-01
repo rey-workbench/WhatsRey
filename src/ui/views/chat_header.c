@@ -1,4 +1,5 @@
 #include "ui/internal.h"
+#include "config/compat.h"
 
 #include "store/store.h"
 
@@ -25,7 +26,7 @@ static void fmt_presence(const char *jid, char *out, size_t cap) {
     else if (st == WA_PRES_UNAVAILABLE && ls > 0) {
         time_t now = time(NULL), t = (time_t)ls;
         struct tm tn, tv;
-        localtime_r(&now, &tn); localtime_r(&t, &tv);
+        wa_localtime(&now, &tn); wa_localtime(&t, &tv);
         if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday)
             snprintf(out, cap, "terakhir dilihat hari ini pukul %02d:%02d", tv.tm_hour, tv.tm_min);
         else if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday + 1)
