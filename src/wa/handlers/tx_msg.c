@@ -87,7 +87,7 @@ void wa_resend_encrypted_text(noise_ctx_t *n, ws_tls_t *w, const wa_session_t *s
 void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                               const char *to_jid, wa_signal_session_t *sig, int act,
                               const char *target_id, int from_me, const char *arg) {
-    uint8_t pt[1536]; size_t pt_len = 0; char msg_id[32];
+    uint8_t pt[1536]; size_t pt_len = 0; char msg_id[32] = {0};
     if (signal_encode_action_msg(act, to_jid, from_me, target_id, arg, pt, sizeof(pt), &pt_len) != 0) return;
     if (send_pb_stanza(noise, ws, sess, to_jid, sig, pt, pt_len, msg_id, sizeof(msg_id)) != 0) return;
     if (act == 1) {

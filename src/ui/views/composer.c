@@ -59,6 +59,7 @@ GtkWidget *ui_build_composer(void) {
     GtkWidget *tv = gtk_text_view_new(), *sw = gtk_scrolled_window_new();
     gtk_widget_add_css_class(tv, "wa-input");
     gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv), GTK_WRAP_WORD_CHAR);
+    gtk_widget_set_valign(tv, GTK_ALIGN_CENTER);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), 110);
     gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
@@ -79,7 +80,7 @@ GtkWidget *ui_build_composer(void) {
     GtkWidget *btn_send = gtk_button_new_from_icon_name("mail-send-symbolic");
     gtk_widget_add_css_class(btn_send, "send-btn");
     gtk_widget_set_tooltip_text(btn_send, "Kirim");
-    gtk_widget_set_visible(btn_send, FALSE);
+    gtk_widget_set_visible(btn_send, FALSE); gtk_widget_set_valign(btn_send, GTK_ALIGN_CENTER);
     g_signal_connect(btn_send, "clicked", G_CALLBACK(ui_on_send_btn), NULL);
     g_btn_send = btn_send;
 

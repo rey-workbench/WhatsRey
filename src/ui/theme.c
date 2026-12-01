@@ -37,7 +37,7 @@ static const char WA_DARK_CSS[] =
     ".tick-blue { font-size: 11px; color: #53bdeb; font-weight: 700; }"
     ".wa-composer-wrap { background: #0b141a; padding: 8px 14px 12px 14px; }"
     ".wa-composer { background: #242626; border-radius: 24px; padding: 4px 10px; }"
-    ".wa-input { background: transparent; color: #e9edef; border: none; box-shadow: none; font-size: 14px; }"
+    ".wa-input, .wa-input text { background: #242626; color: #e9edef; border: none; box-shadow: none; font-size: 14px; caret-color: #25d366; }"
     ".send-btn { background: #25d366; color: #111b21; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; }"
     ".send-btn:hover { background: #2fe070; }"
     ".rec-btn { background: #ef4444; color: #ffffff; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; }"
