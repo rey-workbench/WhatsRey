@@ -48,6 +48,11 @@ The executable size excludes shared libraries and user data.
 This measures an unpaired window and background connection retries, not a
 signed-in session, history sync, media, GPU rendering, or Windows.
 
+In a separate **signed-in** live GTK4 GUI observation on the same Linux host
+(active chats & contacts, after UI diff/thumbnail-cache updates), `/proc/<pid>/smaps_rollup`
+measured **77.7 MiB RSS** (`79,544 kB`), **34.5 MiB PSS** (`35,298 kB`), and
+**24.2 MiB Private_Dirty** (`24,768 kB`).
+
 ### Reading GNOME System Monitor
 
 A live desktop screenshot showed **52.8 MB** under `Memory` and **4.19% CPU**.
@@ -63,6 +68,32 @@ is a point-in-time observation, not a benchmark result.
 | WhatsApp Desktop (Windows 11, WebView2) | **562.2 MB** | Before login, Windows Task Manager; [Windows Latest, Nov 2026](https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/) |
 | WhatsApp Web + Chromium | **1,075.4 MiB PSS** | Signed-in and idle, entire dedicated Chromium process tree; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
 | ZapFast 0.13.1 (native Rust client) | **143.1 MiB PSS** | Signed-in and idle, same Linux host and account as the Chromium row; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
+| WhatsApp Web (Chrome tab, active) | **500 MB–1.2 GB+** | Active chat scrolling / media; up to 2–4 GB long-lived ([PC Gamer](https://www.pcgamer.com/), [WinPoin](https://winpoin.com/)) |
+| `@whiskeysockets/baileys` (Node.js) | **50–100 MB** | Headless CLI idle (100–500+ MB with in-memory store); `15–30 MB` `node_modules` ([npmjs](https://www.npmjs.com/package/@whiskeysockets/baileys)) |
+
+```mermaid
+xychart-beta
+    title "Idle PSS Memory on Linux (MiB, lower is better)"
+    x-axis ["WhatsRey --cli", "WhatsRey GUI (signed-in)", "WhatsRey GUI (unpaired)", "ZapFast 0.13.1 (Rust)", "WA Web + Chromium"]
+    y-axis "PSS (MiB)" 0 --> 1150
+    bar [3.8, 34.5, 50.2, 143.1, 1075.4]
+```
+
+```mermaid
+xychart-beta
+    title "Published Idle vs Active RAM (MB, lower is better)"
+    x-axis ["WhatsRey --cli", "WhatsRey GUI", "ZapFast Idle", "WA WebView2 Idle", "WA Web Idle", "WA WebView2 Chat"]
+    y-axis "RAM (MB)" 0 --> 1600
+    bar [17.6, 77.7, 200, 562.2, 1130, 1500]
+```
+
+```mermaid
+xychart-beta
+    title "Executable / Package Footprint (MB, lower is better)"
+    x-axis ["WhatsRey ELF", "Baileys node_modules", "WA WebView2 Installer", "WA WebView2 Disk"]
+    y-axis "Size (MB)" 0 --> 450
+    bar [0.36, 22.5, 115, 400]
+```
 
 These are published observations, not a head-to-head test against WhatsRey.
 The Chromium total includes the browser, not just the cost of one tab.
