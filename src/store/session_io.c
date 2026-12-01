@@ -49,6 +49,14 @@ void session_save_sig(const char *jid, const wa_signal_session_t *s) {
     store_write_atomic(path, s, sizeof(*s));
 }
 
+void session_del_sig(const char *jid) {
+    if (!jid || !jid[0]) return;
+    char norm[160], path[576];
+    norm_sig_jid(jid, norm, sizeof(norm));
+    store_jid_path("sig_", norm, ".bin", path, sizeof(path)); remove(path);
+    if (strcmp(norm, jid) != 0) { store_jid_path("sig_", jid, ".bin", path, sizeof(path)); remove(path); }
+}
+
 size_t session_load_adv_acc(uint8_t *buf, size_t cap) {
     char path[576];
     store_path(WA_ADV_ACC_FILE, path, sizeof(path));

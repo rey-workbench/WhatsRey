@@ -65,5 +65,6 @@ typedef struct {
 void *wa_worker(void *arg);
 int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess);
 void wa_request_reset(void);
+void wa_updater_start(void);
 
 #endif

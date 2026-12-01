@@ -39,6 +39,7 @@ void session_load_or_init_prekeys(void);
 void session_save_prekeys(void);
 int session_load_sig(const char *jid, wa_signal_session_t *s);
 void session_save_sig(const char *jid, const wa_signal_session_t *s);
+void session_del_sig(const char *jid);
 size_t session_load_adv_acc(uint8_t *buf, size_t cap);
 void session_save_adv_acc(const uint8_t *buf, size_t len);
 

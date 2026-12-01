@@ -2,7 +2,34 @@
 
 #include "store/store.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+
+static struct { char id[64], jid[128], text[1024]; } g_last_tx = {0};
+
+void wa_note_tx(const char *id, const char *jid, const char *text) {
+    snprintf(g_last_tx.id, sizeof(g_last_tx.id), "%s", id);
+    snprintf(g_last_tx.jid, sizeof(g_last_tx.jid), "%s", jid);
+    snprintf(g_last_tx.text, sizeof(g_last_tx.text), "%s", text);
+}
+
+static void handle_retry_receipt(const wa_node_t *node) {
+    const char *from = wa_node_get_attr(node, "from"), *id = wa_node_get_attr(node, "id");
+    if (!from) return;
+    session_del_sig(from);
+    const char *rj = hist_resolve_jid(from);
+    if (rj && strcmp(rj, from) != 0) session_del_sig(rj);
+    const wa_node_t *rt = wa_node_find_child(node, "retry");
+    const char *cs = rt ? wa_node_get_attr(rt, "count") : NULL;
+    int cnt = cs ? atoi(cs) : 1;
+    if (id && g_last_tx.id[0] && strcmp(id, g_last_tx.id) == 0 && cnt <= 2) {
+        session_del_sig(g_last_tx.jid);
+        g_last_tx.id[0] = '\0';
+        LOG_I("retry", "reset sig & resending to %s", g_last_tx.jid);
+        wa_on_ui_send(g_last_tx.jid, g_last_tx.text);
+    }
+}
 
 /* Mirrors WhiskeySockets/Baileys getStatusFromReceiptType + handleReceipt */
 static int status_from_receipt_type(const char *type) {
@@ -21,7 +48,9 @@ void wa_handle_receipt_node(const wa_node_t *node) {
         if (!cls || strcmp(cls, "message") != 0) return;
         status = WA_STATUS_SERVER_ACK;
     } else if (strcmp(node->tag, "receipt") == 0) {
-        status = status_from_receipt_type(wa_node_get_attr(node, "type"));
+        const char *rt = wa_node_get_attr(node, "type");
+        if (rt && strcmp(rt, "retry") == 0) handle_retry_receipt(node);
+        status = status_from_receipt_type(rt);
     }
     if (status <= 0) return;
 

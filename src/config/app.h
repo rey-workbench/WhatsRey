@@ -3,6 +3,8 @@
 
 /* Global application identity (Single Source of Truth) */
 #define APP_NAME        "WhatsRey"
+#define APP_VERSION     "0.1.0"
+#define APP_REPO        "rey-workbench/ubuntu-whatsapp"
 #define APP_ID          "com.rey.whatsrey"
 #define APP_ICON_PATH   "assets/hicolor/256x256/apps/" APP_ID ".png"
 #define APP_DATA_SUBDIR "wa_baileys"

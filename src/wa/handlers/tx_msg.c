@@ -77,6 +77,7 @@ void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t
     int rc = send_pb_stanza(noise, ws, sess, to_jid, sig, pt, pt_len, msg_id, sizeof(msg_id));
     free(pt);
     if (rc != 0) return;
+    wa_note_tx(msg_id, to_jid, text);
     LOG_I("tx", "%s: %s", to_jid, text);
     store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, text);
     wa_emit_refresh();

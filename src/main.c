@@ -55,6 +55,7 @@ int main(int argc, char **argv) {
     ui_gtk_set_chatstate_cb(wa_on_ui_chatstate);
     ui_gtk_set_action_cb(wa_on_ui_action);
     ui_gtk_set_pair_code_cb(wa_on_ui_pair_code);
+    wa_updater_start();
 #ifdef __GLIBC__
     mallopt(M_ARENA_MAX, 2);
     mallopt(M_TRIM_THRESHOLD, 65536);
