@@ -73,7 +73,7 @@ void wa_handle_usync_result(const wa_node_t *node) {
         } else if (lid && strstr(jid, "@s.whatsapp.net")) {
             char pn[64]; snprintf(pn, sizeof(pn), "%s", jid);
             char *at = strchr(pn, '@'); if (at) *at = '\0';
-            store_update_contact_name(lid, pn);
+            store_upsert_contact(lid, pn);
         }
         const wa_node_t *dl = wa_node_find_child(wa_node_find_child(u, "devices"), "device-list");
         if (dl && strstr(jid, "@")) {

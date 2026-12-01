@@ -31,7 +31,8 @@ void store_upsert_contact(const char *jid, const char *name) {
     if (!jid || !jid[0]) return;
     pthread_mutex_lock(&g_store_mu);
     wa_contact_t *c = store_find_or_add_locked(jid);
-    if (c && name && name[0]) snprintf(c->name, sizeof(c->name), "%s", name);
+    if (c && name && name[0] && strcmp(name, "~") != 0 && !c->name[0])
+        snprintf(c->name, sizeof(c->name), "%s", name);
     store_save_locked(); pthread_mutex_unlock(&g_store_mu);
 }
 

@@ -30,7 +30,7 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
     const char *id = wa_node_get_attr(g, "id"), *subj = wa_node_get_attr(g, "subject");
     if (!id) return;
     char gid[128]; snprintf(gid, sizeof(gid), strchr(id, '@') ? "%s" : "%s@g.us", id);
-    if (subj && subj[0]) store_upsert_contact(gid, subj);
+    if (subj && subj[0]) { store_upsert_contact(gid, NULL); store_update_contact_name(gid, subj); }
     grp_cache_t *gc = find_or_alloc_grp(gid);
     gc->count = 0;
     for (size_t i = 0; i < g->child_count && gc->count < 16; ++i) {
