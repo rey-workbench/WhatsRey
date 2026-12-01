@@ -92,6 +92,7 @@ void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char 
     }
     gtk_label_set_text(g_ui.lbl_reply_bar, preview ? preview : "");
     gtk_widget_set_visible(g_ui.box_reply_bar, TRUE);
-    if (mode == 3 && g_ui.ent_msg && preview) gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_msg), preview);
-    if (g_ui.ent_msg) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_msg));
+    if (mode == 3 && g_ui.ent_msg && preview)
+        gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_ui.ent_msg)), preview, -1);
+    if (g_ui.ent_msg) gtk_widget_grab_focus(g_ui.ent_msg);
 }

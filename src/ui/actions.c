@@ -68,8 +68,11 @@ void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data) {
 
 static void trigger_send(void) {
     if (!g_ui.ent_msg || !g_ui.active_jid[0] || !g_ui.send_cb) return;
-    const char *txt = gtk_editable_get_text(GTK_EDITABLE(g_ui.ent_msg));
-    if (!txt || !txt[0]) return;
+    GtkTextBuffer *tb = gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_ui.ent_msg));
+    GtkTextIter s, e;
+    gtk_text_buffer_get_bounds(tb, &s, &e);
+    char *txt = gtk_text_buffer_get_text(tb, &s, &e, FALSE);
+    if (!txt || !txt[0]) { g_free(txt); return; }
     if (g_ui.edit_id[0] && g_ui.action_cb) {
         g_ui.action_cb(g_ui.active_jid, 3, g_ui.edit_id, 1, txt);
         ui_set_composer_mode(0, NULL, 0, NULL);
@@ -77,11 +80,11 @@ static void trigger_send(void) {
         g_ui.action_cb(g_ui.active_jid, 1, g_ui.reply_id, g_ui.reply_from_me, txt);
         ui_set_composer_mode(0, NULL, 0, NULL);
     } else g_ui.send_cb(g_ui.active_jid, txt);
-    gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_msg), "");
+    gtk_text_buffer_set_text(tb, "", 0);
+    g_free(txt);
 }
 
 void ui_on_send_btn(GtkButton *btn, gpointer data) { (void)btn; (void)data; trigger_send(); }
-void ui_on_msg_activate(GtkEntry *entry, gpointer data) { (void)entry; (void)data; trigger_send(); }
 
 void ui_on_draw_qr(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
     (void)area; (void)data;

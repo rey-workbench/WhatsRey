@@ -43,3 +43,17 @@ GtkWidget *ui_build_rail(void) {
 
     return rail;
 }
+
+gboolean ui_on_key_pressed(GtkEventControllerKey *c, guint key, guint kc, GdkModifierType mod, gpointer d) {
+    (void)c; (void)kc; (void)d; int ctrl = (mod & GDK_CONTROL_MASK) != 0;
+    if (key == GDK_KEY_Escape) {
+        if (g_ui.reply_id[0] || g_ui.edit_id[0]) ui_set_composer_mode(0, NULL, 0, NULL);
+        else if (g_ui.search_query[0] && g_ui.ent_search) gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_search), "");
+        else if (g_ui.active_jid[0]) { g_ui.active_jid[0] = '\0'; ui_update_chat_header(); ui_render_messages(); }
+        return TRUE;
+    }
+    if (ctrl && (key == GDK_KEY_f || key == GDK_KEY_k || key == GDK_KEY_slash) && g_ui.ent_search) { gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); return TRUE; }
+    if (ctrl && key == GDK_KEY_n) { ui_on_toggle_add(NULL, NULL); return TRUE; }
+    if (ctrl && key == GDK_KEY_l) { ui_on_toggle_logs(NULL, NULL); return TRUE; }
+    return FALSE;
+}

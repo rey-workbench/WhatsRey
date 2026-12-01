@@ -76,6 +76,8 @@ static void on_activate(GtkApplication *app, gpointer data) {
     if (first) gtk_list_box_select_row(g_ui.lb_contacts, first);
     gtk_stack_set_visible_child_name(GTK_STACK(stack), first ? "app" : "auth");
     g_signal_connect(win, "notify::is-active", G_CALLBACK(on_win_focus), NULL);
+    GtkEventController *kc = gtk_event_controller_key_new();
+    g_signal_connect(kc, "key-pressed", G_CALLBACK(ui_on_key_pressed), NULL); gtk_widget_add_controller(win, kc);
     gtk_window_present(GTK_WINDOW(win));
 
     if (g_ui.worker) {

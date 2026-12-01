@@ -8,10 +8,9 @@ static void on_em_pick(GtkButton *b, gpointer d) {
     (void)d;
     const char *em = gtk_button_get_label(b);
     if (!g_ui.ent_msg || !em) return;
-    int pos = gtk_editable_get_position(GTK_EDITABLE(g_ui.ent_msg));
-    gtk_editable_insert_text(GTK_EDITABLE(g_ui.ent_msg), em, -1, &pos);
-    gtk_editable_set_position(GTK_EDITABLE(g_ui.ent_msg), pos);
-    gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_msg));
+    gtk_text_buffer_insert_at_cursor(
+        gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_ui.ent_msg)), em, -1);
+    gtk_widget_grab_focus(g_ui.ent_msg);
 }
 
 static void add_em_btn(const char *em, int idx) {

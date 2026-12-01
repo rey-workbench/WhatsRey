@@ -2,11 +2,16 @@
 
 static GtkWidget *g_btn_mic = NULL, *g_btn_send = NULL;
 
-static void on_msg_changed(GtkEditable *ed, gpointer data) {
+static gboolean on_tv_key(GtkEventControllerKey *c, guint kv, guint kc, GdkModifierType st, gpointer d) {
+    (void)c; (void)kc; (void)d;
+    if ((kv != GDK_KEY_Return && kv != GDK_KEY_KP_Enter) || (st & GDK_SHIFT_MASK)) return FALSE;
+    return (ui_on_send_btn(NULL, NULL), TRUE);
+}
+
+static void on_msg_changed(GtkTextBuffer *tb, gpointer data) {
     (void)data;
     static int last_state = -1;
-    const char *t = gtk_editable_get_text(ed);
-    int has_txt = (t && t[0] != '\0');
+    int has_txt = gtk_text_buffer_get_char_count(tb) > 0;
     if (g_btn_mic) gtk_widget_set_visible(g_btn_mic, !has_txt);
     if (g_btn_send) gtk_widget_set_visible(g_btn_send, has_txt);
     if (g_ui.active_jid[0] && g_ui.chatstate_cb && has_txt != last_state) {
@@ -36,34 +41,34 @@ GtkWidget *ui_build_composer(void) {
     g_object_set_data(G_OBJECT(rout), "rtit", rtit); g_object_set_data(G_OBJECT(rout), "rbar", rbar);
     g_ui.box_reply_bar = rout; g_ui.lbl_reply_bar = GTK_LABEL(rlbl);
     gtk_box_append(GTK_BOX(outer), rout);
-
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(wrap, "wa-composer-wrap");
-
     GtkWidget *pill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(pill, "wa-composer");
     gtk_widget_set_hexpand(pill, TRUE);
-
     GtkWidget *btn_att = gtk_menu_button_new();
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_att), "mail-attachment-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_att), ui_build_attach_popover());
     gtk_widget_add_css_class(btn_att, "icon-btn");
     gtk_widget_set_tooltip_text(btn_att, "Lampirkan");
-
     GtkWidget *btn_emo = gtk_menu_button_new();
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_emo), "face-smile-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_emo), ui_build_emoji_popover());
     gtk_widget_add_css_class(btn_emo, "icon-btn");
     gtk_widget_set_tooltip_text(btn_emo, "Emoji");
-
-    GtkWidget *entry = gtk_entry_new();
-    gtk_widget_add_css_class(entry, "wa-input");
-    gtk_entry_set_placeholder_text(GTK_ENTRY(entry), "Ketik pesan");
-    gtk_widget_set_hexpand(entry, TRUE);
-    g_signal_connect(entry, "activate", G_CALLBACK(ui_on_msg_activate), NULL);
-    g_signal_connect(entry, "changed", G_CALLBACK(on_msg_changed), NULL);
-    g_ui.ent_msg = GTK_ENTRY(entry);
-
+    GtkWidget *tv = gtk_text_view_new(), *sw = gtk_scrolled_window_new();
+    gtk_widget_add_css_class(tv, "wa-input");
+    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv), GTK_WRAP_WORD_CHAR);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), 110);
+    gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv);
+    gtk_widget_set_hexpand(sw, TRUE); gtk_widget_set_valign(sw, GTK_ALIGN_CENTER);
+    GtkEventController *kc = gtk_event_controller_key_new();
+    g_signal_connect(kc, "key-pressed", G_CALLBACK(on_tv_key), NULL);
+    gtk_widget_add_controller(tv, kc);
+    g_signal_connect(gtk_text_view_get_buffer(GTK_TEXT_VIEW(tv)), "changed", G_CALLBACK(on_msg_changed), NULL);
+    g_ui.ent_msg = tv;
 #ifndef _WIN32
     GtkWidget *btn_mic = gtk_button_new_from_icon_name("audio-input-microphone-symbolic");
     gtk_widget_add_css_class(btn_mic, "icon-btn");
@@ -71,7 +76,6 @@ GtkWidget *ui_build_composer(void) {
     g_signal_connect(btn_mic, "clicked", G_CALLBACK(ui_on_voice_clicked), NULL);
     g_btn_mic = btn_mic;
 #endif
-
     GtkWidget *btn_send = gtk_button_new_from_icon_name("mail-send-symbolic");
     gtk_widget_add_css_class(btn_send, "send-btn");
     gtk_widget_set_tooltip_text(btn_send, "Kirim");
@@ -80,7 +84,7 @@ GtkWidget *ui_build_composer(void) {
     g_btn_send = btn_send;
 
     gtk_box_append(GTK_BOX(pill), btn_att); gtk_box_append(GTK_BOX(pill), btn_emo);
-    gtk_box_append(GTK_BOX(pill), entry);
+    gtk_box_append(GTK_BOX(pill), sw);
 #ifndef _WIN32
     gtk_box_append(GTK_BOX(pill), btn_mic);
 #endif

@@ -12,7 +12,8 @@
 typedef struct {
     GtkLabel *lbl_status, *lbl_chat_hdr, *lbl_chat_sub, *lbl_sync, *lbl_badge, *lbl_pair_code, *lbl_auth_status;
     GtkImage *img_chat_hdr;
-    GtkEntry *ent_search, *ent_add_jid, *ent_msg;
+    GtkEntry *ent_search, *ent_add_jid;
+    GtkWidget *ent_msg;
     GtkWidget *root_stack, *box_add_bar, *sync_bar, *qr_area, *logs_revealer, *box_reply_bar;
     GtkLabel *lbl_reply_bar;
     GtkWidget *chip_all, *chip_groups, *chip_direct;
@@ -85,7 +86,7 @@ void ui_on_search_icon(GtkEntry *e, GtkEntryIconPosition pos, gpointer data);
 void ui_on_filter_chip(GtkButton *btn, gpointer data);
 void ui_on_row_selected(GtkListBox *box, GtkListBoxRow *row, gpointer data);
 void ui_on_send_btn(GtkButton *btn, gpointer data);
-void ui_on_msg_activate(GtkEntry *entry, gpointer data);
 void ui_on_draw_qr(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data);
+gboolean ui_on_key_pressed(GtkEventControllerKey *c, guint key, guint kc, GdkModifierType mod, gpointer d);
 
 #endif
