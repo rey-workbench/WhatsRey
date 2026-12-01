@@ -4,11 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-static gboolean scroll_chat_bottom(gpointer data) {
-    (void)data; if (!g_ui.sw_chat) return G_SOURCE_REMOVE;
-    GtkAdjustment *adj = gtk_scrolled_window_get_vadjustment(g_ui.sw_chat);
-    gtk_adjustment_set_value(adj, gtk_adjustment_get_upper(adj)); return G_SOURCE_REMOVE;
-}
 static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, size_t cap) {
     if (tn->tm_year == tv->tm_year && tn->tm_yday == tv->tm_yday) snprintf(out, cap, "Hari ini");
     else if (tn->tm_year == tv->tm_year && tn->tm_yday == tv->tm_yday + 1) snprintf(out, cap, "Kemarin");
@@ -25,7 +20,7 @@ GtkWidget *ui_build_chat_view(void) {
     gtk_widget_set_hexpand(box, TRUE); gtk_widget_set_halign(box, GTK_ALIGN_FILL);
     gtk_widget_set_margin_top(box, 12); gtk_widget_set_margin_bottom(box, 12); gtk_widget_set_margin_start(box, 24); gtk_widget_set_margin_end(box, 24);
     g_ui.box_chat = GTK_BOX(box); gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), box);
-    gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw); return ov;
+    gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw); ui_attach_scroll_fab(ov, GTK_SCROLLED_WINDOW(sw)); return ov;
 }
 
 static struct { GtkWidget *da; int st; } g_ticks[80];
@@ -92,5 +87,5 @@ void ui_render_messages(void) {
         gtk_box_append(GTK_BOX(bubble), meta);
         gtk_box_append(g_ui.box_chat, ui_wrap_bubble_hover(bubble, &msgs[i]));
     }
-    free(msgs); g_idle_add(scroll_chat_bottom, NULL);
+    free(msgs); g_idle_add(ui_scroll_chat_bottom, NULL);
 }

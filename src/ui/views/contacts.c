@@ -35,9 +35,10 @@ static void set_unread_lbl(GtkWidget *ub, int u) {
     char ustr[16]; snprintf(ustr, sizeof(ustr), "%d", u);
     gtk_label_set_text(GTK_LABEL(ub), ustr); gtk_widget_set_visible(ub, u > 0);
 }
-static void set_row_tick(GtkWidget *tk, int st) {
-    g_object_set_data(G_OBJECT(tk), "tick_st", GINT_TO_POINTER(st));
-    gtk_widget_set_visible(tk, st > 0); gtk_widget_queue_draw(tk);
+static void set_row_preview(GtkWidget *lp, GtkWidget *tk, const char *txt, int st, int typ) {
+    gtk_label_set_text(GTK_LABEL(lp), txt);
+    if (typ) gtk_widget_add_css_class(lp, "contact-typing"); else gtk_widget_remove_css_class(lp, "contact-typing");
+    g_object_set_data(G_OBJECT(tk), "tick_st", GINT_TO_POINTER(st)); gtk_widget_set_visible(tk, st > 0); gtk_widget_queue_draw(tk);
 }
 void ui_render_contacts(void) {
     if (!g_ui.lb_contacts) return;
@@ -56,13 +57,12 @@ void ui_render_contacts(void) {
     if (same) {
         GtkWidget *act = NULL;
         for (size_t k = 0; k < shown; ++k) {
-            const wa_contact_t *c = &cs[idx[k]]; char disp[160], tstr[16], pp[576]; int st = store_get_last_msg_status(c->jid);
-            fmt_row_fields(c, disp, sizeof(disp), tstr, sizeof(tstr), pp, sizeof(pp));
-            uint64_t rh = hash_row(disp, tstr, c->last_msg, c->unread, g_file_test(pp, G_FILE_TEST_EXISTS), st);
+            const wa_contact_t *c = &cs[idx[k]]; char disp[160], tstr[16], pp[576]; int st, typ;
+            const char *pv = ui_contact_preview(c, &st, &typ); fmt_row_fields(c, disp, sizeof(disp), tstr, sizeof(tstr), pp, sizeof(pp));
+            uint64_t rh = hash_row(disp, tstr, pv, c->unread, g_file_test(pp, G_FILE_TEST_EXISTS), st ^ (typ << 8));
             if (rh != g_srows[k].h) {
                 gtk_label_set_text(GTK_LABEL(g_srows[k].ln), disp); gtk_label_set_text(GTK_LABEL(g_srows[k].lt), tstr);
-                gtk_label_set_text(GTK_LABEL(g_srows[k].lp), c->last_msg); set_unread_lbl(g_srows[k].ub, c->unread);
-                set_row_tick(g_srows[k].tk, st); g_srows[k].h = rh;
+                set_row_preview(g_srows[k].lp, g_srows[k].tk, pv, st, typ); set_unread_lbl(g_srows[k].ub, c->unread); g_srows[k].h = rh;
             }
             if (g_ui.active_jid[0] && strcmp(c->jid, g_ui.active_jid) == 0) act = g_srows[k].row;
         }
@@ -71,8 +71,8 @@ void ui_render_contacts(void) {
     }
     clear_lb(); GtkWidget *active_row = NULL;
     for (size_t k = 0; k < shown; ++k) {
-        const wa_contact_t *c = &cs[idx[k]]; char disp[160], tstr[16], pp[576]; int st = store_get_last_msg_status(c->jid);
-        fmt_row_fields(c, disp, sizeof(disp), tstr, sizeof(tstr), pp, sizeof(pp));
+        const wa_contact_t *c = &cs[idx[k]]; char disp[160], tstr[16], pp[576]; int st, typ;
+        const char *pv = ui_contact_preview(c, &st, &typ); fmt_row_fields(c, disp, sizeof(disp), tstr, sizeof(tstr), pp, sizeof(pp));
         GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
         gtk_widget_set_halign(hb, GTK_ALIGN_FILL); gtk_widget_set_hexpand(hb, TRUE);
         gtk_widget_set_margin_top(hb, 8); gtk_widget_set_margin_bottom(hb, 8); gtk_widget_set_margin_start(hb, 10); gtk_widget_set_margin_end(hb, 10);
@@ -81,9 +81,9 @@ void ui_render_contacts(void) {
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *bot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
         gtk_widget_set_halign(top, GTK_ALIGN_FILL); gtk_widget_set_hexpand(top, TRUE);
         if (strstr(c->jid, "@g.us") && !c->name[0]) gtk_widget_add_css_class(hb, "shimmer-row");
-        GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(c->last_msg), *ub = gtk_label_new("");
+        GtkWidget *ln = gtk_label_new(disp), *lt = gtk_label_new(tstr), *lp = gtk_label_new(pv), *ub = gtk_label_new("");
         GtkWidget *tk = ui_make_tick_widget(st); gtk_widget_set_valign(tk, GTK_ALIGN_CENTER); gtk_widget_set_margin_bottom(tk, 0); gtk_widget_set_visible(tk, st > 0);
-        gtk_widget_add_css_class(ln, "contact-name"); gtk_widget_add_css_class(lt, "contact-time"); gtk_widget_add_css_class(lp, "contact-preview"); gtk_widget_add_css_class(ub, "unread-badge");
+        gtk_widget_add_css_class(ln, "contact-name"); gtk_widget_add_css_class(lt, "contact-time"); gtk_widget_add_css_class(lp, "contact-preview"); gtk_widget_add_css_class(ub, "unread-badge"); if (typ) gtk_widget_add_css_class(lp, "contact-typing");
         gtk_label_set_xalign(GTK_LABEL(ln), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(ln), PANGO_ELLIPSIZE_END); gtk_widget_set_halign(ln, GTK_ALIGN_FILL); gtk_widget_set_hexpand(ln, TRUE);
         gtk_label_set_xalign(GTK_LABEL(lp), 0.0f); gtk_label_set_ellipsize(GTK_LABEL(lp), PANGO_ELLIPSIZE_END); gtk_widget_set_halign(lp, GTK_ALIGN_FILL); gtk_widget_set_hexpand(lp, TRUE);
         set_unread_lbl(ub, c->unread); gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
@@ -91,7 +91,7 @@ void ui_render_contacts(void) {
         gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), bot); gtk_box_append(GTK_BOX(hb), vb);
         GtkWidget *row = gtk_list_box_row_new(); gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);
         g_object_set_data_full(G_OBJECT(row), "jid", strdup(c->jid), free); gtk_list_box_append(g_ui.lb_contacts, row);
-        g_srows[g_srow_n++] = (srow_t){ .h = hash_row(disp, tstr, c->last_msg, c->unread, g_file_test(pp, G_FILE_TEST_EXISTS), st), .row = row, .ln = ln, .lt = lt, .lp = lp, .ub = ub, .tk = tk };
+        g_srows[g_srow_n++] = (srow_t){ .h = hash_row(disp, tstr, pv, c->unread, g_file_test(pp, G_FILE_TEST_EXISTS), st ^ (typ << 8)), .row = row, .ln = ln, .lt = lt, .lp = lp, .ub = ub, .tk = tk };
         snprintf(g_srows[g_srow_n - 1].jid, 128, "%s", c->jid);
         if (g_ui.active_jid[0] && strcmp(c->jid, g_ui.active_jid) == 0) active_row = row;
     }

@@ -59,7 +59,7 @@ GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m);
 GtkWidget *ui_make_msg_label(const char *text);
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m);
 void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview);
-GtkWidget *ui_build_chat_view(void);
+GtkWidget *ui_build_chat_view(void); gboolean ui_scroll_chat_bottom(gpointer data); void ui_attach_scroll_fab(GtkWidget *ov, GtkScrolledWindow *sw);
 GtkWidget *ui_build_composer(void);
 GtkWidget *ui_build_emoji_popover(void);
 GtkWidget *ui_build_attach_popover(void);
@@ -79,7 +79,7 @@ GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h);
 
 void ui_format_jid(const char *jid, char *out, size_t cap);
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap);
-void ui_render_contacts(void);
+void ui_render_contacts(void); const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ);
 void ui_render_search_results(void);
 void ui_render_messages(void);
 void ui_update_chat_header(void);

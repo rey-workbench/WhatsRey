@@ -90,3 +90,11 @@ void ui_select_chat(const char *jid) {
     if (g_ui.read_cb) g_ui.read_cb(jid);
     ui_update_chat_header(); ui_render_messages();
 }
+
+const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ) {
+    int ps = WA_PRES_UNKNOWN; int64_t ls = 0; *typ = 0; *st = 0;
+    if (store_get_presence(c->jid, &ps, &ls) == 0 && (ps == WA_PRES_COMPOSING || ps == WA_PRES_RECORDING)) {
+        *typ = 1; return ps == WA_PRES_RECORDING ? "merekam audio..." : "mengetik...";
+    }
+    *st = store_get_last_msg_status(c->jid); return c->last_msg;
+}
