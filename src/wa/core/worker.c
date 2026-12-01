@@ -1,5 +1,5 @@
 #include "wa/internal.h"
-
+#include "config/app.h"
 #include "proto/protobuf/pb.h"
 #include "store/store.h"
 
@@ -7,6 +7,7 @@
 #include <openssl/rand.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static int build_handshake_payload(const wa_session_t *sess, int has_session, pb_buf_t *payload) {
@@ -40,7 +41,9 @@ static int init_new_session(wa_session_t *sess) {
 
 void *wa_worker(void *arg) {
     wa_args_t *wa = arg;
-    int backoff = 1;
+    int backoff = 1, fail_streak = 0;
+    uint32_t v = tls_http_fetch_wa_ver(wa->host, wa->port);
+    if (v) g_wa_ver_tertiary = v;
     for (;;) {
         wa_emit_state("CONNECTING", "");
         wa_session_t sess = {0};
@@ -71,9 +74,7 @@ void *wa_worker(void *arg) {
 
         noise_ctx_t noise;
         if (noise_handshake(&noise, &ws, &sess.noise_kp, payload.data, payload.len) != 0) {
-            pb_buf_free(&payload);
-            noise_free(&noise);
-            ws_tls_close(&ws);
+            pb_buf_free(&payload); noise_free(&noise); ws_tls_close(&ws);
             OPENSSL_cleanse(&sess, sizeof(sess));
             wa_emit_state("DISCONNECTED", "noise_handshake failed, retrying");
             sleep((unsigned int)backoff);
@@ -81,15 +82,20 @@ void *wa_worker(void *arg) {
             continue;
         }
         pb_buf_free(&payload);
-        backoff = 1;
         if (has_session) wa_emit_state("AUTHENTICATING", "");
-
-        int need_reconnect = wa_run_event_loop(&noise, &ws, &sess);
-        noise_free(&noise);
-        ws_tls_close(&ws);
-        OPENSSL_cleanse(&sess, sizeof(sess));
-        if (need_reconnect) { backoff = 1; sleep(1); }
-        else { sleep((unsigned int)backoff); backoff = backoff < 32 ? backoff * 2 : 32; }
+        time_t conn_t = time(NULL);
+        int act = wa_run_event_loop(&noise, &ws, &sess);
+        noise_free(&noise); ws_tls_close(&ws); OPENSSL_cleanse(&sess, sizeof(sess));
+        if (act == 1) { fail_streak = 0; backoff = 1; sleep(1); continue; }
+        if (act == 2) {
+            if (++fail_streak >= 5) { wa_emit_state("ERROR", "connection rejected"); return NULL; }
+            if ((v = tls_http_fetch_wa_ver(wa->host, wa->port))) g_wa_ver_tertiary = v;
+        } else {
+            fail_streak = 0;
+            if (time(NULL) - conn_t >= 30) backoff = 1;
+        }
+        sleep((unsigned int)backoff);
+        backoff = backoff < 32 ? backoff * 2 : 32;
     }
     return NULL;
 }

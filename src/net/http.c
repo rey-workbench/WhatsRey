@@ -71,3 +71,26 @@ int tls_http_post(const char *host, uint16_t port, const char *path,
                   uint8_t **resp_out, size_t *resp_len) {
     return http_do("POST", host, port, path, req_body, req_len, resp_out, resp_len);
 }
+
+uint32_t tls_http_fetch_wa_ver(const char *host, uint16_t port) {
+    if (net_has_crlf(host)) return 0;
+    ws_tls_t ws;
+    if (net_tcp_tls_connect(&ws, host, port) != 0) return 0;
+    char req[512], buf[8192];
+    int rlen = snprintf(req, sizeof(req), "HEAD / HTTP/1.0\r\nHost: %s\r\n\r\n", host);
+    size_t len = 0;
+    if (rlen > 0 && (size_t)rlen < sizeof(req) &&
+        net_ssl_write_exact(ws.ssl, (uint8_t *)req, (size_t)rlen) == 0) {
+        while (len + 1 < sizeof(buf)) {
+            int n = SSL_read(ws.ssl, buf + len, (int)(sizeof(buf) - 1 - len));
+            if (n <= 0) break;
+            len += (size_t)n;
+        }
+    }
+    ws_tls_close(&ws);
+    buf[len] = '\0';
+    const char *p = strstr(buf, "cv=");
+    if (!p) return 0;
+    unsigned long v = strtoul(p + 3, NULL, 10);
+    return v > 1000000000UL ? (uint32_t)v : 0;
+}

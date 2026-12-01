@@ -1,13 +1,15 @@
 #include "pb.h"
 #include "config/app.h"
 
+uint32_t g_wa_ver_tertiary = WA_VER_TERTIARY;
+
 int pb_build_ua_webinfo(pb_buf_t *ua, pb_buf_t *webinfo) {
     pb_buf_t appver;
     pb_buf_init(&appver);
     int rc = 0;
     rc |= pb_write_u32(&appver, 1, WA_VER_PRIMARY);
     rc |= pb_write_u32(&appver, 2, WA_VER_SECONDARY);
-    rc |= pb_write_u32(&appver, 3, WA_VER_TERTIARY);
+    rc |= pb_write_u32(&appver, 3, g_wa_ver_tertiary);
 
     rc |= pb_write_u32(ua, 1, 14); /* WEB */
     rc |= pb_write_bytes(ua, 2, appver.data, appver.len);

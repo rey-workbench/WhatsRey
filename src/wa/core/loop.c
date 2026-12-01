@@ -45,9 +45,9 @@ int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess) {
         if (wa_node_decode(pt, pt_len, &node) == 0) {
             int act = wa_handle_node(noise, ws, node, sess);
             wa_node_free(node);
-            if (act == 1) {
+            if (act != 0) {
                 free(pt);
-                return 1;
+                return act;
             }
         } else {
             LOG_W("wab", "decode failed (len=%zu, flags=0x%02x)", pt_len, pt_len ? pt[0] : 0);

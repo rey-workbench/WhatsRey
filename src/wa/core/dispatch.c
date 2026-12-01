@@ -50,10 +50,12 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     wa_node_dump(node, 0);
     if (strcmp(node->tag, "failure") == 0) {
         const char *r = wa_node_get_attr(node, "reason");
-        if (r && (!strcmp(r, "401") || !strcmp(r, "403") || !strcmp(r, "405"))) {
+        if (r && (!strcmp(r, "401") || !strcmp(r, "403"))) {
             session_clear(); wa_emit_state("DISCONNECTED", "logged out, re-pairing");
-        } else wa_emit_state("DISCONNECTED", "login failed, retrying");
-        return 1;
+            return 1;
+        }
+        wa_emit_state("DISCONNECTED", (r && !strcmp(r, "405")) ? "client outdated (405)" : "login failed");
+        return 2;
     }
     if (strcmp(node->tag, "stream:error") == 0) {
         const char *code = wa_node_get_attr(node, "code");

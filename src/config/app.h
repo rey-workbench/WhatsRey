@@ -15,7 +15,10 @@
 /* WhatsApp Web client version */
 #define WA_VER_PRIMARY   2U
 #define WA_VER_SECONDARY 3000U
-#define WA_VER_TERTIARY  1043857760U
-#define WA_VER_STR       "2.3000.1043857760"
+#define WA_VER_TERTIARY  1056616254U
+#define WA_VER_STR       "2.3000.1056616254"
+
+#include <stdint.h>
+extern uint32_t g_wa_ver_tertiary;
 
 #endif
