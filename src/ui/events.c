@@ -3,9 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef __GLIBC__
-#include <malloc.h>
-#endif
 typedef struct { int kind; char a[512]; char b[128]; } ui_msg_t;
 static volatile int g_refresh_pending = 0;
 void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; }
@@ -78,9 +75,6 @@ static gboolean on_idle_msg(gpointer data) {
             __sync_lock_release(&g_refresh_pending);
             if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
             ui_render_contacts(); ui_update_chat_header(); ui_render_messages();
-#ifdef __GLIBC__
-            malloc_trim(0);
-#endif
         } else if (app && !focused) {
             GNotification *n = g_notification_new(m->a[0] ? m->a : APP_NAME);
             g_notification_set_body(n, m->b); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);
@@ -91,7 +85,7 @@ static gboolean on_idle_msg(gpointer data) {
 static void post_msg(int kind, const char *a, const char *b) {
     ui_msg_t *m = calloc(1, sizeof(*m)); if (!m) return;
     m->kind = kind; if (a) snprintf(m->a, sizeof(m->a), "%s", a); if (b) snprintf(m->b, sizeof(m->b), "%s", b);
-    if (kind == 3) g_timeout_add(40, on_idle_msg, m); else g_idle_add(on_idle_msg, m);
+    if (kind == 3) g_timeout_add(300, on_idle_msg, m); else g_idle_add(on_idle_msg, m);
 }
 void ui_gtk_set_state(const char *state, const char *jid) { post_msg(0, state, jid); }
 void ui_gtk_set_qr(const char *qr_payload) { post_msg(1, qr_payload, NULL); }

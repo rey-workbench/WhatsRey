@@ -16,7 +16,7 @@ static void handle_success(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t 
     wa_node_t *pr = wa_node_new("presence");
     wa_node_set_attr(pr, "type", "available"); wa_node_set_attr(pr, "name", APP_NAME);
     wa_send_node(noise, ws, pr); wa_node_free(pr);
-    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws);
+    LOG_I("wa", "logged in (%s)", jid_buf); wa_request_appstate_sync(noise, ws); wa_request_media_conn(noise, ws); wa_prefetch_start();
 }
 static void handle_stanza_ack(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, const wa_session_t *sess) {
     const char *id = wa_node_get_attr(node, "id"), *from = wa_node_get_attr(node, "from");

@@ -40,9 +40,11 @@ void ui_render_contacts(void) {
         gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_badge), total_unread > 0);
     }
     GtkWidget *active_row = NULL;
-    for (size_t i = 0; i < n; ++i) {
+    size_t shown = 0;
+    for (size_t i = 0; i < n && shown < 100; ++i) {
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
         if ((g_ui.filter_mode == 1 && !is_grp) || (g_ui.filter_mode == 2 && is_grp)) continue;
+        ++shown;
         char disp[128], pp[576], tstr[16];
         if (cs[i].name[0]) snprintf(disp, sizeof(disp), "%s", cs[i].name); else ui_format_jid(cs[i].jid, disp, sizeof(disp));
         store_jid_path("pp_", cs[i].jid, ".jpg", pp, sizeof(pp)); ui_fmt_contact_time(cs[i].last_ts, tstr, sizeof(tstr));

@@ -77,6 +77,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     if (rd_jid[0]) wa_send_read_receipts(noise, ws, rd_jid);
     if (cs_jid[0]) wa_send_chatstate(noise, ws, sess, cs_jid, cs_comp);
     if (pc_ph[0]) wa_request_pairing_code(noise, ws, sess, pc_ph);
+    wa_prefetch_tick(noise, ws);
     if (!has_msg) return;
     char jid[160]; snprintf(jid, sizeof(jid), strchr(it.jid, '@') ? "%s" : "%s@s.whatsapp.net", it.jid);
     if (strstr(jid, "@g.us") && !it.is_media && !it.act) { wa_send_group_text(noise, ws, sess, jid, it.text); return; }

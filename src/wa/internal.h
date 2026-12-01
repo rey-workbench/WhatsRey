@@ -37,6 +37,8 @@ void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char 
                          const uint8_t *pt, size_t pt_len);
 void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
+void wa_prefetch_start(void);
+void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws);
 void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid);
 void wa_handle_group_meta_iq(const wa_node_t *node);
 void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,

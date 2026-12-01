@@ -4,7 +4,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#define AVATAR_CACHE_CAP 32
+#define AVATAR_CACHE_CAP 256
 
 typedef struct {
     char path[256];
