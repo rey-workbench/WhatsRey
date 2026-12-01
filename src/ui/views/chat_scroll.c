@@ -49,3 +49,16 @@ GtkWidget *ui_build_chat_view(void) {
     gtk_overlay_add_overlay(GTK_OVERLAY(ov), sw); ui_attach_scroll_fab(ov, GTK_SCROLLED_WINDOW(sw));
     return ov;
 }
+
+static guint g_typ_tmr = 0;
+static gboolean on_typ_expire(gpointer d) {
+    (void)d; g_typ_tmr = 0; ui_render_contacts(); ui_update_chat_header(); return G_SOURCE_REMOVE;
+}
+const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ) {
+    int ps = WA_PRES_UNKNOWN; int64_t ls = 0; *typ = 0; *st = 0;
+    if (store_get_presence(c->jid, &ps, &ls) == 0 && (ps == WA_PRES_COMPOSING || ps == WA_PRES_RECORDING)) {
+        if (!g_typ_tmr) g_typ_tmr = g_timeout_add_seconds(16, on_typ_expire, NULL);
+        *typ = 1; return ps == WA_PRES_RECORDING ? "merekam audio..." : "mengetik...";
+    }
+    *st = store_get_last_msg_status(c->jid); return c->last_msg;
+}

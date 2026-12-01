@@ -62,6 +62,7 @@ GtkWidget *ui_build_sidebar(void) {
     GtkWidget *sw = gtk_scrolled_window_new(), *lb = gtk_list_box_new();
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_vexpand(sw, TRUE); gtk_widget_add_css_class(lb, "wa-list");
+    gtk_widget_set_focus_on_click(lb, FALSE);
     g_signal_connect(lb, "row-selected", G_CALLBACK(ui_on_row_selected), NULL);
     GtkGesture *clk = gtk_gesture_click_new();
     g_signal_connect(clk, "pressed", G_CALLBACK(on_lb_press), NULL);
@@ -69,12 +70,18 @@ GtkWidget *ui_build_sidebar(void) {
     g_ui.lb_contacts = GTK_LIST_BOX(lb); gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), lb);
     gtk_box_append(GTK_BOX(side), sw); return side;
 }
-static gboolean focus_composer_idle(gpointer d) { (void)d; if (g_ui.ent_msg) gtk_widget_grab_focus(g_ui.ent_msg); return G_SOURCE_REMOVE; }
+static gboolean focus_composer_idle(gpointer d) {
+    (void)d;
+    if (!g_ui.ent_msg) return G_SOURCE_REMOVE;
+    GtkRoot *r = gtk_widget_get_root(g_ui.ent_msg);
+    if (r && GTK_IS_WINDOW(r)) gtk_window_set_focus(GTK_WINDOW(r), g_ui.ent_msg);
+    gtk_widget_grab_focus(g_ui.ent_msg); return G_SOURCE_REMOVE;
+}
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
-    if (strcmp(g_ui.active_jid, jid) == 0) { g_idle_add(focus_composer_idle, NULL); return; }
+    if (strcmp(g_ui.active_jid, jid) == 0) { focus_composer_idle(NULL); return; }
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
-    ui_update_chat_header(); ui_render_messages(); g_idle_add(focus_composer_idle, NULL);
+    ui_update_chat_header(); ui_render_messages(); focus_composer_idle(NULL); g_idle_add(focus_composer_idle, NULL);
     char disp[128], pp[576], gm[8] = {0};
     if (strstr(jid, "@g.us")) wa_group_get_members(jid, gm, sizeof(gm));
     if ((store_get_contact_name(jid, disp, sizeof(disp)) != 0 || (strstr(jid, "@g.us") && !gm[0])) && g_ui.lookup_cb) g_ui.lookup_cb(jid);
@@ -82,17 +89,4 @@ void ui_select_chat(const char *jid) {
     if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) g_ui.pp_cb(jid);
     if (g_ui.presence_cb) g_ui.presence_cb(jid);
     if (g_ui.read_cb) g_ui.read_cb(jid);
-}
-
-static guint g_typ_tmr = 0;
-static gboolean on_typ_expire(gpointer d) {
-    (void)d; g_typ_tmr = 0; ui_render_contacts(); ui_update_chat_header(); return G_SOURCE_REMOVE;
-}
-const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ) {
-    int ps = WA_PRES_UNKNOWN; int64_t ls = 0; *typ = 0; *st = 0;
-    if (store_get_presence(c->jid, &ps, &ls) == 0 && (ps == WA_PRES_COMPOSING || ps == WA_PRES_RECORDING)) {
-        if (!g_typ_tmr) g_typ_tmr = g_timeout_add_seconds(16, on_typ_expire, NULL);
-        *typ = 1; return ps == WA_PRES_RECORDING ? "merekam audio..." : "mengetik...";
-    }
-    *st = store_get_last_msg_status(c->jid); return c->last_msg;
 }

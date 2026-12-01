@@ -89,7 +89,7 @@ void ui_render_contacts(void) {
         set_unread_lbl(ub, c->unread); gtk_widget_set_valign(ub, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(top), ln); gtk_box_append(GTK_BOX(top), lt);
         gtk_box_append(GTK_BOX(bot), tk); gtk_box_append(GTK_BOX(bot), lp); gtk_box_append(GTK_BOX(bot), ub);
         gtk_box_append(GTK_BOX(vb), top); gtk_box_append(GTK_BOX(vb), bot); gtk_box_append(GTK_BOX(hb), vb);
-        GtkWidget *row = gtk_list_box_row_new(); gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);
+        GtkWidget *row = gtk_list_box_row_new(); gtk_widget_set_focusable(row, FALSE); gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hb);
         g_object_set_data_full(G_OBJECT(row), "jid", strdup(c->jid), free); gtk_list_box_append(g_ui.lb_contacts, row);
         g_srows[g_srow_n++] = (srow_t){ .h = hash_row(disp, tstr, pv, c->unread, g_file_test(pp, G_FILE_TEST_EXISTS), st ^ (typ << 8)), .row = row, .ln = ln, .lt = lt, .lp = lp, .ub = ub, .tk = tk };
         snprintf(g_srows[g_srow_n - 1].jid, 128, "%s", c->jid);
