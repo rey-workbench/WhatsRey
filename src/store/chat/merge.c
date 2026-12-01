@@ -48,6 +48,14 @@ void store_merge_jid(const char *old_jid, const char *new_jid) {
         }
         changed = 1;
     }
-    if (changed) store_save_locked();
+    if (changed) {
+        char k[160];
+        snprintf(k, sizeof(k), "c:%s", old_jid); kv_del(k);
+        snprintf(k, sizeof(k), "m:%s\x1F", old_jid); kv_del_prefix(k);
+        for (size_t i = 0; i < g_contact_count; ++i)
+            if (strcmp(g_contacts[i].jid, new_jid) == 0) { store_put_contact_kv(&g_contacts[i]); break; }
+        for (size_t i = 0; i < g_msg_count; ++i)
+            if (strcmp(g_msgs[i].jid, new_jid) == 0) store_put_msg_kv(&g_msgs[i]);
+    }
     pthread_mutex_unlock(&g_store_mu);
 }

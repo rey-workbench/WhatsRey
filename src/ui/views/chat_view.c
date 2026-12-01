@@ -39,8 +39,8 @@ void ui_render_messages(void) {
     static uint64_t last_hash = 0;
     if (!g_ui.box_chat) return;
     if (strcmp(g_ui.active_jid, g_chat_jid) != 0) { g_chat_lim = 30; snprintf(g_chat_jid, sizeof(g_chat_jid), "%s", g_ui.active_jid); }
-    wa_chat_msg_t *msgs = g_ui.active_jid[0] ? malloc(257 * sizeof(*msgs)) : NULL;
     size_t cap = (size_t)(g_chat_lim < 256 ? g_chat_lim + 1 : 256);
+    wa_chat_msg_t *msgs = g_ui.active_jid[0] ? malloc(cap * sizeof(*msgs)) : NULL;
     size_t n = msgs ? store_get_messages(g_ui.active_jid, msgs, cap) : 0;
     int has_more = (g_chat_lim < 256 && n > (size_t)g_chat_lim);
     size_t st = has_more ? 1 : 0;

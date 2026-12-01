@@ -75,7 +75,7 @@ void ui_show_media_preview(GtkWindow *parent, const char *filepath); void ui_sho
 GtkWidget *ui_build_rec_bar(GtkWidget *pill);
 void ui_on_voice_clicked(GtkButton *btn, gpointer data);
 GtkWidget *ui_make_avatar(const char *pp_path, int size);
-GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h);
+GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h); GdkTexture *ui_peek_thumb_tex(const char *path);
 
 void ui_format_jid(const char *jid, char *out, size_t cap);
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap);

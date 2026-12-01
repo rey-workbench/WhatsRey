@@ -6,13 +6,7 @@
 
 #define AVATAR_CACHE_CAP 256
 #define THUMB_CACHE_CAP  128
-
-typedef struct {
-    char path[256];
-    time_t mtime;
-    GdkTexture *tex;
-} avatar_slot_t;
-
+typedef struct { char path[256]; time_t mtime; GdkTexture *tex; } avatar_slot_t;
 static avatar_slot_t g_av_cache[AVATAR_CACHE_CAP] = {0}, g_th_cache[THUMB_CACHE_CAP] = {0};
 static size_t g_av_next = 0, g_th_next = 0;
 
@@ -51,6 +45,11 @@ static GdkTexture *load_cached_tex(avatar_slot_t *cache, size_t cap, size_t *nex
     return t;
 }
 
+GdkTexture *ui_peek_thumb_tex(const char *path) {
+    for (size_t i = 0; path && path[0] && i < THUMB_CACHE_CAP; ++i)
+        if (g_th_cache[i].tex && strcmp(g_th_cache[i].path, path) == 0) return g_th_cache[i].tex;
+    return NULL;
+}
 GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h) {
     return load_cached_tex(g_th_cache, THUMB_CACHE_CAP, &g_th_next, path, max_w, max_h);
 }

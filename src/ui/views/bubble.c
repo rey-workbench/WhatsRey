@@ -30,14 +30,22 @@ static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer 
     ui_show_image_viewer(GTK_WINDOW(gtk_widget_get_root(w)), d);
 }
 
+typedef struct { GtkPicture *pic; char path[192]; int lim; } img_job_t;
+static gboolean load_img_idle(gpointer d) {
+    img_job_t *j = d;
+    if (GTK_IS_PICTURE(j->pic) && gtk_widget_get_parent(GTK_WIDGET(j->pic))) {
+        GdkTexture *t = ui_load_thumb_tex(j->path, j->lim, j->lim);
+        if (t) { gtk_picture_set_paintable(j->pic, GDK_PAINTABLE(t)); gtk_widget_set_size_request(GTK_WIDGET(j->pic), gdk_texture_get_width(t), gdk_texture_get_height(t)); }
+    }
+    g_object_unref(j->pic); free(j); return G_SOURCE_REMOVE;
+}
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
-    int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
-    int is_stk = (strncmp(m->text, "[Stiker]", 8) == 0);
+    int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS)), is_stk = (strncmp(m->text, "[Stiker]", 8) == 0);
     if (has_f && (strncmp(m->text, "[Gambar]", 8) == 0 || is_stk)) {
-        int lim = is_stk ? 150 : 260;
-        GdkTexture *tex = ui_load_thumb_tex(m->media_path, lim, lim);
-        GtkWidget *pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new_for_filename(m->media_path);
+        int lim = is_stk ? 150 : 260; GdkTexture *tex = ui_peek_thumb_tex(m->media_path);
+        GtkWidget *pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new();
         gtk_widget_set_size_request(pic, tex ? gdk_texture_get_width(tex) : (is_stk ? 150 : 240), tex ? gdk_texture_get_height(tex) : (is_stk ? 150 : 170));
+        if (!tex) { img_job_t *j = calloc(1, sizeof(*j)); if (j) { j->pic = GTK_PICTURE(g_object_ref(pic)); j->lim = lim; snprintf(j->path, sizeof(j->path), "%s", m->media_path); g_idle_add(load_img_idle, j); } }
         gtk_widget_add_css_class(pic, "bubble-img"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN);
         gtk_widget_set_cursor_from_name(pic, "pointer");
         GtkGesture *g = gtk_gesture_click_new();

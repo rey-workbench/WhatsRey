@@ -48,6 +48,8 @@ int kv_get_alloc(const char *key, void **out, size_t *out_len);
 int kv_put(const char *key, const void *src, size_t len);
 int kv_del(const char *key);
 void kv_del_prefix(const char *prefix);
+typedef void (*kv_scan_fn)(const char *key, size_t klen, const void *val, size_t vlen, void *ctx);
+void kv_scan_prefix(const char *prefix, kv_scan_fn cb, void *ctx);
 void store_upsert_contact(const char *jid, const char *name);
 void store_update_contact_name(const char *jid, const char *name);
 void store_merge_jid(const char *old_jid, const char *new_jid);
