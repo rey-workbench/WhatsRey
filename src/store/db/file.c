@@ -1,4 +1,4 @@
-#include "internal.h"
+#include "store/internal.h"
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -32,7 +32,7 @@ int store_ensure_msgs_locked(size_t need) {
     g_msgs = p; g_msg_cap = nc; return 0;
 }
 
-FILE *store_open_private(const char *path) {
+static FILE *store_open_private(const char *path) {
 #ifdef _WIN32
     int fd = _open(path, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, 0600);
     FILE *file = fd >= 0 ? _fdopen(fd, "wb") : NULL;
@@ -46,7 +46,7 @@ FILE *store_open_private(const char *path) {
     return file;
 }
 
-int store_commit_file(FILE *file, int ok, const char *tmp, const char *path) {
+static int store_commit_file(FILE *file, int ok, const char *tmp, const char *path) {
     if (fclose(file) != 0) ok = 0;
 #ifdef _WIN32
     if (ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) return 0;
@@ -64,12 +64,4 @@ int store_write_atomic(const char *path, const void *buf, size_t len) {
     if (!f) return -1;
     int ok = (len == 0 || fwrite(buf, 1, len, f) == len);
     return store_commit_file(f, ok, tmp, path);
-}
-
-int store_read_exact(const char *path, void *buf, size_t len) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return -1;
-    size_t n = fread(buf, 1, len, f);
-    fclose(f);
-    return n == len ? 0 : -1;
 }

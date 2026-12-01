@@ -11,8 +11,7 @@ static int g_lid_loaded = 0;
 static void lid_load(void) {
     if (g_lid_loaded) return;
     g_lid_loaded = 1;
-    char p[576]; store_path("lid_map.bin", p, sizeof(p));
-    if (store_read_exact(p, &g_lid, sizeof(g_lid)) != 0 || g_lid.cnt > LID_MAP_MAX) memset(&g_lid, 0, sizeof(g_lid));
+    if (kv_get("lid_map", &g_lid, sizeof(g_lid), NULL) != 0 || g_lid.cnt > LID_MAP_MAX) memset(&g_lid, 0, sizeof(g_lid));
 }
 
 static void strip_lid_dev(const char *in, char *out, size_t cap) {
@@ -33,8 +32,7 @@ void hist_lid_add(const char *lid, const char *pn) {
     snprintf(g_lid.map[g_lid.cnt].lid, 64, "%s", nl);
     snprintf(g_lid.map[g_lid.cnt].pn, 64, "%s", np);
     g_lid.cnt++;
-    char p[576]; store_path("lid_map.bin", p, sizeof(p));
-    store_write_atomic(p, &g_lid, sizeof(g_lid));
+    kv_put("lid_map", &g_lid, sizeof(g_lid));
 }
 
 const char *hist_resolve_jid(const char *jid) {

@@ -17,7 +17,6 @@ typedef struct {
 void wa_set_events(const wa_events_t *ev);
 void wa_emit_state(const char *state, const char *detail);
 void wa_emit_qr(const char *qr_payload);
-void wa_emit_log(const char *line);
 void wa_emit_refresh(void);
 void wa_emit_notify(const char *title, const char *body);
 
@@ -28,6 +27,7 @@ typedef struct {
     char jid[160];
     char text[1024];
     char filepath[512];
+    char resend_id[64];
 } wa_pending_t;
 
 extern wa_pending_t g_wa_pending;
@@ -66,5 +66,6 @@ void *wa_worker(void *arg);
 int wa_run_event_loop(noise_ctx_t *noise, ws_tls_t *ws, wa_session_t *sess);
 void wa_request_reset(void);
 void wa_updater_start(void);
+void wa_group_get_members(const char *gid, char *out, size_t cap);
 
 #endif

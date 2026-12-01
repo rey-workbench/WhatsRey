@@ -1,14 +1,12 @@
 #ifndef WA_SESSION_H
 #define WA_SESSION_H
 
+#include "config/app.h"
 #include "crypto/noise/noise.h"
 #include "crypto/signal/signal.h"
 #include <stddef.h>
 #include <stdint.h>
 
-#define WA_SESSION_FILE "session.bin"
-#define WA_PREKEY_FILE  "prekeys.bin"
-#define WA_ADV_ACC_FILE "adv_account.bin"
 #define WA_SESSION_MAGIC 0x53424157U /* "WABS" */
 #define WA_PREKEY_COUNT  16
 

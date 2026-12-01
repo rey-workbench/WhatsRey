@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char g_mhost[128] = "mmg.whatsapp.net";
+static char g_mhost[128] = WA_MMG_HOST;
 static char g_mauth[512] = {0};
 
 void wa_request_media_conn(noise_ctx_t *noise, ws_tls_t *ws) {
@@ -21,8 +21,12 @@ void wa_handle_media_conn_iq(const wa_node_t *node) {
     if (!mc) return;
     const char *auth = wa_node_get_attr(mc, "auth");
     if (auth && auth[0]) snprintf(g_mauth, sizeof(g_mauth), "%s", auth);
-    const wa_node_t *h = wa_node_find_child(mc, "host");
-    const char *hn = wa_node_get_attr(h, "hostname");
+    const wa_node_t *fb = wa_node_find_child(mc, "host"), *pick = NULL;
+    for (size_t i = 0; i < mc->child_count; ++i) {
+        const wa_node_t *c = mc->children[i];
+        if (c && strcmp(c->tag, "host") == 0 && wa_node_find_child(c, "upload")) { pick = c; break; }
+    }
+    const char *hn = wa_node_get_attr(pick ? pick : fb, "hostname");
     if (hn && hn[0]) snprintf(g_mhost, sizeof(g_mhost), "%s", hn);
 }
 
@@ -55,7 +59,10 @@ static int json_get_str(const char *json, const char *key, char *out, size_t cap
     p += strlen(pat);
     size_t j = 0;
     while (*p && *p != '"' && j + 1 < cap) {
-        if (*p == '\\' && p[1]) { p++; out[j++] = *p++; }
+        if (*p == '\\' && p[1] == 'u' && p[2] == '0' && p[3] == '0' && p[4] && p[5]) {
+            char hx[3] = {p[4], p[5], '\0'};
+            out[j++] = (char)strtol(hx, NULL, 16); p += 6;
+        } else if (*p == '\\' && p[1]) { p++; out[j++] = *p++; }
         else out[j++] = *p++;
     }
     out[j] = '\0';
@@ -77,6 +84,8 @@ int wa_media_upload(wa_media_type_t type, const wa_media_enc_t *enc,
     if (tls_http_post(g_mhost, 443, path, enc->enc_data, enc->enc_len, &resp, &rlen) != 0) return -1;
     int ok = (json_get_str((char *)resp, "url", url_out, ucap) == 0 &&
               json_get_str((char *)resp, "direct_path", dp_out, dcap) == 0);
+    if (ok) LOG_I("media", "uploaded url=%s dp=%s", url_out, dp_out);
+    else LOG_E("media", "upload bad json: %.200s", resp ? (char *)resp : "");
     free(resp);
     return ok ? 0 : -1;
 }

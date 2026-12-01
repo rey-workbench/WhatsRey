@@ -2,7 +2,7 @@
 
 ## 1. Core Stack & Vendor Policy
 - **Language**: Native C11 (`-std=c11 -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2`).
-- **System libraries only**: `openssl`, `zlib`, `pthread`, `gtk4`, `cairo` (+ native Linux audio `parecord`/`arecord` for PTT).
+- **System libraries only**: `openssl`, `zlib`, `pthread`, `gtk4`, `cairo`, `lmdb` (+ native Linux audio `parecord`/`arecord` for PTT).
 - **Zero new vendor dependencies** without explicit user confirmation. Only `vendor/qrcodegen.{c,h}` is vendored.
 
 ## 2. Hard File Size Limit (<= 100 Lines)
@@ -28,7 +28,11 @@ src/
 ├── crypto/
 │   ├── noise/       # noise.h, internal.h, dh.c, ed_math.c, xeddsa.c, gcm.c, state.c, frame.c, handshake.c
 │   └── signal/      # signal.h, internal.h, kdf.c, cbc.c, outbound.c, encrypt.c, decrypt.c, pkmsg.c, text.c, history.c, media_enc.c, media_pb.c
-├── store/           # store.h, session.h, internal.h, io.c, contacts.c, messages.c, merge.c, presence.c, session_io.c, session_store.c
+├── store/
+│   ├── store.h, session.h, internal.h
+│   ├── db/          # lmdb.c, path.c, file.c, log.c
+│   ├── chat/        # io.c, contacts.c, messages.c, actions.c, merge.c, presence.c, book.c
+│   └── session/     # io.c, prekeys.c
 ├── wa/
 │   ├── wa.h, internal.h
 │   ├── core/        # worker.c, loop.c, dispatch.c, events.c, outbox.c
@@ -48,7 +52,7 @@ src/
 
 ## 5. Protocol & Security Hygiene
 - Mirror **WhiskeySockets/Baileys** semantics for WhatsApp MD (Noise XX multi-frame buffer, Signal Double Ratchet, HistorySync LID/PN merge, AppState `critical_unblock_low`, `<presence>`/`<chatstate>`, `<ack>`/`<receipt>` ticks, `media_conn` + MMS).
-- Persist sensitive files (`session.bin`, `store.bin`, `appstate_keys.bin`, Signal sessions) with mode `0600` and atomic `.tmp` + `rename()`.
+- Persist sensitive state (`whatsrey.mdb`) with mode `0600`.
 - Zero sensitive memory with `OPENSSL_cleanse()` on teardown.
 - Preserve backwards compatibility or auto-migrate `store.bin` versions so code changes do not force QR re-scan.
 

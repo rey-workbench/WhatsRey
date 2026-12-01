@@ -4,9 +4,6 @@
 #include "store/store.h"
 #include <stdio.h>
 #include <string.h>
-void ui_on_copy_qr(GtkButton *btn, gpointer data) {
-    (void)data; if (g_ui.qr_text[0]) gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), g_ui.qr_text);
-}
 void ui_on_reset_session(GtkButton *btn, gpointer data) {
     (void)btn; (void)data; wa_request_reset(); g_ui.active_jid[0] = '\0';
     ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "Memuat ulang sesi...");

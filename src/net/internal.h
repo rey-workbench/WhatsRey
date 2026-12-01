@@ -2,6 +2,7 @@
 #define NET_INTERNAL_H
 
 #include "net.h"
+#include "config/app.h"
 
 net_socket_t net_socket_connect(const char *host, uint16_t port);
 void net_socket_close(net_socket_t fd);

@@ -23,7 +23,6 @@ typedef struct {
     GtkScrolledWindow *sw_chat;
     GtkTextView *tv_logs;
 
-    char qr_text[512];
     uint8_t qr_modules[qrcodegen_BUFFER_LEN_MAX];
     bool has_qr;
     bool rendering_contacts;
@@ -75,7 +74,6 @@ void ui_render_messages(void);
 void ui_update_chat_header(void);
 void ui_select_chat(const char *jid);
 
-void ui_on_copy_qr(GtkButton *btn, gpointer data);
 void ui_on_reset_session(GtkButton *btn, gpointer data);
 void ui_on_toggle_add(GtkButton *btn, gpointer data);
 void ui_on_toggle_logs(GtkButton *btn, gpointer data);

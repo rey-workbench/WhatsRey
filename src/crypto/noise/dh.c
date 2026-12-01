@@ -4,15 +4,6 @@
 #include <openssl/hmac.h>
 #include <string.h>
 
-void noise_sha256_raw(const uint8_t *data, size_t len, uint8_t out[32]) {
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    unsigned int olen = 0;
-    EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);
-    EVP_DigestUpdate(ctx, data, len);
-    EVP_DigestFinal_ex(ctx, out, &olen);
-    EVP_MD_CTX_free(ctx);
-}
-
 void noise_sha512_raw(const uint8_t *data, size_t len, uint8_t out[64]) {
     EVP_MD_CTX *ctx = EVP_MD_CTX_new();
     unsigned int olen = 0;

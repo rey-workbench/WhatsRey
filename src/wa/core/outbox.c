@@ -83,14 +83,15 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     if (strstr(jid, "@g.us") && !it.is_media && !it.act) { wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
     if (session_load_sig(jid, &sig) == 0) {
-        if (it.act) wa_send_encrypted_action(noise, ws, sess, jid, &sig, it.act, it.target_id, it.target_from_me, it.text);
+        if (it.act < 0) wa_resend_encrypted_text(noise, ws, sess, jid, &sig, it.target_id, it.text);
+        else if (it.act) wa_send_encrypted_action(noise, ws, sess, jid, &sig, it.act, it.target_id, it.target_from_me, it.text);
         else if (it.is_media) wa_send_media_file(noise, ws, sess, jid, &sig, it.filepath, it.is_ptt, it.text);
         else wa_send_encrypted_text(noise, ws, sess, jid, &sig, it.text);
         return;
     }
     g_wa_pending.active = 1; g_wa_pending.is_media = it.is_media; g_wa_pending.is_ptt = it.is_ptt;
-    snprintf(g_wa_pending.jid, sizeof(g_wa_pending.jid), "%s", jid);
-    snprintf(g_wa_pending.text, sizeof(g_wa_pending.text), "%s", it.text);
+    snprintf(g_wa_pending.resend_id, sizeof(g_wa_pending.resend_id), "%.63s", it.act < 0 ? it.target_id : "");
+    snprintf(g_wa_pending.jid, sizeof(g_wa_pending.jid), "%s", jid); snprintf(g_wa_pending.text, sizeof(g_wa_pending.text), "%s", it.text);
     snprintf(g_wa_pending.filepath, sizeof(g_wa_pending.filepath), "%s", it.filepath);
     wa_node_t *iq = wa_node_new("iq"), *key = wa_node_new("key"), *usr = wa_node_new("user");
     wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "get");

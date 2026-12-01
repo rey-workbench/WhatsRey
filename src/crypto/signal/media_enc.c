@@ -11,11 +11,28 @@ static int sha256_buf(const uint8_t *data, size_t len, uint8_t out[32]) {
     return EVP_Digest(data, len, out, &olen, EVP_sha256(), NULL) == 1 ? 0 : -1;
 }
 
+static void detect_img_dim(const uint8_t *b, size_t n, uint32_t *w, uint32_t *h) {
+    if (n >= 24 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+        *w = ((uint32_t)b[16] << 24) | ((uint32_t)b[17] << 16) | ((uint32_t)b[18] << 8) | b[19];
+        *h = ((uint32_t)b[20] << 24) | ((uint32_t)b[21] << 16) | ((uint32_t)b[22] << 8) | b[23];
+    } else if (n >= 4 && b[0] == 0xFF && b[1] == 0xD8) {
+        for (size_t i = 2; i + 9 < n;) {
+            if (b[i] != 0xFF) { i++; continue; }
+            uint8_t m = b[i + 1];
+            if (m == 0xC0 || m == 0xC2) { *h = ((uint32_t)b[i + 5] << 8) | b[i + 6]; *w = ((uint32_t)b[i + 7] << 8) | b[i + 8]; return; }
+            size_t sl = ((size_t)b[i + 2] << 8) | b[i + 3];
+            if (sl < 2) break;
+            i += 2 + sl;
+        }
+    }
+}
+
 int signal_encrypt_media(const uint8_t *plain, size_t plain_len,
                          const char *hkdf_info, wa_media_enc_t *out) {
     if (!plain || plain_len == 0 || !hkdf_info || !out) return -1;
     memset(out, 0, sizeof(*out));
     out->plain_len = plain_len;
+    detect_img_dim(plain, plain_len, &out->width, &out->height);
 
     if (RAND_bytes(out->media_key, 32) != 1 || sha256_buf(plain, plain_len, out->file_sha256) != 0)
         return -1;

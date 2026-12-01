@@ -8,7 +8,6 @@ extern const uint8_t NOISE_WA_MAGIC[4];
 
 typedef struct { BIGNUM *x, *y, *z, *t; } ed_pt_t;
 
-void noise_sha256_raw(const uint8_t *data, size_t len, uint8_t out[32]);
 void noise_sha512_raw(const uint8_t *data, size_t len, uint8_t out[64]);
 
 void ed_pt_init(ed_pt_t *p);

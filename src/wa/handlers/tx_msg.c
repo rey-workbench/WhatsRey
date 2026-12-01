@@ -1,17 +1,13 @@
 #include "wa/internal.h"
 #include "proto/protobuf/pb.h"
 #include "store/store.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 void wa_upload_prekeys(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
     wa_node_t *iq = wa_node_new("iq");
-    wa_node_set_attr(iq, "to", "s.whatsapp.net");
-    wa_node_set_attr(iq, "type", "set");
-    wa_node_set_attr(iq, "xmlns", "encrypt");
-    wa_node_set_attr(iq, "id", "upload_pk_1");
+    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "set");
+    wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "upload_pk_1");
 
     uint8_t reg_be[4], kt = 0x05;
     pb_write_be32(reg_be, sess->reg_id);
@@ -55,13 +51,17 @@ static int send_pb_stanza(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     uint8_t *ct = NULL; size_t ct_len = 0; int is_pkmsg = 0;
     if (signal_encrypt(sig, &sess->ident_kp, sess->reg_id, pt, pt_len, &ct, &ct_len, &is_pkmsg) != 0) return -1;
     session_save_sig(to_jid, sig);
-    snprintf(msg_id_out, id_cap, "3EB0%08X", wa_rand_u32());
+    if (!msg_id_out[0]) snprintf(msg_id_out, id_cap, "3EB0%08X", wa_rand_u32());
     wa_node_t *msg = wa_node_new("message"), *parts = wa_node_new("participants");
     wa_node_set_attr(msg, "id", msg_id_out); wa_node_set_attr(msg, "to", to_jid); wa_node_set_attr(msg, "type", "text");
     wa_node_add_child(parts, wa_make_enc_to_node(to_jid, ct, ct_len, is_pkmsg));
     free(ct);
     wa_md_append_fanout(parts, sess, to_jid, pt, pt_len);
     wa_node_add_child(msg, parts);
+    for (size_t i = 0; !is_pkmsg && i < parts->child_count; ++i) {
+        const char *et = wa_node_get_attr(wa_node_find_child(parts->children[i], "enc"), "type");
+        if (et && strcmp(et, "pkmsg") == 0) is_pkmsg = 1;
+    }
     if (is_pkmsg) {
         uint8_t abuf[1024]; size_t alen = session_load_adv_acc(abuf, sizeof(abuf));
         if (alen > 0) wa_node_add_child(msg, wa_make_bin_node("device-identity", abuf, alen));
@@ -70,18 +70,19 @@ static int send_pb_stanza(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     return 0;
 }
 
-void wa_send_encrypted_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
-                            const char *to_jid, wa_signal_session_t *sig, const char *text) {
-    uint8_t *pt = NULL; size_t pt_len = 0; char msg_id[32];
+static void send_text_id(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
+                         const char *to_jid, wa_signal_session_t *sig, const char *resend_id, const char *text) {
+    uint8_t *pt = NULL; size_t pt_len = 0; char msg_id[32] = {0};
+    if (resend_id && resend_id[0]) snprintf(msg_id, sizeof(msg_id), "%s", resend_id);
     if (signal_encode_text_msg(text, &pt, &pt_len) != 0) return;
     int rc = send_pb_stanza(noise, ws, sess, to_jid, sig, pt, pt_len, msg_id, sizeof(msg_id));
     free(pt);
-    if (rc != 0) return;
-    wa_note_tx(msg_id, to_jid, text);
-    LOG_I("tx", "%s: %s", to_jid, text);
-    store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, text);
-    wa_emit_refresh();
+    if (rc != 0 || (resend_id && resend_id[0])) return;
+    wa_note_tx(msg_id, to_jid, text); LOG_I("tx", "%s: %s", to_jid, text);
+    store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, text); wa_emit_refresh();
 }
+void wa_send_encrypted_text(noise_ctx_t *n, ws_tls_t *w, const wa_session_t *s, const char *j, wa_signal_session_t *g, const char *t) { send_text_id(n, w, s, j, g, NULL, t); }
+void wa_resend_encrypted_text(noise_ctx_t *n, ws_tls_t *w, const wa_session_t *s, const char *j, wa_signal_session_t *g, const char *id, const char *t) { send_text_id(n, w, s, j, g, id, t); }
 
 void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                               const char *to_jid, wa_signal_session_t *sig, int act,

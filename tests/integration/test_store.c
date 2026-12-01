@@ -43,7 +43,7 @@ static void test_session_permissions_and_clear(void) {
     assert(session_save(&s) == 0);
 
     char path[576];
-    store_path(WA_SESSION_FILE, path, sizeof(path));
+    store_path(WA_DB_FILE, path, sizeof(path));
     struct stat st;
     assert(stat(path, &st) == 0);
 #ifndef _WIN32

@@ -62,7 +62,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
             session_clear(); wa_emit_state("DISCONNECTED", "device removed, re-pairing");
             return 1;
         }
-        LOG_W("wa", "stream:error -> reconnecting with %s", WA_SESSION_FILE);
+        LOG_W("wa", "stream:error -> reconnecting with %s", WA_DB_FILE);
         return 1;
     }
     if (strcmp(node->tag, "success") == 0) { handle_success(noise, ws, node, sess); return 0; }
@@ -80,7 +80,8 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     }
 
     const char *xmlns = wa_node_get_attr(node, "xmlns"), *type = wa_node_get_attr(node, "type"), *iq_id = wa_node_get_attr(node, "id");
-    if (strcmp(node->tag, "iq") == 0 && type && strcmp(type, "result") == 0 && iq_id) {
+    if (strcmp(node->tag, "iq") == 0 && type && iq_id && (!strcmp(type, "result") || !strcmp(type, "error"))) {
+        if (!strcmp(type, "error")) { if (strncmp(iq_id, "gmeta_", 6) == 0) wa_handle_group_meta_iq(node); return 0; }
         if (strcmp(iq_id, "getkey_1") == 0 || strcmp(iq_id, "getkey_self") == 0) wa_handle_getkey_result(noise, ws, node, sess);
         else if (strcmp(iq_id, "usync_1") == 0) wa_handle_usync_result(node);
         else if (strncmp(iq_id, "pp_", 3) == 0) wa_handle_pp_result(node, iq_id + 3);
@@ -89,11 +90,9 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
         else if (strcmp(iq_id, "mconn_1") == 0) wa_handle_media_conn_iq(node);
         return 0;
     }
-    if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 &&
-        type && strcmp(type, "get") == 0 && iq_id) {
-        wa_node_t *pong = wa_node_new("iq");
-        wa_node_set_attr(pong, "to", "s.whatsapp.net"); wa_node_set_attr(pong, "type", "result");
-        wa_node_set_attr(pong, "id", iq_id);
+    if (strcmp(node->tag, "iq") == 0 && xmlns && strcmp(xmlns, "urn:xmpp:ping") == 0 && type && strcmp(type, "get") == 0 && iq_id) {
+        wa_node_t *pong = wa_node_new("iq"); wa_node_set_attr(pong, "to", "s.whatsapp.net");
+        wa_node_set_attr(pong, "type", "result"); wa_node_set_attr(pong, "id", iq_id);
         wa_send_node(noise, ws, pong); wa_node_free(pong);
     }
     return 0;

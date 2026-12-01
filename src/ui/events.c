@@ -40,7 +40,7 @@ static gboolean on_idle_msg(gpointer data) {
             g_ui.active_jid[0] = '\0';
             if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "auth");
             if (!strcmp(m->a, "RESET")) {
-                g_ui.has_qr = false; g_ui.qr_text[0] = '\0';
+                g_ui.has_qr = false;
                 if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
                 if (g_ui.lbl_pair_code) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_pair_code), FALSE);
                 if (g_ui.lbl_auth_status) gtk_label_set_text(g_ui.lbl_auth_status, m->b);
@@ -57,7 +57,6 @@ static gboolean on_idle_msg(gpointer data) {
         int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));
         set_sync_loading(loading, m->b[0] ? m->b : m->a);
     } else if (m->kind == 1) {
-        snprintf(g_ui.qr_text, sizeof(g_ui.qr_text), "%s", m->a);
         if (m->a[0]) {
             uint8_t tmp[qrcodegen_BUFFER_LEN_MAX];
             g_ui.has_qr = qrcodegen_encodeText(m->a, tmp, g_ui.qr_modules, qrcodegen_Ecc_LOW,

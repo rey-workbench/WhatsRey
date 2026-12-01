@@ -1,13 +1,28 @@
 #include "ui/internal.h"
+#include <stdio.h>
+#include <string.h>
 
 static GtkWidget *g_attach_pop = NULL;
+
+static int normalize_img_to_jpg(const char *src, char *out, size_t cap) {
+    const char *dot = strrchr(src, '.');
+    if (!dot || (g_ascii_strcasecmp(dot, ".png") && g_ascii_strcasecmp(dot, ".webp") &&
+                 g_ascii_strcasecmp(dot, ".gif") && g_ascii_strcasecmp(dot, ".jpg") &&
+                 g_ascii_strcasecmp(dot, ".jpeg"))) return 0;
+    GdkPixbuf *pb = gdk_pixbuf_new_from_file(src, NULL);
+    if (!pb) return 0;
+    snprintf(out, cap, "%s/whatsrey_send_%ld.jpg", g_get_tmp_dir(), (long)g_get_monotonic_time());
+    int ok = gdk_pixbuf_save(pb, out, "jpeg", NULL, "quality", "90", NULL);
+    g_object_unref(pb);
+    return ok ? 1 : 0;
+}
 
 static void on_picked(GObject *src, GAsyncResult *res, gpointer data) {
     GtkWindow *parent = data;
     GFile *f = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(src), res, NULL);
     if (!f) return;
-    char *path = g_file_get_path(f);
-    if (path) ui_show_media_preview(parent, path);
+    char *path = g_file_get_path(f), jpg[512];
+    if (path) ui_show_media_preview(parent, normalize_img_to_jpg(path, jpg, sizeof(jpg)) ? jpg : path);
     g_free(path);
     g_object_unref(f);
 }

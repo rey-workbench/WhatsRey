@@ -78,6 +78,7 @@ typedef enum { WA_MEDIA_IMAGE, WA_MEDIA_DOCUMENT, WA_MEDIA_AUDIO, WA_MEDIA_PTT, 
 typedef struct {
     uint8_t media_key[32], file_sha256[32], file_enc_sha256[32];
     uint8_t *enc_data; size_t enc_len, plain_len;
+    uint32_t width, height;
 } wa_media_enc_t;
 typedef struct {
     int type; char direct_path[512], caption[256], filename[128];

@@ -55,8 +55,8 @@ void wa_handle_getkey_result(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *
         }
         if (g_wa_pending.is_media)
             wa_send_media_file(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.filepath, g_wa_pending.is_ptt, g_wa_pending.text);
-        else
-            wa_send_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.text);
+        else if (g_wa_pending.resend_id[0]) wa_resend_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.resend_id, g_wa_pending.text);
+        else wa_send_encrypted_text(noise, ws, sess, g_wa_pending.jid, &sig, g_wa_pending.text);
     } else {
         LOG_E("signal", "init_outbound failed");
     }

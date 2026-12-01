@@ -60,7 +60,7 @@ static void process_blob(const uint8_t *buf, size_t len, int is_patch, size_t *u
     if (!is_patch && as_read_inner(buf, len, 1, &mkey, &mkl) == 0 && mkl == 32 &&
         as_read_inner(buf, len, 2, &dpath, &dpl) == 0 && dpl > 0 && dpl < 255) {
         char path[256]; memcpy(path, dpath, dpl); path[dpl] = '\0';
-        if (tls_http_get("mmg.whatsapp.net", 443, path, &dl, &dl_len) != 0) return;
+        if (tls_http_get(WA_MMG_HOST, 443, path, &dl, &dl_len) != 0) return;
         if (signal_decrypt_media(dl, dl_len, mkey, "WhatsApp App State Keys", &dec, &dec_len) != 0) { free(dl); return; }
         free(dl); snap = dec; snap_len = dec_len;
     }

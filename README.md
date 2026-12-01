@@ -59,6 +59,7 @@ make run
   Install the distro's GTK4, Cairo, OpenSSL and zlib runtime packages first.
 - The Windows installer is unsigned, installs per user and adds a Start menu shortcut.
   Uninstall leaves session and chat data in `%LOCALAPPDATA%\wa_baileys` intact.
+  When the updater launches the Windows installer, it logs the target release tag.
   Microphone recording currently requires Linux; file attachments remain available.
   The installer includes the version list and licenses from its redistributed [MSYS2 packages](https://packages.msys2.org/).
 - To build on Windows, open an MSYS2 UCRT64 shell, install the packages listed in

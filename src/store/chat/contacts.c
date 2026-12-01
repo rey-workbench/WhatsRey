@@ -1,4 +1,4 @@
-#include "internal.h"
+#include "store/internal.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -8,7 +8,7 @@ void store_begin_batch(void) { pthread_mutex_lock(&g_store_mu); g_batch_depth++;
 void store_end_batch(void) {
     pthread_mutex_lock(&g_store_mu);
     if (g_batch_depth > 0) g_batch_depth--;
-    if (g_batch_depth == 0 && g_dirty) store_save_locked();
+    if (g_batch_depth == 0) { if (g_dirty) store_save_locked(); store_book_flush(); }
     pthread_mutex_unlock(&g_store_mu);
 }
 
@@ -24,6 +24,8 @@ wa_contact_t *store_find_or_add_locked(const char *jid) {
     if (store_ensure_contacts_locked(g_contact_count + 1) != 0) return NULL;
     wa_contact_t *c = &g_contacts[g_contact_count++];
     memset(c, 0, sizeof(*c)); snprintf(c->jid, sizeof(c->jid), "%s", jid);
+    const char *bn = store_book_get(jid);
+    if (bn) snprintf(c->name, sizeof(c->name), "%s", bn);
     return c;
 }
 
@@ -39,6 +41,7 @@ void store_upsert_contact(const char *jid, const char *name) {
 void store_update_contact_name(const char *jid, const char *name) {
     if (!jid || !jid[0] || !name || !name[0]) return;
     pthread_mutex_lock(&g_store_mu);
+    store_book_put(jid, name);
     for (size_t i = 0; i < g_contact_count; ++i)
         if (strcmp(g_contacts[i].jid, jid) == 0) { snprintf(g_contacts[i].name, sizeof(g_contacts[i].name), "%s", name); store_save_locked(); break; }
     pthread_mutex_unlock(&g_store_mu);
