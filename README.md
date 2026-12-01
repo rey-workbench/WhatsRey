@@ -24,33 +24,50 @@
 
 ## Comparison vs WhatsApp Web, Desktop & Other Clients
 
-> **Measured locally (Linux x86-64):** `build/whatsrey` binary is **366 KB** (`0.36 MB`) and live GTK4 GUI RSS is **~112 MB** (`114,304 KB` with active session & contacts). Competitor numbers are real-world ranges from public benchmarks (WebView2 Desktop: WindowsLatest/WindowsForum; Chrome WA Web: PCGamer/WinPoin; Baileys: npm/GitHub).
+### Measured resource use: desktop vs headless
 
-```mermaid
-xychart-beta
-    title "App / Runtime Disk Footprint (MB, lower is better)"
-    x-axis ["WhatsRey (C11)", "Baileys + Node", "Chrome (WA Web)", "WA Desktop (WebView2)"]
-    y-axis "Disk Size (MB)" 0 --> 450
-    bar [0.36, 110, 350, 400]
-```
+| Metric (median of 3 runs) | WhatsRey GTK4 GUI | WhatsRey `--cli` |
+| --- | ---: | ---: |
+| RSS at end of sample | **122.4 MiB** | **17.6 MiB** |
+| PSS at end of sample (shared pages counted proportionally) | **50.2 MiB** | **3.8 MiB** |
+| Peak RSS since launch | 127.8 MiB | 17.6 MiB |
+| CPU, % of one logical core (min–max) | **0.30%** (0.23–1.40%) | **0.30%** (0.27–0.30%) |
+| Threads at end of sample | 23 | 1 |
+| On-disk executable (same ELF in both modes) | 365.9 KiB | 365.9 KiB |
 
-```mermaid
-xychart-beta
-    title "Idle RAM Footprint (MB, lower is better)"
-    x-axis ["Baileys (CLI only)", "WhatsRey (GTK4 GUI)", "WA Web (1 Tab)", "WA Desktop (WebView2)"]
-    y-axis "RAM (MB)" 0 --> 500
-    bar [75, 112, 350, 425]
-```
+**Setup:** commit `8a9fa3c`, default `make` build, Ubuntu 24.04.5 x86-64,
+Ryzen 5 3500U, GTK 4.14.5, Xvfb at 1280×800×24, `GDK_BACKEND=x11` and
+`GSK_RENDERER=cairo`. Three paired launches used separate fresh XDG profiles
+and `127.0.0.1 <closed-port>` (append `--cli` for headless). The launcher
+ignored `SIGPIPE` for both processes so closed-port retries would not exit.
+CPU is the process user+system time delta from `/proc/<pid>/stat` over 30 s,
+after a 10 s warm-up. Memory and threads come from `/proc/<pid>/status` and
+`/proc/<pid>/smaps_rollup`; Xvfb and helper processes are excluded.
+The executable size excludes shared libraries and user data.
 
-| Aspect | WhatsRey | Baileys (Node.js) | WhatsApp Web (Chrome) | WA Desktop (WebView2) |
-| --- | --- | --- | --- | --- |
-| **Runtime** | Native C11 binary | Node.js V8 | Browser JS engine | Edge WebView2 (Chromium) |
-| **Disk / Install** | **366 KB** binary (uses system GTK4/OpenSSL/LMDB) | **15–30 MB** `node_modules` + ~90 MB Node | ~300–400 MB (Chrome) | **~80–150 MB** pkg / **300–500 MB** on disk |
-| **Idle RAM** | **~112 MB** (live GTK4 GUI RSS) | **50–100 MB** (headless CLI) | **300–400 MB** (fresh tab) | **300–550 MB** (idle) / **600–800 MB** bg |
-| **Active RAM** | Low, bounded (`STORE_MAX_*`, LMDB `mmap`) | 100–500+ MB (with store) | 500 MB–1.2+ GB (up to 2–4 GB) | 1.2–2+ GB |
-| **Storage Engine** | **LMDB** (`whatsrey.mdb`, `mmap`) | JSON / custom store | IndexedDB | IndexedDB + WebView cache |
-| **Native UI** | GTK4 + Cairo (3-column) | Headless (CLI / API only) | Web DOM | WebView2 DOM wrapper |
-| **Linux / Windows** | Native `.tar.gz` & `.exe` | Cross-platform CLI | Browser | Windows/macOS only (no Linux) |
+This measures an unpaired window and background connection retries, not a
+signed-in session, history sync, media, GPU rendering, or Windows.
+
+### Reading GNOME System Monitor
+
+A live desktop screenshot showed **52.8 MB** under `Memory` and **4.19% CPU**.
+[GNOME System Monitor 46](https://github.com/GNOME/gnome-system-monitor/blob/46.0/src/proctable.cpp#L783-L796)
+reports resident minus shared memory in that column, not RSS or PSS. Its CPU
+value covers a refresh interval, not the 30-second window above. The screenshot
+is a point-in-time observation, not a benchmark result.
+
+### Published memory measurements for other clients
+
+| Client | Published memory | Workload and source |
+| --- | ---: | --- |
+| WhatsApp Desktop (Windows 11, WebView2) | **562.2 MB** | Before login, Windows Task Manager; [Windows Latest, Nov 2026](https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/) |
+| WhatsApp Web + Chromium | **1,075.4 MiB PSS** | Signed-in and idle, entire dedicated Chromium process tree; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
+| ZapFast 0.13.1 (native Rust client) | **143.1 MiB PSS** | Signed-in and idle, same Linux host and account as the Chromium row; [ZapFast project benchmark, Sep 2026](https://zapfast.rocks/benchmarks/) |
+
+These are published observations, not a head-to-head test against WhatsRey.
+The Chromium total includes the browser, not just the cost of one tab.
+Different OSes, session states, process scopes, and counters prevent a direct
+ranking or a memory-saving multiplier against WhatsRey.
 
 ## Quick Start
 

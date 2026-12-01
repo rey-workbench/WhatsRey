@@ -25,9 +25,9 @@ static void handle_retry_receipt(const wa_node_t *node) {
     int cnt = cs ? atoi(cs) : 1;
     if (id && g_last_tx.id[0] && strcmp(id, g_last_tx.id) == 0 && cnt <= 2) {
         session_del_sig(g_last_tx.jid);
-        g_last_tx.id[0] = '\0';
         LOG_I("retry", "reset sig & resending to %s", g_last_tx.jid);
         wa_on_ui_action(g_last_tx.jid, -1, g_last_tx.id, 0, g_last_tx.text);
+        g_last_tx.id[0] = '\0';
     }
 }
 
