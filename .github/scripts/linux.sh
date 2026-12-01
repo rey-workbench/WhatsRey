@@ -7,7 +7,7 @@ case "$distro" in
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
         apt-get install -y --no-install-recommends gcc libc6-dev make pkg-config \
-            libssl-dev zlib1g-dev libgtk-4-dev liblmdb-dev ca-certificates curl ;;
+            libssl-dev zlib1g-dev libgtk-4-dev liblmdb-dev ca-certificates curl file ;;
     fedora-*)
         dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False \
             install gcc make pkgconf-pkg-config openssl-devel zlib-devel \
