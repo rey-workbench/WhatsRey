@@ -2,7 +2,7 @@
 
 ## 1. Core Stack & Vendor Policy
 - **Language**: Native C11 (`-std=c11 -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2`).
-- **System libraries only**: `openssl`, `zlib`, `pthread`, `gtk4`, `cairo` (+ native Linux audio `parecord`/`arecord` for PTT).
+- **System libraries only**: `openssl`, `zlib`, `pthread`, `gtk4`, `cairo`, `lmdb` (+ native Linux audio `parecord`/`arecord` for PTT).
 - **Zero new vendor dependencies** without explicit user confirmation. Only `vendor/qrcodegen.{c,h}` is vendored.
 
 ## 2. Hard File Size Limit (<= 100 Lines)
@@ -48,7 +48,7 @@ src/
 
 ## 5. Protocol & Security Hygiene
 - Mirror **WhiskeySockets/Baileys** semantics for WhatsApp MD (Noise XX multi-frame buffer, Signal Double Ratchet, HistorySync LID/PN merge, AppState `critical_unblock_low`, `<presence>`/`<chatstate>`, `<ack>`/`<receipt>` ticks, `media_conn` + MMS).
-- Persist sensitive files (`session.bin`, `store.bin`, `appstate_keys.bin`, Signal sessions) with mode `0600` and atomic `.tmp` + `rename()`.
+- Persist sensitive state (`whatsrey.mdb`) with mode `0600`.
 - Zero sensitive memory with `OPENSSL_cleanse()` on teardown.
 - Preserve backwards compatibility or auto-migrate `store.bin` versions so code changes do not force QR re-scan.
 

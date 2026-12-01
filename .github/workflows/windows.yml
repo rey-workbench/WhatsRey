@@ -32,6 +32,7 @@ jobs:
             mingw-w64-ucrt-x86_64-librsvg
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-lmdb
             mingw-w64-ucrt-x86_64-nsis
             mingw-w64-ucrt-x86_64-adwaita-icon-theme
       - name: Build and test

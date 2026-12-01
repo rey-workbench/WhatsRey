@@ -18,14 +18,12 @@ static int g_as_loaded = 0;
 static void as_load_keys(void) {
     if (g_as_loaded) return;
     g_as_loaded = 1;
-    char path[576]; store_path(AS_KEY_FILE, path, sizeof(path));
-    if (store_read_exact(path, &g_as_keys, sizeof(g_as_keys)) != 0 || g_as_keys.count > AS_MAX_KEYS)
+    if (kv_get("appstate_keys", &g_as_keys, sizeof(g_as_keys), NULL) != 0 || g_as_keys.count > AS_MAX_KEYS)
         memset(&g_as_keys, 0, sizeof(g_as_keys));
 }
 
 void as_save_keys(void) {
-    char path[576]; store_path(AS_KEY_FILE, path, sizeof(path));
-    store_write_atomic(path, &g_as_keys, sizeof(g_as_keys));
+    kv_put("appstate_keys", &g_as_keys, sizeof(g_as_keys));
 }
 
 size_t as_key_count(void) { as_load_keys(); return g_as_keys.count; }

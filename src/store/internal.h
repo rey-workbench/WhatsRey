@@ -23,5 +23,8 @@ FILE *store_open_private(const char *path);
 int store_commit_file(FILE *f, int ok, const char *tmp, const char *path);
 void store_flatten_preview(const char *in, char *out, size_t cap);
 wa_contact_t *store_find_or_add_locked(const char *jid);
+void store_book_put(const char *jid, const char *name);
+const char *store_book_get(const char *jid);
+void store_book_flush(void);
 
 #endif

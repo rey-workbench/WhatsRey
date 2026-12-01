@@ -1,5 +1,6 @@
 #include "internal.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
 typedef struct { char jid[128], name[128], last_msg[256]; int64_t last_ts; } contact_v4_t;
@@ -28,59 +29,37 @@ void store_jid_path(const char *prefix, const char *jid, const char *ext, char *
 
 void store_save_locked(void) {
     if (g_batch_depth > 0) { g_dirty = 1; return; }
-    char path[576], tmp[592];
-    store_path("store.bin", path, sizeof(path)); snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    FILE *f = store_open_private(tmp);
-    if (!f) return;
     store_hdr_t hdr = {STORE_BIN_MAGIC, STORE_BIN_VERSION, (uint32_t)g_contact_count, (uint32_t)g_msg_count};
-    int ok = fwrite(&hdr, sizeof(hdr), 1, f) == 1 &&
-             (!g_contact_count || fwrite(g_contacts, sizeof(wa_contact_t), g_contact_count, f) == g_contact_count) &&
-             (!g_msg_count || fwrite(g_msgs, sizeof(wa_chat_msg_t), g_msg_count, f) == g_msg_count);
-    store_commit_file(f, ok, tmp, path);
-    g_dirty = 0;
+    size_t csz = g_contact_count * sizeof(wa_contact_t), msz = g_msg_count * sizeof(wa_chat_msg_t), tot = sizeof(hdr) + csz + msz;
+    uint8_t *buf = malloc(tot);
+    if (!buf) return;
+    memcpy(buf, &hdr, sizeof(hdr));
+    if (csz) memcpy(buf + sizeof(hdr), g_contacts, csz);
+    if (msz) memcpy(buf + sizeof(hdr) + csz, g_msgs, msz);
+    kv_put("store", buf, tot); free(buf); g_dirty = 0;
 }
 
 void store_init(void) {
     pthread_mutex_lock(&g_store_mu);
     g_contact_count = g_msg_count = 0;
-    char path[576]; store_path("store.bin", path, sizeof(path));
-    FILE *f = fopen(path, "rb");
-    if (f) {
-        store_hdr_t hdr = {0};
-        int ok = fread(&hdr, sizeof(hdr), 1, f) == 1 && hdr.magic == STORE_BIN_MAGIC &&
-                 (hdr.version == STORE_BIN_VERSION || hdr.version == 5U || hdr.version == 4U) &&
+    void *raw = NULL; size_t rlen = 0;
+    if (kv_get_alloc("store", &raw, &rlen) == 0) {
+        const uint8_t *b = raw; store_hdr_t hdr = {0};
+        if (rlen >= sizeof(hdr)) memcpy(&hdr, b, sizeof(hdr));
+        int ok = rlen >= sizeof(hdr) && hdr.magic == STORE_BIN_MAGIC &&
                  hdr.contact_count <= STORE_MAX_CONTACTS && hdr.msg_count <= STORE_MAX_MSGS;
-        if (ok && (hdr.version == STORE_BIN_VERSION || hdr.version == 5U)) {
-            if (hdr.contact_count && store_ensure_contacts_locked(hdr.contact_count) == 0 &&
-                fread(g_contacts, sizeof(wa_contact_t), hdr.contact_count, f) == hdr.contact_count)
+        if (ok && hdr.version == STORE_BIN_VERSION &&
+            rlen == sizeof(hdr) + hdr.contact_count * sizeof(wa_contact_t) + hdr.msg_count * sizeof(wa_chat_msg_t)) {
+            if (hdr.contact_count && store_ensure_contacts_locked(hdr.contact_count) == 0) {
+                memcpy(g_contacts, b + sizeof(hdr), hdr.contact_count * sizeof(wa_contact_t));
                 g_contact_count = hdr.contact_count;
-            if (hdr.version == STORE_BIN_VERSION && hdr.msg_count && store_ensure_msgs_locked(hdr.msg_count) == 0 &&
-                fread(g_msgs, sizeof(wa_chat_msg_t), hdr.msg_count, f) == hdr.msg_count)
+            }
+            if (hdr.msg_count && store_ensure_msgs_locked(hdr.msg_count) == 0) {
+                memcpy(g_msgs, b + sizeof(hdr) + hdr.contact_count * sizeof(wa_contact_t), hdr.msg_count * sizeof(wa_chat_msg_t));
                 g_msg_count = hdr.msg_count;
-            else if (hdr.version == 5U && store_ensure_msgs_locked(hdr.msg_count) == 0)
-                for (size_t i = 0; i < hdr.msg_count; ++i) {
-                    msg_v5_t m5; if (fread(&m5, sizeof(m5), 1, f) != 1) break;
-                    memset(&g_msgs[i], 0, sizeof(g_msgs[i]));
-                    memcpy(&g_msgs[i], &m5, sizeof(m5)); g_msg_count = i + 1;
-                }
-        } else if (ok && hdr.version == 4U) {
-            if (store_ensure_contacts_locked(hdr.contact_count) == 0)
-                for (size_t i = 0; i < hdr.contact_count; ++i) {
-                    contact_v4_t c4; if (fread(&c4, sizeof(c4), 1, f) != 1) break;
-                    memset(&g_contacts[i], 0, sizeof(g_contacts[i]));
-                    memcpy(&g_contacts[i], &c4, sizeof(c4)); g_contact_count = i + 1;
-                }
-            if (store_ensure_msgs_locked(hdr.msg_count) == 0)
-                for (size_t i = 0; i < hdr.msg_count; ++i) {
-                    msg_v4_t m4; if (fread(&m4, sizeof(m4), 1, f) != 1) break;
-                    memset(&g_msgs[i], 0, sizeof(g_msgs[i]));
-                    memcpy(g_msgs[i].jid, m4.jid, sizeof(m4.jid)); memcpy(g_msgs[i].id, m4.id, sizeof(m4.id));
-                    g_msgs[i].from_me = m4.from_me; g_msgs[i].status = m4.status; g_msgs[i].ts = m4.ts;
-                    memcpy(g_msgs[i].text, m4.text, sizeof(m4.text)); g_msg_count = i + 1;
-                }
-        }
-        fclose(f);
-        if (!ok) remove(path); else if (hdr.version != STORE_BIN_VERSION) store_save_locked();
+            }
+        } else if (!ok) kv_del("store");
+        free(raw);
     }
     pthread_mutex_unlock(&g_store_mu);
 }

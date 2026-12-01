@@ -1,7 +1,5 @@
 #include "wa/internal.h"
-
 #include "store/store.h"
-
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,21 +63,24 @@ void wa_send_media_file(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
     uint8_t *pt = NULL, *ct = NULL; size_t pt_len = 0, ct_len = 0; int is_pk = 0;
     int rc = signal_encode_media_msg(mtype, url, dpath, mime, base, caption, 3, &enc, &pt, &pt_len);
     free(enc.enc_data);
-    if (rc != 0) return;
+    if (rc != 0) { free(pt); return; }
     rc = signal_encrypt(sig, &sess->ident_kp, sess->reg_id, pt, pt_len, &ct, &ct_len, &is_pk);
-    free(pt);
-    if (rc != 0) return;
+    if (rc != 0) { free(pt); return; }
     session_save_sig(to_jid, sig);
-
-    char msg_id[32], preview[256];
-    snprintf(msg_id, sizeof(msg_id), "3EB0%08X", wa_rand_u32());
+    char msg_id[32], preview[256]; snprintf(msg_id, sizeof(msg_id), "3EB0%08X", wa_rand_u32());
     wa_node_t *msg = wa_node_new("message"), *parts = wa_node_new("participants"), *to_n = wa_node_new("to");
     wa_node_set_attr(msg, "id", msg_id); wa_node_set_attr(msg, "to", to_jid); wa_node_set_attr(msg, "type", "media");
     wa_node_set_attr(to_n, "jid", to_jid);
     wa_node_t *en = wa_make_bin_node("enc", ct, ct_len); free(ct);
     wa_node_set_attr(en, "v", "2"); wa_node_set_attr(en, "type", is_pk ? "pkmsg" : "msg");
     wa_node_set_attr(en, "mediatype", MTAG[mtype]);
-    wa_node_add_child(to_n, en); wa_node_add_child(parts, to_n); wa_node_add_child(msg, parts);
+    wa_node_add_child(to_n, en); wa_node_add_child(parts, to_n);
+    wa_md_append_fanout(parts, sess, to_jid, pt, pt_len); free(pt);
+    wa_node_add_child(msg, parts);
+    for (size_t i = 0; !is_pk && i < parts->child_count; ++i) {
+        const char *et = wa_node_get_attr(wa_node_find_child(parts->children[i], "enc"), "type");
+        if (et && strcmp(et, "pkmsg") == 0) is_pk = 1;
+    }
     if (is_pk) {
         uint8_t abuf[1024]; size_t alen = session_load_adv_acc(abuf, sizeof(abuf));
         if (alen > 0) wa_node_add_child(msg, wa_make_bin_node("device-identity", abuf, alen));

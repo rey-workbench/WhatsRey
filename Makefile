@@ -1,7 +1,7 @@
 CC      := gcc
 CFLAGS  := -std=c11 -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2 -MMD -MP -Isrc -Ivendor
 GTK_INC := $(shell pkg-config --cflags gtk4 cairo 2>/dev/null)
-LDFLAGS := -lssl -lcrypto -lz -lpthread
+LDFLAGS := -lssl -lcrypto -lz -lpthread -llmdb
 GTK_LIB := $(shell pkg-config --libs gtk4 cairo 2>/dev/null)
 BUILD   := build
 ifeq ($(OS),Windows_NT)
