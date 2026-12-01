@@ -36,21 +36,21 @@ static gboolean on_idle_msg(gpointer data) {
     if (m->kind == 0) {
         if (g_ui.lbl_status && !g_ui.active_jid[0]) {
             char buf[680];
-            if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b);
-            else snprintf(buf, sizeof(buf), "%s", m->a);
-            gtk_label_set_text(g_ui.lbl_status, buf);
-            gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
+            if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b); else snprintf(buf, sizeof(buf), "%s", m->a);
+            gtk_label_set_text(g_ui.lbl_status, buf); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
         }
-        if (strcmp(m->a, "PAIRING") == 0) {
+        if (!strcmp(m->a, "PAIRING") || !strcmp(m->a, "PAIR_CODE")) {
             g_ui.active_jid[0] = '\0';
-            if (g_ui.lbl_chat_hdr) gtk_label_set_text(g_ui.lbl_chat_hdr, "Scan QR untuk login");
-            if (g_ui.lbl_chat_sub) gtk_label_set_text(g_ui.lbl_chat_sub, "Buka WhatsApp di HP → Perangkat Tertaut");
-            if (g_ui.img_chat_hdr) gtk_widget_set_visible(GTK_WIDGET(g_ui.img_chat_hdr), FALSE);
-            ui_render_contacts();
-            ui_render_messages();
+            if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "auth");
+            if (!strcmp(m->a, "PAIR_CODE") && g_ui.lbl_pair_code) {
+                gtk_label_set_text(g_ui.lbl_pair_code, m->b); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_pair_code), TRUE);
+            }
+            ui_render_contacts(); ui_render_messages();
         }
-        if (strcmp(m->a, "CONNECTED") == 0 && g_ui.active_jid[0] && g_ui.presence_cb)
-            g_ui.presence_cb(g_ui.active_jid);
+        if (strcmp(m->a, "CONNECTED") == 0) {
+            if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "app");
+            if (g_ui.active_jid[0] && g_ui.presence_cb) g_ui.presence_cb(g_ui.active_jid);
+        }
         int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));
         set_sync_loading(loading, m->b[0] ? m->b : m->a);
     } else if (m->kind == 1) {
@@ -60,7 +60,7 @@ static gboolean on_idle_msg(gpointer data) {
             g_ui.has_qr = qrcodegen_encodeText(m->a, tmp, g_ui.qr_modules, qrcodegen_Ecc_LOW,
                 qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true);
         } else g_ui.has_qr = false;
-        if (g_ui.qr_box) gtk_widget_set_visible(g_ui.qr_box, g_ui.has_qr);
+        if (g_ui.lbl_auth_status) gtk_label_set_text(g_ui.lbl_auth_status, g_ui.has_qr ? "Scan QR with WhatsApp" : "Connecting...");
         if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
     } else if (m->kind == 2 && g_ui.tv_logs) {
         GtkTextBuffer *tb = gtk_text_view_get_buffer(g_ui.tv_logs);

@@ -10,10 +10,10 @@
 #include <stdint.h>
 
 typedef struct {
-    GtkLabel *lbl_status, *lbl_chat_hdr, *lbl_chat_sub, *lbl_sync, *lbl_badge;
+    GtkLabel *lbl_status, *lbl_chat_hdr, *lbl_chat_sub, *lbl_sync, *lbl_badge, *lbl_pair_code, *lbl_auth_status;
     GtkImage *img_chat_hdr;
     GtkEntry *ent_search, *ent_add_jid, *ent_msg;
-    GtkWidget *box_add_bar, *sync_bar, *qr_box, *qr_area, *logs_revealer, *box_reply_bar;
+    GtkWidget *root_stack, *box_add_bar, *sync_bar, *qr_area, *logs_revealer, *box_reply_bar;
     GtkLabel *lbl_reply_bar;
     GtkWidget *chip_all, *chip_groups, *chip_direct;
     GtkSpinner *sync_spin;
@@ -48,6 +48,7 @@ typedef struct {
 extern ui_app_t g_ui;
 
 void ui_apply_theme(void);
+GtkWidget *ui_build_auth_view(void);
 GtkWidget *ui_build_rail(void);
 GtkWidget *ui_build_sidebar(void);
 GtkWidget *ui_build_chat_header(void);
