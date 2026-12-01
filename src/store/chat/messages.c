@@ -33,13 +33,15 @@ void store_add_message_ex(const char *jid, const char *id, int from_me,
             return;
         }
     }
+    wa_chat_msg_t *m = NULL;
     if (g_msg_count >= STORE_MAX_MSGS) {
-        memmove(&g_msgs[0], &g_msgs[1], (STORE_MAX_MSGS - 1) * sizeof(wa_chat_msg_t));
-        g_msg_count = STORE_MAX_MSGS - 1;
+        size_t old = 0;
+        for (size_t i = 1; i < g_msg_count; ++i) if (g_msgs[i].ts < g_msgs[old].ts) old = i;
+        if (ts < g_msgs[old].ts) { pthread_mutex_unlock(&g_store_mu); return; }
+        m = &g_msgs[old];
     } else if (store_ensure_msgs_locked(g_msg_count + 1) != 0) {
         pthread_mutex_unlock(&g_store_mu); return;
-    }
-    wa_chat_msg_t *m = &g_msgs[g_msg_count++];
+    } else m = &g_msgs[g_msg_count++];
     memset(m, 0, sizeof(*m));
     snprintf(m->jid, sizeof(m->jid), "%s", jid);
     if (id && id[0]) snprintf(m->id, sizeof(m->id), "%s", id);

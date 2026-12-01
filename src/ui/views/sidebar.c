@@ -72,16 +72,14 @@ GtkWidget *ui_build_sidebar(void) {
 }
 static gboolean focus_composer_idle(gpointer d) {
     (void)d;
-    if (!g_ui.ent_msg) return G_SOURCE_REMOVE;
-    GtkRoot *r = gtk_widget_get_root(g_ui.ent_msg);
-    if (r && GTK_IS_WINDOW(r)) gtk_window_set_focus(GTK_WINDOW(r), g_ui.ent_msg);
-    gtk_widget_grab_focus(g_ui.ent_msg); return G_SOURCE_REMOVE;
+    if (g_ui.ent_msg && gtk_widget_get_mapped(g_ui.ent_msg)) gtk_widget_grab_focus(g_ui.ent_msg);
+    return G_SOURCE_REMOVE;
 }
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
-    if (strcmp(g_ui.active_jid, jid) == 0) { focus_composer_idle(NULL); return; }
+    if (strcmp(g_ui.active_jid, jid) == 0) { g_idle_add(focus_composer_idle, NULL); return; }
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
-    ui_update_chat_header(); ui_render_messages(); focus_composer_idle(NULL); g_idle_add(focus_composer_idle, NULL);
+    ui_update_chat_header(); ui_render_messages(); g_idle_add(focus_composer_idle, NULL);
     char disp[128], pp[576], gm[8] = {0};
     if (strstr(jid, "@g.us")) wa_group_get_members(jid, gm, sizeof(gm));
     if ((store_get_contact_name(jid, disp, sizeof(disp)) != 0 || (strstr(jid, "@g.us") && !gm[0])) && g_ui.lookup_cb) g_ui.lookup_cb(jid);

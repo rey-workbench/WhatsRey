@@ -8,6 +8,22 @@ static GtkWidget *make_rail_btn(const char *icon, const char *tip, int active) {
     return btn;
 }
 
+static GtkWidget *g_rail_chat = NULL, *g_rail_set = NULL;
+
+static void switch_side(const char *page) {
+    if (!g_ui.side_stack) return;
+    gtk_stack_set_visible_child_name(GTK_STACK(g_ui.side_stack), page);
+    int is_set = strcmp(page, "settings") == 0;
+    if (g_rail_chat) { if (is_set) gtk_widget_remove_css_class(g_rail_chat, "rail-active"); else gtk_widget_add_css_class(g_rail_chat, "rail-active"); }
+    if (g_rail_set) { if (is_set) gtk_widget_add_css_class(g_rail_set, "rail-active"); else gtk_widget_remove_css_class(g_rail_set, "rail-active"); }
+}
+static void on_chat_tab(GtkButton *b, gpointer d) { (void)b; (void)d; switch_side("chats"); }
+static void on_set_tab(GtkButton *b, gpointer d) { (void)b; (void)d; switch_side("settings"); }
+static void on_lock_btn(GtkButton *b, gpointer d) {
+    (void)b; (void)d;
+    if (ui_privacy_has_pass()) ui_privacy_lock(); else switch_side("settings");
+}
+
 GtkWidget *ui_build_rail(void) {
     GtkWidget *rail = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_widget_add_css_class(rail, "wa-rail");
@@ -15,6 +31,7 @@ GtkWidget *ui_build_rail(void) {
 
     GtkWidget *ov = gtk_overlay_new();
     GtkWidget *btn_chat = make_rail_btn("mail-unread-symbolic", "Obrolan", 1);
+    g_rail_chat = btn_chat; g_signal_connect(btn_chat, "clicked", G_CALLBACK(on_chat_tab), NULL);
     gtk_overlay_set_child(GTK_OVERLAY(ov), btn_chat);
     GtkWidget *badge = gtk_label_new("0");
     gtk_widget_add_css_class(badge, "rail-badge");
@@ -33,19 +50,23 @@ GtkWidget *ui_build_rail(void) {
     gtk_widget_set_vexpand(spacer, TRUE);
     gtk_box_append(GTK_BOX(rail), spacer);
 
-    GtkWidget *btn_logs = make_rail_btn("utilities-terminal-symbolic", "Protocol Logs", 0);
-    g_signal_connect(btn_logs, "clicked", G_CALLBACK(ui_on_toggle_logs), NULL);
-    gtk_box_append(GTK_BOX(rail), btn_logs);
+    GtkWidget *btn_lock = make_rail_btn("changes-prevent-symbolic", "Kunci Layar (Ctrl+Shift+L)", 0);
+    g_signal_connect(btn_lock, "clicked", G_CALLBACK(on_lock_btn), NULL);
+    gtk_box_append(GTK_BOX(rail), btn_lock);
 
-    GtkWidget *btn_reset = make_rail_btn("view-refresh-symbolic", "Reset Session", 0);
-    g_signal_connect(btn_reset, "clicked", G_CALLBACK(ui_on_reset_session), NULL);
-    gtk_box_append(GTK_BOX(rail), btn_reset);
+    GtkWidget *btn_priv = make_rail_btn("emblem-system-symbolic", "Pengaturan", 0);
+    g_rail_set = btn_priv; g_signal_connect(btn_priv, "clicked", G_CALLBACK(on_set_tab), NULL);
+    gtk_box_append(GTK_BOX(rail), btn_priv);
 
     return rail;
 }
 
 gboolean ui_on_key_pressed(GtkEventControllerKey *c, guint key, guint kc, GdkModifierType mod, gpointer d) {
-    (void)c; (void)kc; (void)d; int ctrl = (mod & GDK_CONTROL_MASK) != 0;
+    (void)c; (void)kc; (void)d;
+    if (ui_privacy_is_locked()) return FALSE;
+    int ctrl = (mod & GDK_CONTROL_MASK) != 0, alt = (mod & GDK_ALT_MASK) != 0, sh = (mod & GDK_SHIFT_MASK) != 0;
+    if (alt && (key == GDK_KEY_x || key == GDK_KEY_X)) { ui_privacy_toggle_all(); return TRUE; }
+    if (ctrl && sh && (key == GDK_KEY_l || key == GDK_KEY_L)) { ui_privacy_lock(); return TRUE; }
     if (key == GDK_KEY_Escape) {
         if (g_ui.reply_id[0] || g_ui.edit_id[0]) ui_set_composer_mode(0, NULL, 0, NULL);
         else if (g_ui.search_query[0] && g_ui.ent_search) gtk_editable_set_text(GTK_EDITABLE(g_ui.ent_search), "");

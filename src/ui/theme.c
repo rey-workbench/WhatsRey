@@ -1,18 +1,18 @@
 #include "internal.h"
 
 static const char WA_DARK_CSS[] =
-    "window { background: #111b21; color: #e9edef; }"
-    ".wa-rail { background: #161717; border-right: 1px solid #222e35; padding: 10px 6px; }"
+    "window { background: #161717; color: #e9edef; }"
+    ".wa-rail { background: #1d1f1f; border-right: 1px solid #2b2d2d; padding: 10px 6px; }"
     ".rail-btn { background: transparent; color: #aebac1; border: none; box-shadow: none; border-radius: 999px; min-width: 40px; min-height: 40px; padding: 0; } .rail-btn:hover { background: rgba(255, 255, 255, 0.08); color: #e9edef; }"
-    ".rail-active { background: #2a2f32; color: #e9edef; } .rail-badge { background: #25d366; color: #111b21; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }"
-    ".wa-sidebar { background: #161717; border-right: 1px solid #222e35; } .sidebar-title { font-size: 20px; font-weight: 700; color: #e9edef; }"
+    ".rail-active { background: #2e3030; color: #e9edef; } .rail-badge { background: #25d366; color: #111b21; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }"
+    ".wa-sidebar { background: #161717; border-right: 1px solid #2b2d2d; } .sidebar-title { font-size: 20px; font-weight: 700; color: #e9edef; }"
     ".icon-btn, .icon-btn > button { background: transparent; color: #aebac1; border: none; box-shadow: none; border-radius: 999px; min-width: 34px; min-height: 34px; padding: 0; } .icon-btn:hover, .icon-btn > button:hover, .icon-btn > button:checked { background: rgba(255, 255, 255, 0.08); color: #e9edef; }"
     "tooltip, tooltip > box { background: #111b21; color: #e9edef; border: 1px solid #2b2f31; border-radius: 8px; padding: 4px 10px; font-size: 12px; }"
     ".new-chat-btn { background: #25d366; color: #111b21; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; } .new-chat-btn:hover { background: #2fe070; }"
     ".wa-search { background: #242626; color: #e9edef; border: 1.5px solid transparent; outline: none; box-shadow: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; } .wa-search:focus-within { border: 1.5px solid #25d366; outline: none; box-shadow: none; }"
     ".search-section { font-size: 13px; font-weight: 600; color: #8696a0; margin: 10px 14px 4px 14px; }"
-    ".wa-chip { background: #242626; color: #8696a0; border: none; border-radius: 16px; padding: 4px 12px; font-size: 12px; font-weight: 600; min-height: 28px; } .wa-chip:hover { background: #2f3333; color: #e9edef; }"
-    ".wa-chip-active { background: #103529; color: #25d366; }"
+    ".wa-chip { background: transparent; color: #9aa0a6; border: 1px solid #2e3030; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; min-height: 28px; } .wa-chip:hover { background: #242626; color: #e9edef; }"
+    ".wa-chip-active { background: #103529; color: #25d366; border-color: transparent; }"
     ".wa-list { background: transparent; } .wa-list row { background: transparent; border-radius: 10px; margin: 1px 8px; padding: 0; }"
     ".wa-list row:hover { background: #202424; }"
     ".wa-list row:selected { background: #2a2f32; }"
@@ -23,19 +23,19 @@ static const char WA_DARK_CSS[] =
     ".unread-badge { background: #25d366; color: #111b21; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 5px; min-width: 10px; min-height: 20px; }"
     ".avatar { border-radius: 999px; }"
     ".avatar-default { background: #2a3942; color: #8696a0; border-radius: 999px; }"
-    ".wa-chat-hdr { background: #161717; border-bottom: 1px solid #222e35; padding: 6px 16px; min-height: 54px; }"
+    ".wa-chat-hdr { background: #161717; border-bottom: 1px solid #2b2d2d; padding: 6px 16px; min-height: 54px; }"
     ".chat-title { font-size: 15px; font-weight: 600; color: #e9edef; }"
     ".chat-sub { font-size: 12px; color: #8696a0; }"
     ".wa-chat-bg { background: transparent; }"
     ".wa-chat-bg viewport { background: transparent; }"
     ".date-pill { background: #182229; color: #8696a0; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 5px 12px; margin: 8px 0; }"
     ".bubble-me { background: #144d37; color: #e9edef; border-radius: 8px 0px 8px 8px; padding: 6px 9px 6px 10px; }"
-    ".bubble-them { background: #202c33; color: #e9edef; border-radius: 0px 8px 8px 8px; padding: 6px 9px 6px 10px; }"
+    ".bubble-them { background: #242626; color: #e9edef; border-radius: 0px 8px 8px 8px; padding: 6px 9px 6px 10px; }"
     ".bubble-text { font-size: 14px; color: #e9edef; } .bubble-sender { font-size: 12px; font-weight: 600; } .sc0 { color: #53bdeb; } .sc1 { color: #25d366; } .sc2 { color: #f15c6d; } .sc3 { color: #ffbc38; } .sc4 { color: #a78bfa; } .sc5 { color: #fb923c; } .sc6 { color: #2dd4bf; } .sc7 { color: #f472b6; }"
     ".bubble-time { font-size: 10px; color: #aebac1; opacity: 0.8; }"
     ".tick-grey { font-size: 11px; color: #aebac1; } .bubble-img { border-radius: 10px; }"
     ".tick-blue { font-size: 11px; color: #53bdeb; font-weight: 700; }"
-    ".wa-composer-wrap { background: #0b141a; padding: 8px 14px 12px 14px; }"
+    ".wa-composer-wrap { background: #161717; padding: 8px 14px 12px 14px; }"
     ".wa-composer { background: #242626; border-radius: 24px; padding: 4px 10px; }"
     ".wa-input, .wa-input text { background: #242626; color: #e9edef; border: none; box-shadow: none; font-size: 14px; caret-color: #25d366; }"
     ".send-btn { background: #25d366; color: #111b21; border: none; border-radius: 18px; min-width: 34px; min-height: 34px; padding: 0; }"
@@ -55,7 +55,7 @@ static const char WA_DARK_CSS[] =
     ".att-item { background: transparent; color: #e9edef; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; }"
     ".att-item:hover { background: #2a2f32; }"
     ".att-doc { color: #7f66ff; } .att-img { color: #007bfc; } .att-cam { color: #ff2e74; } .att-aud { color: #ef6c00; } .att-stk { color: #25d366; }"
-    ".wa-preview-win { background: #161717; color: #e9edef; }"
+    ".wa-preview-win { background: #161717; color: #e9edef; } .set-card { background: #202424; border-radius: 12px; padding: 12px; } .set-sec { font-size: 11px; font-weight: 700; color: #25d366; } switch { background: #374045; border-radius: 999px; } switch:checked { background: #25d366; } switch slider { background: #e9edef; border-radius: 999px; }"
     ".preview-card { background: #111b21; border-radius: 12px; padding: 36px 56px; }"
     ".send-btn-lg { background: #25d366; color: #111b21; border: none; border-radius: 24px; min-width: 44px; min-height: 44px; }"
     ".doc-card { background: rgba(0, 0, 0, 0.22); border-radius: 8px; padding: 10px 14px; min-width: 210px; }"
@@ -89,12 +89,12 @@ static const char WA_DARK_CSS[] =
     ".wa-react-card { background: #161717; border: 1px solid #2b2f31; border-radius: 999px; padding: 4px 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }"
     ".wa-menu-card { background: #161717; border: 1px solid #2b2f31; border-radius: 16px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }"
     ".wa-menu-sep { background: #2b2f31; min-height: 1px; margin: 4px 8px; } .react-active { background: rgba(255,255,255,0.12); border-radius: 999px; }"
-    ".wa-logs { background: #0b141a; color: #8696a0; border-top: 1px solid #222e35; font-size: 11px; }";
+    ".wa-logs { background: #0b141a; color: #8696a0; border-top: 1px solid #222e35; font-size: 11px; } .priv-msg .bubble-me, .priv-msg .bubble-them { filter: blur(6px); } .priv-msg .bubble-me:hover, .priv-msg .bubble-them:hover { filter: none; } .priv-prev .contact-preview { filter: blur(5px); } .priv-prev row:hover .contact-preview { filter: none; } .priv-name .contact-name, .priv-name .chat-title, .priv-name .bubble-sender { filter: blur(5px); } .priv-name row:hover .contact-name, .priv-name .chat-title:hover, .priv-name .bubble-sender:hover { filter: none; } .priv-media .bubble-img { filter: blur(12px); } .priv-media .bubble-img:hover { filter: none; } .priv-av .avatar { filter: blur(6px); } .priv-av .avatar:hover { filter: none; }";
 
 void ui_apply_theme(void) {
     GtkCssProvider *css = gtk_css_provider_new();
     gtk_css_provider_load_from_string(css, WA_DARK_CSS);
     gtk_style_context_add_provider_for_display(
         gdk_display_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    g_object_unref(css);
+    g_object_unref(css); ui_apply_light_css();
 }

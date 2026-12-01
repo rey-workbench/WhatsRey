@@ -46,7 +46,7 @@ static gboolean on_idle_msg(gpointer data) {
             ui_render_contacts(); ui_render_messages();
         }
         if (strcmp(m->a, "CONNECTED") == 0) {
-            if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "app");
+            if (g_ui.root_stack && !ui_privacy_is_locked()) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "app");
             if (g_ui.active_jid[0] && g_ui.presence_cb) g_ui.presence_cb(g_ui.active_jid);
         }
         int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));

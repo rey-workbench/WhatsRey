@@ -14,7 +14,7 @@ typedef struct {
     GtkImage *img_chat_hdr;
     GtkEntry *ent_search, *ent_add_jid;
     GtkWidget *ent_msg;
-    GtkWidget *root_stack, *box_add_bar, *sync_bar, *qr_area, *logs_revealer, *box_reply_bar;
+    GtkWidget *root_stack, *side_stack, *box_add_bar, *sync_bar, *qr_area, *logs_revealer, *box_reply_bar;
     GtkLabel *lbl_reply_bar;
     GtkWidget *chip_all, *chip_groups, *chip_direct;
     GtkSpinner *sync_spin;
@@ -47,8 +47,8 @@ typedef struct {
 
 extern ui_app_t g_ui;
 
-void ui_apply_theme(void);
-GtkWidget *ui_build_auth_view(void);
+void ui_apply_theme(void); void ui_apply_light_css(void); int ui_is_light_mode(void); void ui_set_light_mode(int on); void ui_redraw_chat_bg(void);
+GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_view(void); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
 GtkWidget *ui_build_rail(void);
 GtkWidget *ui_build_sidebar(void);
 GtkWidget *ui_build_chat_header(void);

@@ -40,41 +40,37 @@ static void on_activate(GtkApplication *app, gpointer data) {
 
     GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_window_set_child(GTK_WINDOW(win), root);
-
     GtkWidget *main_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_vexpand(main_row, TRUE);
     gtk_box_append(GTK_BOX(main_row), ui_build_rail());
-
     GtkWidget *paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
     gtk_widget_set_hexpand(paned, TRUE);
     gtk_widget_set_vexpand(paned, TRUE);
     gtk_paned_set_position(GTK_PANED(paned), 340);
-    gtk_paned_set_start_child(GTK_PANED(paned), ui_build_sidebar());
-    gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE);
-    gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
-
+    ui_privacy_init(win);
+    GtkWidget *side_st = gtk_stack_new();
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_sidebar(), "chats");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "settings");
+    g_ui.side_stack = side_st; gtk_paned_set_start_child(GTK_PANED(paned), side_st);
+    gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE); gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
     GtkWidget *chat_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_set_hexpand(chat_col, TRUE);
-    gtk_widget_set_vexpand(chat_col, TRUE);
+    gtk_widget_set_hexpand(chat_col, TRUE); gtk_widget_set_vexpand(chat_col, TRUE);
     gtk_box_append(GTK_BOX(chat_col), ui_build_chat_header());
     gtk_box_append(GTK_BOX(chat_col), ui_build_chat_view());
     gtk_box_append(GTK_BOX(chat_col), ui_build_composer()); ui_attach_drop_target(chat_col);
     gtk_paned_set_end_child(GTK_PANED(paned), chat_col);
-
-    GtkWidget *stack = gtk_stack_new();
-    gtk_widget_set_vexpand(stack, TRUE);
+    GtkWidget *stack = gtk_stack_new(); gtk_widget_set_vexpand(stack, TRUE);
     gtk_stack_add_named(GTK_STACK(stack), ui_build_auth_view(), "auth");
     gtk_stack_add_named(GTK_STACK(stack), main_row, "app");
+    gtk_stack_add_named(GTK_STACK(stack), ui_build_lock_view(), "lock");
     g_ui.root_stack = stack;
-
-    gtk_box_append(GTK_BOX(main_row), paned);
-    gtk_box_append(GTK_BOX(root), stack);
-    gtk_box_append(GTK_BOX(root), build_logs_drawer());
+    gtk_box_append(GTK_BOX(main_row), paned); gtk_box_append(GTK_BOX(root), stack); gtk_box_append(GTK_BOX(root), build_logs_drawer());
 
     ui_render_contacts();
     GtkListBoxRow *first = gtk_list_box_get_row_at_index(g_ui.lb_contacts, 0);
     if (first) gtk_list_box_select_row(g_ui.lb_contacts, first);
     gtk_stack_set_visible_child_name(GTK_STACK(stack), first ? "app" : "auth");
+    if (ui_privacy_has_pass()) ui_privacy_lock();
     g_signal_connect(win, "notify::is-active", G_CALLBACK(on_win_focus), NULL);
     GtkEventController *kc = gtk_event_controller_key_new();
     g_signal_connect(kc, "key-pressed", G_CALLBACK(ui_on_key_pressed), NULL); gtk_widget_add_controller(win, kc);

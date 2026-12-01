@@ -37,11 +37,17 @@ static void draw_tile(cairo_t *cr, double ox, double oy) {
     cairo_line_to(cr, ox + 130, oy + 108);
 }
 
+static GtkWidget *g_chat_bg_da = NULL;
+void ui_redraw_chat_bg(void) { if (g_chat_bg_da) gtk_widget_queue_draw(g_chat_bg_da); }
+
 static void on_draw_chat_bg(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
     (void)area; (void)data;
-    cairo_set_source_rgb(cr, 0.043, 0.078, 0.102); /* #0b141a */
+    int lt = ui_is_light_mode();
+    if (lt) cairo_set_source_rgb(cr, 0.937, 0.918, 0.886);
+    else cairo_set_source_rgb(cr, 0.067, 0.071, 0.071);
     cairo_paint(cr);
-    cairo_set_source_rgba(cr, 0.85, 0.90, 0.92, 0.055);
+    if (lt) cairo_set_source_rgba(cr, 0.45, 0.40, 0.35, 0.075);
+    else cairo_set_source_rgba(cr, 0.90, 0.92, 0.92, 0.045);
     cairo_set_line_width(cr, 1.35);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
@@ -52,7 +58,7 @@ static void on_draw_chat_bg(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpo
 }
 
 GtkWidget *ui_build_chat_bg(void) {
-    GtkWidget *bg = gtk_drawing_area_new();
+    GtkWidget *bg = gtk_drawing_area_new(); g_chat_bg_da = bg;
     gtk_widget_set_hexpand(bg, TRUE);
     gtk_widget_set_vexpand(bg, TRUE);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(bg), on_draw_chat_bg, NULL, NULL);

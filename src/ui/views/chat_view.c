@@ -10,10 +10,10 @@ static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, s
     else snprintf(out, cap, "%02d/%02d/%04d", tv->tm_mday, tv->tm_mon + 1, tv->tm_year + 1900);
 }
 
-static struct { GtkWidget *da; int st; } g_ticks[80];
+static struct { GtkWidget *da; int st; } g_ticks[256];
 static int g_chat_lim = 30, g_keep_scroll = 0;
 static char g_chat_jid[128] = "";
-static void on_load_more(GtkButton *b, gpointer d) { (void)b; (void)d; g_chat_lim = 80; g_keep_scroll = 1; ui_render_messages(); }
+static void on_load_more(GtkButton *b, gpointer d) { (void)b; (void)d; g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1; ui_render_messages(); }
 static uint64_t hash_chat_msgs(const char *jid, const wa_chat_msg_t *ms, size_t n) {
     uint64_t h = 1469598103934665603ULL ^ ((uint64_t)g_chat_lim << 48);
     for (const char *p = jid; *p; ++p) h = (h ^ (uint8_t)*p) * 1099511628211ULL;
@@ -27,10 +27,10 @@ void ui_render_messages(void) {
     static uint64_t last_hash = 0;
     if (!g_ui.box_chat) return;
     if (strcmp(g_ui.active_jid, g_chat_jid) != 0) { g_chat_lim = 30; snprintf(g_chat_jid, sizeof(g_chat_jid), "%s", g_ui.active_jid); }
-    wa_chat_msg_t *msgs = g_ui.active_jid[0] ? malloc(81 * sizeof(*msgs)) : NULL;
-    size_t cap = (size_t)(g_chat_lim < 80 ? g_chat_lim + 1 : 80);
+    wa_chat_msg_t *msgs = g_ui.active_jid[0] ? malloc(257 * sizeof(*msgs)) : NULL;
+    size_t cap = (size_t)(g_chat_lim < 256 ? g_chat_lim + 1 : 256);
     size_t n = msgs ? store_get_messages(g_ui.active_jid, msgs, cap) : 0;
-    int has_more = (g_chat_lim < 80 && n > (size_t)g_chat_lim);
+    int has_more = (g_chat_lim < 256 && n > (size_t)g_chat_lim);
     size_t st = has_more ? 1 : 0;
     uint64_t h = g_ui.active_jid[0] ? hash_chat_msgs(g_ui.active_jid, msgs + st, n - st) : 0;
     if (h == last_hash) {
