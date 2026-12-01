@@ -54,6 +54,7 @@ gboolean ui_on_key_pressed(GtkEventControllerKey *c, guint key, guint kc, GdkMod
     }
     if (ctrl && (key == GDK_KEY_f || key == GDK_KEY_k || key == GDK_KEY_slash) && g_ui.ent_search) { gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); return TRUE; }
     if (ctrl && key == GDK_KEY_n) { ui_on_toggle_add(NULL, NULL); return TRUE; }
+    if (ctrl && (key == GDK_KEY_v || key == GDK_KEY_V) && ui_try_paste_media(g_ui.ent_msg)) return TRUE;
     if (ctrl && key == GDK_KEY_l) { ui_on_toggle_logs(NULL, NULL); return TRUE; }
     return FALSE;
 }

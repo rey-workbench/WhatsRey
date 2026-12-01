@@ -58,7 +58,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     gtk_widget_set_vexpand(chat_col, TRUE);
     gtk_box_append(GTK_BOX(chat_col), ui_build_chat_header());
     gtk_box_append(GTK_BOX(chat_col), ui_build_chat_view());
-    gtk_box_append(GTK_BOX(chat_col), ui_build_composer());
+    gtk_box_append(GTK_BOX(chat_col), ui_build_composer()); ui_attach_drop_target(chat_col);
     gtk_paned_set_end_child(GTK_PANED(paned), chat_col);
 
     GtkWidget *stack = gtk_stack_new();

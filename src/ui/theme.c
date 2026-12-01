@@ -33,7 +33,7 @@ static const char WA_DARK_CSS[] =
     ".bubble-them { background: #202c33; color: #e9edef; border-radius: 0px 8px 8px 8px; padding: 6px 9px 6px 10px; }"
     ".bubble-text { font-size: 14px; color: #e9edef; } .bubble-sender { font-size: 12px; font-weight: 600; color: #25d366; }"
     ".bubble-time { font-size: 10px; color: #aebac1; opacity: 0.8; }"
-    ".tick-grey { font-size: 11px; color: #aebac1; }"
+    ".tick-grey { font-size: 11px; color: #aebac1; } .bubble-img { border-radius: 10px; }"
     ".tick-blue { font-size: 11px; color: #53bdeb; font-weight: 700; }"
     ".wa-composer-wrap { background: #0b141a; padding: 8px 14px 12px 14px; }"
     ".wa-composer { background: #242626; border-radius: 24px; padding: 4px 10px; }"

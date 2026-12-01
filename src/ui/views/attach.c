@@ -17,13 +17,19 @@ static int normalize_img_to_jpg(const char *src, char *out, size_t cap) {
     return ok ? 1 : 0;
 }
 
+void ui_open_media_file(GtkWidget *ref, const char *path) {
+    if (!path || !path[0] || !g_ui.active_jid[0]) return;
+    char jpg[512];
+    GtkRoot *root = ref ? gtk_widget_get_root(ref) : NULL;
+    GtkWindow *parent = (root && GTK_IS_WINDOW(root)) ? GTK_WINDOW(root) : NULL;
+    ui_show_media_preview(parent, normalize_img_to_jpg(path, jpg, sizeof(jpg)) ? jpg : path);
+}
+
 static void on_picked(GObject *src, GAsyncResult *res, gpointer data) {
-    GtkWindow *parent = data;
     GFile *f = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(src), res, NULL);
     if (!f) return;
-    char *path = g_file_get_path(f), jpg[512];
-    if (path) ui_show_media_preview(parent, normalize_img_to_jpg(path, jpg, sizeof(jpg)) ? jpg : path);
-    g_free(path);
+    char *path = g_file_get_path(f);
+    if (path) { ui_open_media_file(GTK_WIDGET(data), path); g_free(path); }
     g_object_unref(f);
 }
 

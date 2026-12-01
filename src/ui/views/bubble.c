@@ -2,16 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static void on_open_media(GtkButton *b, gpointer d) {
-    (void)d;
-    const char *path = g_object_get_data(G_OBJECT(b), "mpath");
-    if (!path || !path[0]) return;
-    GFile *file = g_file_new_for_path(path);
-    char *uri = g_file_get_uri(file);
-    g_app_info_launch_default_for_uri(uri, NULL, NULL);
-    g_free(uri);
-    g_object_unref(file);
-}
 
 GtkWidget *ui_make_doc_card(const char *raw) {
     const char *sep = strstr(raw, " | ");
@@ -46,23 +36,26 @@ static void on_zoom_img(GtkGestureClick *g, int n, double x, double y, gpointer 
 GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m) {
     int has_f = (m->media_path[0] && g_file_test(m->media_path, G_FILE_TEST_EXISTS));
     if (has_f && strncmp(m->text, "[Gambar]", 8) == 0) {
-        GdkTexture *tex = ui_load_thumb_tex(m->media_path, 240, 170);
+        GdkTexture *tex = ui_load_thumb_tex(m->media_path, 260, 260);
         GtkWidget *pic = tex ? gtk_picture_new_for_paintable(GDK_PAINTABLE(tex)) : gtk_picture_new_for_filename(m->media_path);
-        gtk_widget_set_size_request(pic, 240, 170);
+        gtk_widget_set_size_request(pic, tex ? gdk_texture_get_width(tex) : 240, tex ? gdk_texture_get_height(tex) : 170);
+        gtk_widget_add_css_class(pic, "bubble-img"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN);
         gtk_widget_set_cursor_from_name(pic, "pointer");
         GtkGesture *g = gtk_gesture_click_new();
         g_signal_connect_data(g, "released", G_CALLBACK(on_zoom_img), strdup(m->media_path), free_str, 0);
         gtk_widget_add_controller(pic, GTK_EVENT_CONTROLLER(g));
         return pic;
     }
+    if (has_f && strncmp(m->text, "[Video]", 7) == 0)
+        return ui_make_video_player(m->media_path);
     if (strncmp(m->text, "[Audio]", 7) == 0 || strncmp(m->text, "[Voice Note]", 12) == 0) {
+        char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
+        if (has_f) return ui_make_audio_player(m->media_path, pp);
         GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); gtk_widget_set_size_request(row, 230, -1);
-        GtkWidget *b = gtk_button_new_from_icon_name(has_f ? "media-playback-start-symbolic" : "folder-download-symbolic");
+        GtkWidget *b = gtk_button_new_from_icon_name("folder-download-symbolic");
         gtk_widget_add_css_class(b, "icon-btn");
-        if (has_f) { g_object_set_data_full(G_OBJECT(b), "mpath", strdup(m->media_path), free); g_signal_connect(b, "clicked", G_CALLBACK(on_open_media), NULL); }
         GtkWidget *trk = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
         gtk_widget_add_css_class(trk, "ptt-track"); gtk_widget_set_hexpand(trk, TRUE); gtk_widget_set_valign(trk, GTK_ALIGN_CENTER);
-        char pp[576]; store_jid_path("pp_", g_ui.active_jid, ".jpg", pp, sizeof(pp));
         GtkWidget *ov = gtk_overlay_new(), *mic = gtk_image_new_from_icon_name("audio-input-microphone-symbolic");
         gtk_widget_add_css_class(mic, "ptt-mic-badge"); gtk_widget_set_halign(mic, GTK_ALIGN_START); gtk_widget_set_valign(mic, GTK_ALIGN_END);
         gtk_overlay_set_child(GTK_OVERLAY(ov), ui_make_avatar(pp, 38)); gtk_overlay_add_overlay(GTK_OVERLAY(ov), mic);
