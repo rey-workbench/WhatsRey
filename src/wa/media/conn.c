@@ -21,8 +21,12 @@ void wa_handle_media_conn_iq(const wa_node_t *node) {
     if (!mc) return;
     const char *auth = wa_node_get_attr(mc, "auth");
     if (auth && auth[0]) snprintf(g_mauth, sizeof(g_mauth), "%s", auth);
-    const wa_node_t *h = wa_node_find_child(mc, "host");
-    const char *hn = wa_node_get_attr(h, "hostname");
+    const wa_node_t *fb = wa_node_find_child(mc, "host"), *pick = NULL;
+    for (size_t i = 0; i < mc->child_count; ++i) {
+        const wa_node_t *c = mc->children[i];
+        if (c && strcmp(c->tag, "host") == 0 && wa_node_find_child(c, "upload")) { pick = c; break; }
+    }
+    const char *hn = wa_node_get_attr(pick ? pick : fb, "hostname");
     if (hn && hn[0]) snprintf(g_mhost, sizeof(g_mhost), "%s", hn);
 }
 

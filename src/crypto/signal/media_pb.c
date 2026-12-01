@@ -29,8 +29,8 @@ int signal_encode_media_msg(wa_media_type_t type, const char *url, const char *d
         if (enc->width) rc |= pb_write_u32(&inner, 7, enc->width);
         rc |= pb_write_bytes(&inner, 8, enc->media_key, 32);
         rc |= pb_write_bytes(&inner, 9, enc->file_enc_sha256, 32);
-        rc |= pb_write_string(&inner, 10, direct_path);
-        rc |= write_u64(&inner, 11, ts);
+        rc |= pb_write_string(&inner, 11, direct_path);
+        rc |= write_u64(&inner, 12, ts);
     } else if (type == WA_MEDIA_AUDIO || type == WA_MEDIA_PTT) {
         outer_field = 8;
         rc |= pb_write_bytes(&inner, 3, enc->file_sha256, 32);

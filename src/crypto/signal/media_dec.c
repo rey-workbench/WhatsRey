@@ -33,7 +33,7 @@ static int parse_media_inner(const uint8_t *buf, size_t len, uint32_t kind, wa_m
                 if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
                 else if (f == 3) cp_str(p, (size_t)blen, out->caption, sizeof(out->caption));
                 else if (f == 8 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
-                else if (f == 10) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
+                else if (f == 11) cp_str(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
             } else if (kind == 7) {
                 if (f == 1) cp_url_path(p, (size_t)blen, out->direct_path, sizeof(out->direct_path));
                 else if (f == 7 && blen == 32) { memcpy(out->media_key, p, 32); out->has_key = 1; }
