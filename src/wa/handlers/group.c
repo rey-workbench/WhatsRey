@@ -4,10 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 typedef struct { char gid[128]; char members[16][96]; size_t count; char summary[256]; } grp_cache_t;
 static grp_cache_t g_grps[8] = {0};
-
 static grp_cache_t *find_or_alloc_grp(const char *gid) {
     for (int i = 0; i < 8; ++i) if (strcmp(g_grps[i].gid, gid) == 0) return &g_grps[i];
     for (int i = 0; i < 8; ++i) if (!g_grps[i].gid[0]) { snprintf(g_grps[i].gid, 128, "%s", gid); return &g_grps[i]; }
@@ -26,7 +24,14 @@ void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid)
 
 void wa_handle_group_meta_iq(const wa_node_t *node) {
     const wa_node_t *g = wa_node_find_child(node, "group");
-    if (!g) return;
+    if (!g) {
+        const char *iq_id = wa_node_get_attr(node, "id");
+        if (iq_id && strncmp(iq_id, "gmeta_", 6) == 0 && iq_id[6]) {
+            char nm[64]; snprintf(nm, sizeof(nm), "%s", iq_id + 6); char *at = strchr(nm, '@'); if (at) *at = '\0';
+            store_upsert_contact(iq_id + 6, nm); wa_emit_refresh();
+        }
+        return;
+    }
     const char *id = wa_node_get_attr(g, "id"), *subj = wa_node_get_attr(g, "subject");
     if (!id) return;
     char gid[128]; snprintf(gid, sizeof(gid), strchr(id, '@') ? "%s" : "%s@g.us", id);
@@ -54,20 +59,16 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
 void wa_group_get_members(const char *gid, char *out, size_t cap) {
     if (!out || !cap) return;
     out[0] = '\0';
-    for (int i = 0; i < 8; ++i)
-        if (gid && strcmp(g_grps[i].gid, gid) == 0) { snprintf(out, cap, "%s", g_grps[i].summary); return; }
+    for (int i = 0; i < 8; ++i) if (gid && strcmp(g_grps[i].gid, gid) == 0) { snprintf(out, cap, "%s", g_grps[i].summary); return; }
 }
 
 void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                         const char *group_jid, const char *text) {
     wa_sender_key_t sk;
-    if (session_load_sk(group_jid, "me", &sk) != 0) {
-        if (signal_sk_keygen(&sk) != 0) return;
-    }
+    if (session_load_sk(group_jid, "me", &sk) != 0 && signal_sk_keygen(&sk) != 0) return;
     uint8_t *pt = NULL, *ct = NULL, *dist = NULL; size_t pt_len = 0, ct_len = 0, dlen = 0;
     if (signal_encode_text_msg(text, &pt, &pt_len) != 0) return;
-    int rc = signal_sk_encrypt(&sk, pt, pt_len, &ct, &ct_len);
-    free(pt);
+    int rc = signal_sk_encrypt(&sk, pt, pt_len, &ct, &ct_len); free(pt);
     if (rc != 0) return;
     session_save_sk(group_jid, "me", &sk);
 

@@ -13,7 +13,7 @@ static void notify_in(const char *target, const char *notify, const char *body) 
 void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {
     if (from_me || !strstr(target, "@g.us") || (!sender[0] && (!notify || !notify[0]))) return;
     const char *rj = sender[0] ? hist_resolve_jid(sender) : ""; char num[64] = {0}, cn[64] = {0}, disp[64] = {0};
-    if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *at = strchr(num, '@'); if (at) *at = '\0'; }
+    if (rj[0]) { snprintf(num, sizeof(num), "%s", rj); char *c = strchr(num, ':'), *at = strchr(num, '@'); if (c && (!at || c < at)) *c = '\0'; else if (at) *at = '\0'; }
     int has_cn = (rj[0] && store_get_contact_name(rj, cn, sizeof(cn)) == 0);
     if (has_cn && cn[0] != '~') snprintf(disp, sizeof(disp), "%.63s", cn);
     else if (has_cn) snprintf(disp, sizeof(disp), "~ %.60s", cn + 1);
@@ -54,11 +54,12 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
                                 const wa_session_t *sess) {
     const char *from = wa_node_get_attr(node, "from"), *msg_id = wa_node_get_attr(node, "id");
     const char *part = wa_node_get_attr(node, "participant"), *notify = wa_node_get_attr(node, "notify");
-    const char *ts_str = wa_node_get_attr(node, "t"), *sender_pn = wa_node_get_attr(node, "sender_pn"), *sender = part ? part : from;
+    const char *ts_str = wa_node_get_attr(node, "t"), *sender_pn = wa_node_get_attr(node, "sender_pn"), *part_pn = wa_node_get_attr(node, "participant_pn"), *sender = part ? part : from;
     if (!from || !msg_id || !sender || strstr(from, "status@broadcast") || strstr(from, "@newsletter")) return;
     int64_t ts = ts_str ? atoll(ts_str) : 0;
     const char *chat_jid = (sender_pn && sender_pn[0] && !part) ? sender_pn : from;
     if (sender_pn && sender_pn[0] && !part && strcmp(from, sender_pn) != 0) hist_lid_add(from, sender_pn);
+    if (part && part_pn && part_pn[0]) hist_lid_add(part, part_pn);
     int any_ok = 0;
     for (size_t i = 0; i < node->child_count; ++i) {
         const wa_node_t *enc = node->children[i];
