@@ -4,6 +4,10 @@
 typedef struct { uint32_t magic, version, contact_count, msg_count; } store_hdr_t;
 typedef struct { char jid[128], name[128], last_msg[256]; int64_t last_ts; } contact_v4_t;
 typedef struct { char jid[128], id[64]; int from_me, status; int64_t ts; char text[512]; } msg_v4_t;
+typedef struct {
+    char jid[128], id[64]; int from_me, status; int64_t ts;
+    char text[512], media_path[192], reaction[16], quoted[128];
+} msg_v5_t;
 
 pthread_mutex_t g_store_mu = PTHREAD_MUTEX_INITIALIZER;
 int g_batch_depth = 0, g_dirty = 0;
@@ -44,15 +48,21 @@ void store_init(void) {
     if (f) {
         store_hdr_t hdr = {0};
         int ok = fread(&hdr, sizeof(hdr), 1, f) == 1 && hdr.magic == STORE_BIN_MAGIC &&
-                 (hdr.version == STORE_BIN_VERSION || hdr.version == 4U) &&
+                 (hdr.version == STORE_BIN_VERSION || hdr.version == 5U || hdr.version == 4U) &&
                  hdr.contact_count <= STORE_MAX_CONTACTS && hdr.msg_count <= STORE_MAX_MSGS;
-        if (ok && hdr.version == STORE_BIN_VERSION) {
+        if (ok && (hdr.version == STORE_BIN_VERSION || hdr.version == 5U)) {
             if (hdr.contact_count && store_ensure_contacts_locked(hdr.contact_count) == 0 &&
                 fread(g_contacts, sizeof(wa_contact_t), hdr.contact_count, f) == hdr.contact_count)
                 g_contact_count = hdr.contact_count;
-            if (hdr.msg_count && store_ensure_msgs_locked(hdr.msg_count) == 0 &&
+            if (hdr.version == STORE_BIN_VERSION && hdr.msg_count && store_ensure_msgs_locked(hdr.msg_count) == 0 &&
                 fread(g_msgs, sizeof(wa_chat_msg_t), hdr.msg_count, f) == hdr.msg_count)
                 g_msg_count = hdr.msg_count;
+            else if (hdr.version == 5U && store_ensure_msgs_locked(hdr.msg_count) == 0)
+                for (size_t i = 0; i < hdr.msg_count; ++i) {
+                    msg_v5_t m5; if (fread(&m5, sizeof(m5), 1, f) != 1) break;
+                    memset(&g_msgs[i], 0, sizeof(g_msgs[i]));
+                    memcpy(&g_msgs[i], &m5, sizeof(m5)); g_msg_count = i + 1;
+                }
         } else if (ok && hdr.version == 4U) {
             if (store_ensure_contacts_locked(hdr.contact_count) == 0)
                 for (size_t i = 0; i < hdr.contact_count; ++i) {
@@ -70,7 +80,7 @@ void store_init(void) {
                 }
         }
         fclose(f);
-        if (!ok) remove(path); else if (hdr.version == 4U) store_save_locked();
+        if (!ok) remove(path); else if (hdr.version != STORE_BIN_VERSION) store_save_locked();
     }
     pthread_mutex_unlock(&g_store_mu);
 }

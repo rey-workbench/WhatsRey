@@ -36,7 +36,8 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
     for (size_t i = 0; i < g->child_count && gc->count < 16; ++i) {
         const wa_node_t *c = g->children[i];
         if (strcmp(c->tag, "participant") == 0) {
-            const char *pj = wa_node_get_attr(c, "jid");
+            const char *pj = wa_node_get_attr(c, "jid"), *pn = wa_node_get_attr(c, "phone_number");
+            if (pj && pn && pj[0] && pn[0]) hist_lid_add(pj, pn);
             if (pj && pj[0]) snprintf(gc->members[gc->count++], 96, "%s", pj);
         }
     }

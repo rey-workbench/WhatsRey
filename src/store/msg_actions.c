@@ -23,6 +23,14 @@ void store_set_msg_extra(const char *msg_id, const char *media_path, const char 
     pthread_mutex_unlock(&g_store_mu);
 }
 
+void store_set_msg_sender(const char *msg_id, const char *sender) {
+    if (!msg_id || !msg_id[0] || !sender || !sender[0]) return;
+    pthread_mutex_lock(&g_store_mu);
+    wa_chat_msg_t *m = find_msg_locked(msg_id);
+    if (m) { snprintf(m->sender, sizeof(m->sender), "%s", sender); store_save_locked(); }
+    pthread_mutex_unlock(&g_store_mu);
+}
+
 void store_set_msg_reaction(const char *msg_id, const char *emoji) {
     if (!msg_id || !msg_id[0]) return;
     pthread_mutex_lock(&g_store_mu);

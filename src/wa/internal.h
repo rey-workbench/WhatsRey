@@ -45,6 +45,7 @@ void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *se
                         const char *group_jid, const char *text);
 void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                 const wa_session_t *sess);
+void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me);
 
 void hist_lid_add(const char *lid, const char *pn);
 const char *hist_resolve_jid(const char *jid);

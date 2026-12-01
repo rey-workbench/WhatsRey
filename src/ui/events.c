@@ -36,9 +36,15 @@ static gboolean on_idle_msg(gpointer data) {
             if (m->b[0]) snprintf(buf, sizeof(buf), "%s · %s", m->a, m->b); else snprintf(buf, sizeof(buf), "%s", m->a);
             gtk_label_set_text(g_ui.lbl_status, buf); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
         }
-        if (!strcmp(m->a, "PAIRING") || !strcmp(m->a, "PAIR_CODE")) {
+        if (!strcmp(m->a, "PAIRING") || !strcmp(m->a, "PAIR_CODE") || !strcmp(m->a, "RESET")) {
             g_ui.active_jid[0] = '\0';
             if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "auth");
+            if (!strcmp(m->a, "RESET")) {
+                g_ui.has_qr = false; g_ui.qr_text[0] = '\0';
+                if (g_ui.qr_area) gtk_widget_queue_draw(g_ui.qr_area);
+                if (g_ui.lbl_pair_code) gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_pair_code), FALSE);
+                if (g_ui.lbl_auth_status) gtk_label_set_text(g_ui.lbl_auth_status, m->b);
+            }
             if (!strcmp(m->a, "PAIR_CODE") && g_ui.lbl_pair_code) {
                 gtk_label_set_text(g_ui.lbl_pair_code, m->b); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_pair_code), TRUE);
             }

@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 #define STORE_BIN_MAGIC   0x54534157U /* "WAST" */
-#define STORE_BIN_VERSION 5U
+#define STORE_BIN_VERSION 6U
 
 extern pthread_mutex_t g_store_mu;
 extern int g_batch_depth;

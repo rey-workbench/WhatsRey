@@ -33,6 +33,7 @@ typedef struct {
     char media_path[192];
     char reaction[16];
     char quoted[128];
+    char sender[64];
 } wa_chat_msg_t;
 
 void store_init(void);
@@ -49,6 +50,7 @@ int store_get_contact_name(const char *jid, char *out, size_t cap);
 void store_add_message(const char *jid, int from_me, int64_t ts, const char *text);
 void store_add_message_ex(const char *jid, const char *id, int from_me, int64_t ts, int status, const char *text);
 void store_set_msg_extra(const char *msg_id, const char *media_path, const char *quoted);
+void store_set_msg_sender(const char *msg_id, const char *sender);
 void store_set_msg_reaction(const char *msg_id, const char *emoji);
 void store_edit_msg(const char *msg_id, const char *new_text);
 int store_update_msg_status(const char *msg_id, int status);

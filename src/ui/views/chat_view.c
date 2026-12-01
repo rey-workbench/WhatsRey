@@ -43,7 +43,6 @@ void ui_render_messages(void) {
     size_t start = n > 80 ? n - 80 : 0;
     time_t now = time(NULL); struct tm tm_now; wa_localtime(&now, &tm_now);
     int last_day = -1;
-
     for (size_t i = start; i < n; ++i) {
         struct tm tm_val; time_t t = (time_t)msgs[i].ts; wa_localtime(&t, &tm_val);
         int day_key = tm_val.tm_year * 400 + tm_val.tm_yday;
@@ -58,10 +57,14 @@ void ui_render_messages(void) {
         char tstr[16]; snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
         int is_doc = (strncmp(msgs[i].text, "[Dokumen] ", 10) == 0);
         GtkWidget *mw = ui_make_media_widget(&msgs[i]);
-        int vert = (is_doc || mw || msgs[i].quoted[0]);
+        int vert = (is_doc || mw || msgs[i].quoted[0] || (msgs[i].sender[0] && !msgs[i].from_me));
         GtkWidget *bubble = gtk_box_new(vert ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, vert ? 4 : 8);
         gtk_widget_add_css_class(bubble, msgs[i].from_me ? "bubble-me" : "bubble-them");
         if (msgs[i].reaction[0]) gtk_widget_set_margin_bottom(bubble, 14);
+    if (msgs[i].sender[0] && !msgs[i].from_me) {
+        GtkWidget *sl = gtk_label_new(msgs[i].sender);
+        gtk_widget_add_css_class(sl, "bubble-sender"); gtk_label_set_xalign(GTK_LABEL(sl), 0.0f); gtk_box_append(GTK_BOX(bubble), sl);
+    }
         if (msgs[i].quoted[0]) {
             GtkWidget *ql = gtk_label_new(msgs[i].quoted);
             gtk_widget_add_css_class(ql, "bubble-quote"); gtk_label_set_xalign(GTK_LABEL(ql), 0.0f);

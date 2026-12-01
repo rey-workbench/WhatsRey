@@ -27,8 +27,12 @@ static void *media_dl_worker(void *arg) {
                 wa_emit_refresh();
             }
             free(dec);
+        } else {
+            LOG_W("media", "decrypt failed (id=%s, len=%zu)", job->msg_id, elen);
         }
         free(enc);
+    } else {
+        LOG_W("media", "dl failed (id=%s, path=%.64s)", job->msg_id, job->desc.direct_path);
     }
     free(job);
     return NULL;

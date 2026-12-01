@@ -71,6 +71,12 @@ static int scan_media_pb(const uint8_t *buf, size_t len, wa_media_desc_t *out) {
     return -1;
 }
 
+int signal_extract_media_msg_raw(const uint8_t *buf, size_t len, wa_media_desc_t *out) {
+    if (!buf || len == 0 || !out) return -1;
+    memset(out, 0, sizeof(*out));
+    return scan_media_pb(buf, len, out);
+}
+
 int signal_extract_media_msg(const uint8_t *buf, size_t len, wa_media_desc_t *out) {
     if (!buf || len == 0 || !out) return -1;
     memset(out, 0, sizeof(*out));

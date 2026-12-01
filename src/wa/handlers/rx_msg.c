@@ -3,21 +3,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 static void notify_in(const char *target, const char *notify, const char *body) {
-    store_upsert_contact(target, notify);
-    store_inc_unread(target, 1);
+    store_upsert_contact(target, strstr(target, "@g.us") ? NULL : notify); store_inc_unread(target, 1);
     char dn[128];
     if (store_get_contact_name(target, dn, sizeof(dn)) != 0)
         snprintf(dn, sizeof(dn), "%s", notify && notify[0] ? notify : target);
     wa_emit_notify(dn, body);
 }
 
+void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {
+    if (from_me || !strstr(target, "@g.us") || (!sender[0] && (!notify || !notify[0]))) return;
+    const char *rj = sender[0] ? hist_resolve_jid(sender) : "";
+    char disp[64] = {0};
+    if (notify && notify[0]) snprintf(disp, sizeof(disp), "%.63s", notify);
+    else if (rj[0] && store_get_contact_name(rj, disp, sizeof(disp)) != 0) {
+        snprintf(disp, sizeof(disp), "%s", rj); char *at = strchr(disp, '@'); if (at) *at = '\0';
+    }
+    store_set_msg_sender(mid, disp);
+}
+
 static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const char *chat_jid, const char *msg_id,
-                             const char *notify, int64_t ts, const uint8_t *pt, size_t pt_len) {
+                             const char *sender, const char *notify, int64_t ts, const uint8_t *pt, size_t pt_len) {
     char text[512], dest_jid[128] = {0}, tid[96] = {0}, act_arg[256] = {0};
     int from_me = (signal_extract_device_sent_jid(pt, pt_len, dest_jid, sizeof(dest_jid)) == 0);
-    const char *target = from_me ? dest_jid : chat_jid;
+    const char *target = from_me ? hist_resolve_jid(dest_jid) : chat_jid;
     int act = 0; wa_media_desc_t md;
     if (signal_extract_msg_action(pt, pt_len, &act, tid, sizeof(tid), act_arg, sizeof(act_arg)) == 0 && act >= 2) {
         if (act == 2) store_set_msg_reaction(tid, act_arg);
@@ -31,10 +40,12 @@ static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const char *chat_
         else snprintf(prev, sizeof(prev), "%s", LBL[t]);
         if (!from_me) notify_in(target, notify, prev);
         store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, prev);
+        wa_set_group_sender(target, msg_id, sender, notify, from_me);
         wa_download_media_async(msg_id, &md); wa_emit_refresh();
     } else if (signal_decode_text_msg(pt, pt_len, text, sizeof(text)) == 0) {
         if (!from_me) notify_in(target, notify, text);
         store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, text);
+        wa_set_group_sender(target, msg_id, sender, notify, from_me);
         if (act == 1) store_set_msg_extra(msg_id, NULL, act_arg[0] ? act_arg : "Pesan dibalas");
         wa_emit_refresh();
     } else {
@@ -50,8 +61,7 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
     const char *part = wa_node_get_attr(node, "participant"), *notify = wa_node_get_attr(node, "notify");
     const char *ts_str = wa_node_get_attr(node, "t"), *sender_pn = wa_node_get_attr(node, "sender_pn");
     const char *sender = part ? part : from;
-    if (!from || !msg_id || !sender) return;
-    if (strstr(from, "status@broadcast") || strstr(from, "@newsletter")) return;
+    if (!from || !msg_id || !sender || strstr(from, "status@broadcast") || strstr(from, "@newsletter")) return;
     int64_t ts = ts_str ? atoll(ts_str) : 0;
     const char *chat_jid = (sender_pn && sender_pn[0] && !part) ? sender_pn : from;
     if (sender_pn && sender_pn[0] && !part && strcmp(from, sender_pn) != 0) hist_lid_add(from, sender_pn);
@@ -62,14 +72,11 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
         if (!enc || strcmp(enc->tag, "enc") != 0 || !enc->content || !enc->content_len) continue;
         const char *etype = wa_node_get_attr(enc, "type"); if (!etype) continue;
         wa_signal_session_t sig = {0}; wa_sender_key_t sk = {0};
-        uint8_t *pt = NULL; size_t pt_len = 0; int rc = -1, is_sk = 0;
-        const char *sig_key = sender;
-        if (strcmp(etype, "pkmsg") == 0) {
-            rc = signal_decrypt_pkmsg(&sig, &sess->ident_kp, &sess->skey_kp, g_prekeys.keys, WA_PREKEY_COUNT,
-                                      enc->content, enc->content_len, &pt, &pt_len);
-        } else if (strcmp(etype, "msg") == 0) {
-            if (session_load_sig(sender, &sig) != 0 && sender_pn && sender_pn[0] && session_load_sig(sender_pn, &sig) == 0)
-                sig_key = sender_pn;
+        uint8_t *pt = NULL; size_t pt_len = 0; int rc = -1, is_sk = 0; const char *sig_key = sender;
+        if (strcmp(etype, "pkmsg") == 0)
+            rc = signal_decrypt_pkmsg(&sig, &sess->ident_kp, &sess->skey_kp, g_prekeys.keys, WA_PREKEY_COUNT, enc->content, enc->content_len, &pt, &pt_len);
+        else if (strcmp(etype, "msg") == 0) {
+            if (session_load_sig(sender, &sig) != 0 && sender_pn && sender_pn[0] && session_load_sig(sender_pn, &sig) == 0) sig_key = sender_pn;
             if (sig.has_recv_ratchet || sig.send_n > 0 || sig.recv_n > 0 || sig.pending_pkmsg)
                 rc = signal_decrypt_msg(&sig, &sess->ident_kp, enc->content, enc->content_len, &pt, &pt_len);
         } else if (strcmp(etype, "skmsg") == 0 && session_load_sk(from, sender, &sk) == 0) {
@@ -81,11 +88,9 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
             else { session_save_sig(sig_key, &sig); if (sender_pn && sender_pn[0] && strcmp(sig_key, sender_pn) != 0) session_save_sig(sender_pn, &sig); }
             char sk_gid[128];
             if (!is_sk && signal_sk_parse_dist(pt, pt_len, sk_gid, sizeof(sk_gid), &sk) == 0) session_save_sk(sk_gid, sender, &sk);
-            handle_decrypted(noise, ws, chat_jid, msg_id, notify, ts, pt, pt_len);
+            handle_decrypted(noise, ws, chat_jid, msg_id, (sender_pn && sender_pn[0]) ? sender_pn : sender, notify, ts, pt, pt_len);
             free(pt);
-        } else {
-            LOG_W("rx", "decrypt failed (from=%s, type=%s)", sender, etype);
-        }
+        } else LOG_W("rx", "decrypt failed (from=%s, type=%s)", sender, etype);
     }
     wa_node_t *rcpt = wa_node_new("receipt");
     wa_node_set_attr(rcpt, "to", from); wa_node_set_attr(rcpt, "id", msg_id);

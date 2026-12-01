@@ -80,10 +80,11 @@ typedef struct {
     uint8_t *enc_data; size_t enc_len, plain_len;
 } wa_media_enc_t;
 typedef struct {
-    int type; char direct_path[256], caption[256], filename[128];
+    int type; char direct_path[512], caption[256], filename[128];
     uint8_t media_key[32]; int has_key;
 } wa_media_desc_t;
 int signal_extract_media_msg(const uint8_t *buf, size_t len, wa_media_desc_t *out);
+int signal_extract_media_msg_raw(const uint8_t *buf, size_t len, wa_media_desc_t *out);
 int signal_encrypt_media(const uint8_t *plain, size_t plain_len, const char *hkdf_info, wa_media_enc_t *out);
 int signal_encode_media_msg(wa_media_type_t type, const char *url, const char *direct_path,
                             const char *mimetype, const char *filename, const char *caption,
