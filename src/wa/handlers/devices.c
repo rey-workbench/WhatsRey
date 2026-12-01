@@ -30,9 +30,15 @@ size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n) {
     return 0;
 }
 
-void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess) {
+void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *lid_attr) {
     if (!sess->username) return;
     char me[64]; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
+    if (lid_attr && lid_attr[0]) {
+        char olid[64]; snprintf(olid, sizeof(olid), "%s", lid_attr);
+        char *c = strchr(olid, ':'), *a = strchr(olid, '@');
+        if (c && a && c < a) memmove(c, a, strlen(a) + 1);
+        hist_lid_add(olid, me);
+    }
     wa_signal_session_t msig;
     if (session_load_sig(me, &msig) == 0) return;
     wa_node_t *iq = wa_node_new("iq"), *ky = wa_node_new("key"), *us = wa_node_new("user");

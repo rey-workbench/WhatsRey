@@ -36,7 +36,7 @@ wa_node_t *wa_make_enc_to_node(const char *jid, const uint8_t *ct, size_t len, i
 size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n);
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len);
-void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess);
+void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *lid_attr);
 void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_prefetch_start(void);
@@ -50,6 +50,7 @@ void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_
 void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me);
 
 void hist_lid_add(const char *lid, const char *pn);
+void wa_upsert_pushname(const char *jid, const char *name);
 const char *hist_resolve_jid(const char *jid);
 int hist_is_ignored(const char *jid);
 void hist_parse_lid_mapping(const uint8_t *buf, size_t len);

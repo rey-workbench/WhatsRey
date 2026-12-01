@@ -73,7 +73,7 @@ void wa_handle_usync_result(const wa_node_t *node) {
         const wa_node_t *vn = wa_node_find_child(wa_node_find_child(u, "business"), "verified_name");
         const char *name = wa_node_get_attr(vn, "name");
         const char *lid = wa_node_get_attr(wa_node_find_child(u, "lid"), "val");
-        if (lid && lid[0] && strstr(jid, "@s.whatsapp.net")) hist_lid_add(lid, jid);
+        if (lid && lid[0] && strstr(jid, "@s.whatsapp.net")) { hist_lid_add(lid, jid); store_merge_jid(lid, jid); }
         if (name && name[0]) {
             store_update_contact_name(jid, name);
             if (lid) store_update_contact_name(lid, name);

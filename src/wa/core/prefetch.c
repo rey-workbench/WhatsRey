@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PREFETCH_MAX 30
+#define PREFETCH_MAX 100
 
 static volatile int g_pf_pending = 0;
 static char g_pf_jids[PREFETCH_MAX][128];
@@ -29,16 +29,13 @@ void wa_prefetch_tick(noise_ctx_t *noise, ws_tls_t *ws) {
         }
     }
     if (g_pf_idx >= g_pf_count) return;
-    if ((++g_pf_skip & 1U) != 0) return;
-
     const char *jid = g_pf_jids[g_pf_idx++];
     char disp[128], pp[576];
-    if (store_get_contact_name(jid, disp, sizeof(disp)) != 0) {
-        if (strstr(jid, "@g.us")) wa_send_group_meta(noise, ws, jid);
-        else wa_send_usync(noise, ws, jid);
-    }
+    if (strstr(jid, "@g.us") && store_get_contact_name(jid, disp, sizeof(disp)) != 0)
+        wa_send_group_meta(noise, ws, jid);
     store_jid_path("pp_", jid, ".jpg", pp, sizeof(pp));
     FILE *f = fopen(pp, "rb");
     if (f) fclose(f);
     else wa_send_pp_req(noise, ws, jid);
+    (void)g_pf_skip;
 }

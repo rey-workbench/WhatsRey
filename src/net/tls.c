@@ -56,7 +56,7 @@ int net_tcp_tls_connect(ws_tls_t *ws, const char *host, uint16_t port) {
     ws->ssl = SSL_new(ws->ctx);
     if (!ws->ssl) goto fail;
     SSL_set_tlsext_host_name(ws->ssl, host);
-    SSL_set1_host(ws->ssl, host);
+    if (X509_VERIFY_PARAM_set1_host(SSL_get0_param(ws->ssl), host, 0) != 1) goto fail;
     if (SSL_set_fd(ws->ssl, (int)ws->sock) != 1) goto fail;
     if (SSL_connect(ws->ssl) != 1) goto fail;
     return 0;
