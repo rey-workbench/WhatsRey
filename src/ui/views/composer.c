@@ -1,6 +1,6 @@
 #include "ui/internal.h"
 
-static GtkWidget *g_btn_mic = NULL, *g_btn_send = NULL;
+static GtkWidget *g_btn_mic = NULL, *g_btn_send = NULL, *g_ph_lbl = NULL;
 
 static gboolean on_tv_key(GtkEventControllerKey *c, guint kv, guint kc, GdkModifierType st, gpointer d) {
     (void)c; (void)kc; (void)d;
@@ -15,6 +15,7 @@ static void on_msg_changed(GtkTextBuffer *tb, gpointer data) {
     int has_txt = gtk_text_buffer_get_char_count(tb) > 0;
     if (g_btn_mic) gtk_widget_set_visible(g_btn_mic, !has_txt);
     if (g_btn_send) gtk_widget_set_visible(g_btn_send, has_txt);
+    if (g_ph_lbl) gtk_widget_set_visible(g_ph_lbl, !has_txt);
     if (g_ui.active_jid[0] && g_ui.chatstate_cb && has_txt != last_state) {
         last_state = has_txt;
         g_ui.chatstate_cb(g_ui.active_jid, has_txt);
@@ -42,11 +43,8 @@ GtkWidget *ui_build_composer(void) {
     g_object_set_data(G_OBJECT(rout), "rtit", rtit); g_object_set_data(G_OBJECT(rout), "rbar", rbar);
     g_ui.box_reply_bar = rout; g_ui.lbl_reply_bar = GTK_LABEL(rlbl);
     gtk_box_append(GTK_BOX(outer), rout);
-    GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_add_css_class(wrap, "wa-composer-wrap");
-    GtkWidget *pill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_widget_add_css_class(pill, "wa-composer");
-    gtk_widget_set_hexpand(pill, TRUE);
+    GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), *pill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_widget_add_css_class(wrap, "wa-composer-wrap"); gtk_widget_add_css_class(pill, "wa-composer"); gtk_widget_set_hexpand(pill, TRUE);
     GtkWidget *btn_att = gtk_menu_button_new();
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_att), "mail-attachment-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_att), ui_build_attach_popover());
@@ -64,8 +62,9 @@ GtkWidget *ui_build_composer(void) {
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), 96);
     gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv);
-    gtk_widget_set_hexpand(sw, TRUE);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv); gtk_widget_set_hexpand(sw, TRUE);
+    GtkWidget *iov = gtk_overlay_new(); gtk_widget_set_hexpand(iov, TRUE); gtk_overlay_set_child(GTK_OVERLAY(iov), sw);
+    g_ph_lbl = gtk_label_new("Ketik pesan"); gtk_widget_add_css_class(g_ph_lbl, "wa-ph"); gtk_widget_set_halign(g_ph_lbl, GTK_ALIGN_START); gtk_widget_set_valign(g_ph_lbl, GTK_ALIGN_CENTER); gtk_widget_set_can_target(g_ph_lbl, FALSE); gtk_overlay_add_overlay(GTK_OVERLAY(iov), g_ph_lbl);
     GtkEventController *kc = gtk_event_controller_key_new();
     g_signal_connect(kc, "key-pressed", G_CALLBACK(on_tv_key), NULL);
     gtk_widget_add_controller(tv, kc);
@@ -85,7 +84,7 @@ GtkWidget *ui_build_composer(void) {
     g_signal_connect(btn_send, "clicked", G_CALLBACK(ui_on_send_btn), NULL);
     g_btn_send = btn_send;
 
-    gtk_box_append(GTK_BOX(pill), btn_att); gtk_box_append(GTK_BOX(pill), btn_emo); gtk_box_append(GTK_BOX(pill), sw);
+    gtk_box_append(GTK_BOX(pill), btn_att); gtk_box_append(GTK_BOX(pill), btn_emo); gtk_box_append(GTK_BOX(pill), iov);
 #ifndef _WIN32
     gtk_box_append(GTK_BOX(pill), btn_mic);
 #endif

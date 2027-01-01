@@ -56,13 +56,19 @@ static guint g_typ_tmr = 0;
 static gboolean on_typ_expire(gpointer d) {
     (void)d; g_typ_tmr = 0; ui_render_contacts(); ui_update_chat_header(); return G_SOURCE_REMOVE;
 }
-const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ) {
-    int ps = WA_PRES_UNKNOWN; int64_t ls = 0; *typ = 0; *st = 0;
+const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ, const char **ico) {
+    int ps = WA_PRES_UNKNOWN; int64_t ls = 0; *typ = 0; *st = 0; if (ico) *ico = NULL;
     if (store_get_presence(c->jid, &ps, &ls) == 0 && (ps == WA_PRES_COMPOSING || ps == WA_PRES_RECORDING)) {
         if (!g_typ_tmr) g_typ_tmr = g_timeout_add_seconds(16, on_typ_expire, NULL);
         *typ = 1; return ps == WA_PRES_RECORDING ? "merekam audio..." : "mengetik...";
     }
-    *st = store_get_last_msg_status(c->jid); return c->last_msg;
+    *st = store_get_last_msg_status(c->jid); const char *m = c->last_msg;
+    static const struct { const char *p; size_t n; const char *l, *ic; } mp[] = {
+        {"[Gambar]", 8, "Foto", "image-x-generic-symbolic"}, {"[Video]", 7, "Video", "video-x-generic-symbolic"}, {"[GIF]", 5, "GIF", "video-x-generic-symbolic"},
+        {"[Voice", 6, "Pesan suara", "audio-input-microphone-symbolic"}, {"[PTT]", 5, "Pesan suara", "audio-input-microphone-symbolic"},
+        {"[Audio]", 7, "Audio", "audio-x-generic-symbolic"}, {"[Stiker]", 8, "Stiker", "face-smile-symbolic"}, {"[Dokumen]", 9, "Dokumen", "text-x-generic-symbolic"} };
+    for (size_t i = 0; i < 8; ++i) if (strncmp(m, mp[i].p, mp[i].n) == 0) { if (ico) *ico = mp[i].ic; return mp[i].l; }
+    return m;
 }
 
 static void on_read_more(GtkButton *b, gpointer d) {

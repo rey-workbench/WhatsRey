@@ -46,7 +46,7 @@ static inline const char *ui_resolve_jid(const char *j) { return (g_ui.resolve_j
 void ui_apply_theme(void); void ui_apply_light_css(void); int ui_is_light_mode(void); void ui_set_light_mode(int on); void ui_redraw_chat_bg(void);
 GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_view(void); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
 GtkWidget *ui_build_rail(void);
-GtkWidget *ui_build_sidebar(void);
+GtkWidget *ui_build_sidebar(void); GtkWidget *ui_build_new_chat_view(void); void ui_open_new_chat(void);
 GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
@@ -75,7 +75,7 @@ GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h); GdkTextur
 
 void ui_format_jid(const char *jid, char *out, size_t cap);
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap);
-void ui_render_contacts(void); const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ);
+void ui_render_contacts(void); const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ, const char **ico);
 void ui_render_search_results(void);
 void ui_render_messages(void);
 void ui_update_chat_header(void);

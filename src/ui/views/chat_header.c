@@ -67,9 +67,8 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
     gtk_box_append(GTK_BOX(hdr), titles);
 
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("camera-video-symbolic", "Video Call"));
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("call-start-symbolic", "Voice Call"));
     gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("system-search-symbolic", "Cari di obrolan"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("view-more-symbolic", "Menu"));
     return hdr;
 }
 
