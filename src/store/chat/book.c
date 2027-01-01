@@ -48,3 +48,15 @@ const char *store_book_get(const char *jid) {
         if (strcmp(g_book.e[i].jid, jid) == 0) return g_book.e[i].name;
     return NULL;
 }
+
+size_t store_get_book(wa_contact_t *out, size_t max_out) {
+    if (!out || !max_out) return 0;
+    book_load();
+    size_t n = g_book.n < max_out ? g_book.n : max_out;
+    for (size_t i = 0; i < n; ++i) {
+        memset(&out[i], 0, sizeof(out[i]));
+        snprintf(out[i].jid, sizeof(out[i].jid), "%s", g_book.e[i].jid);
+        snprintf(out[i].name, sizeof(out[i].name), "%s", g_book.e[i].name);
+    }
+    return n;
+}

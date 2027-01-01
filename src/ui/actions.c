@@ -9,11 +9,7 @@ void ui_on_reset_session(GtkButton *btn, gpointer data) {
 }
 
 void ui_on_toggle_add(GtkButton *btn, gpointer data) {
-    (void)btn; (void)data;
-    if (!g_ui.box_add_bar) return;
-    gboolean vis = gtk_widget_get_visible(g_ui.box_add_bar);
-    gtk_widget_set_visible(g_ui.box_add_bar, !vis);
-    if (!vis && g_ui.ent_add_jid) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_add_jid));
+    (void)btn; (void)data; ui_open_new_chat();
 }
 
 void ui_on_toggle_logs(GtkButton *btn, gpointer data) {

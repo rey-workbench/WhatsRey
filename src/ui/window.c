@@ -50,6 +50,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     ui_privacy_init(win);
     GtkWidget *side_st = gtk_stack_new();
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_sidebar(), "chats");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_new_chat_view(), "new_chat");
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "settings");
     g_ui.side_stack = side_st; gtk_paned_set_start_child(GTK_PANED(paned), side_st);
     gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE); gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);

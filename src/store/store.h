@@ -66,6 +66,7 @@ size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out);
 void store_mark_read(const char *jid);
 void store_inc_unread(const char *jid, int delta);
 size_t store_get_contacts(wa_contact_t *out, size_t max_out);
+size_t store_get_book(wa_contact_t *out, size_t max_out);
 size_t store_get_messages(const char *jid, wa_chat_msg_t *out, size_t max_out);
 size_t store_search_messages(const char *query, wa_chat_msg_t *out, size_t max_out);
 typedef enum {
