@@ -9,7 +9,19 @@
 </p>
 
 <p align="center">
-  <img src="assets/image.png" alt="WhatsRey in-app screenshot" width="900" />
+  <img src="docs/screenshots/chat.jpg" alt="WhatsRey chat window" width="900" />
+</p>
+
+## Screenshots
+
+> Design mockups of the current UI, not captured from a running build.
+
+| Context menu | Contact info |
+| --- | --- |
+| <img src="docs/screenshots/context-menu.jpg" alt="Message context menu" /> | <img src="docs/screenshots/contact-info.jpg" alt="Contact info drawer" /> |
+
+<p align="center">
+  <img src="docs/screenshots/settings.jpg" alt="Settings" width="640" />
 </p>
 
 ---
