@@ -1,5 +1,6 @@
 #include "ui/internal.h"
 #include "store/store.h"
+#include <stdio.h>
 
 static GtkWidget *mk_pop_item(GtkWidget *pop, const char *ico, const char *lbl, GCallback cb, gpointer data) {
     GtkWidget *b = gtk_button_new(), *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
@@ -32,6 +33,14 @@ static void on_m_mark_read(GtkButton *b, gpointer d) {
     if (g_ui.active_jid[0] && g_ui.read_cb) g_ui.read_cb(g_ui.active_jid);
     ui_render_contacts();
 }
+static void on_m_info(GtkButton *b, gpointer d) {
+    (void)b; (void)d;
+    if (!g_ui.active_jid[0]) return;
+    char nm[128], msg[256];
+    if (store_get_contact_name(g_ui.active_jid, nm, sizeof(nm)) != 0) ui_format_jid(g_ui.active_jid, nm, sizeof(nm));
+    snprintf(msg, sizeof(msg), "%s\n%s", nm, g_ui.active_jid);
+    ui_gtk_notify("Info kontak", msg);
+}
 static void on_m_focus_search(GtkButton *b, gpointer d) {
     (void)b; (void)d;
     if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search));
@@ -53,6 +62,7 @@ GtkWidget *ui_build_chat_menu(void) {
     GtkWidget *pop = gtk_popover_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
     gtk_widget_add_css_class(vb, "wa-menu-card");
+    gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-account-symbolic", "Info kontak", G_CALLBACK(on_m_info), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-search-symbolic", "Cari di obrolan", G_CALLBACK(on_m_focus_search), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "object-select-symbolic", "Tandai sudah dibaca", G_CALLBACK(on_m_mark_read), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "emblem-system-symbolic", "Tema obrolan", G_CALLBACK(on_m_addons), NULL));

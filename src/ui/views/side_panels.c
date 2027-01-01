@@ -7,13 +7,10 @@ static GtkListBox *g_calls_lb = NULL, *g_status_lb = NULL, *g_chan_lb = NULL, *g
 
 static void clear_box(GtkListBox *lb) {
     if (!lb) return;
-    for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(lb)); c;) {
-        GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_list_box_remove(lb, c); c = nx;
-    }
+    for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(lb)); c;) { GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_list_box_remove(lb, c); c = nx; }
 }
 static void on_panel_row(GtkListBox *lb, GtkListBoxRow *row, gpointer d) {
-    (void)lb; (void)d;
-    const char *jid = row ? g_object_get_data(G_OBJECT(row), "jid") : NULL;
+    (void)lb; (void)d; const char *jid = row ? g_object_get_data(G_OBJECT(row), "jid") : NULL;
     if (jid) ui_select_chat(jid);
 }
 static GtkWidget *make_item_row(const char *jid, const char *title, const char *sub, const char *tstr) {
@@ -61,23 +58,28 @@ void ui_refresh_status(void) {
     if (n == 0) append_empty(g_status_lb, "Belum ada pembaruan status");
     free(ms);
 }
-static GtkWidget *make_panel_shell(const char *title, const char *act_ico, int has_more, int green_act, const char *sec, GtkListBox **lb_out) {
+static void on_panel_act(GtkButton *b, gpointer d) {
+    (void)b; int kind = GPOINTER_TO_INT(d);
+    if (kind == 0) ui_gtk_notify("WhatsRey", "Panggilan WebRTC belum didukung");
+    else if (kind == 1) ui_select_chat("status@broadcast");
+    else ui_open_new_chat();
+}
+static GtkWidget *make_panel_shell(const char *title, const char *act_ico, int has_more, int green_act, int kind, const char *sec, GtkListBox **lb_out) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(box, "wa-sidebar"); gtk_widget_set_size_request(box, 320, -1);
     gtk_widget_set_margin_top(hdr, 12); gtk_widget_set_margin_bottom(hdr, 4); gtk_widget_set_margin_start(hdr, 16); gtk_widget_set_margin_end(hdr, 12);
     GtkWidget *ti = gtk_label_new(title), *ba = gtk_button_new_from_icon_name(act_ico);
     gtk_widget_add_css_class(ti, "sidebar-title"); gtk_widget_set_hexpand(ti, TRUE); gtk_widget_set_halign(ti, GTK_ALIGN_START);
-    gtk_widget_add_css_class(ba, green_act ? "new-chat-btn" : "icon-btn"); gtk_widget_set_valign(ba, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hdr), ti);
+    gtk_widget_add_css_class(ba, green_act ? "new-chat-btn" : "icon-btn"); gtk_widget_set_valign(ba, GTK_ALIGN_CENTER);
+    g_signal_connect(ba, "clicked", G_CALLBACK(on_panel_act), GINT_TO_POINTER(kind)); gtk_box_append(GTK_BOX(hdr), ti);
     if (has_more) { GtkWidget *bm = gtk_button_new_from_icon_name("wa-more-vert-symbolic"); gtk_widget_add_css_class(bm, "icon-btn"); gtk_widget_set_valign(bm, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hdr), bm); }
     gtk_box_append(GTK_BOX(hdr), ba); gtk_box_append(GTK_BOX(box), hdr);
-    GtkWidget *sl = gtk_label_new(sec); gtk_widget_add_css_class(sl, "search-section"); gtk_label_set_xalign(GTK_LABEL(sl), 0.0f);
-    gtk_box_append(GTK_BOX(box), sl);
-    GtkWidget *sw = gtk_scrolled_window_new(), *lb = gtk_list_box_new();
+    GtkWidget *sl = gtk_label_new(sec), *sw = gtk_scrolled_window_new(), *lb = gtk_list_box_new();
+    gtk_widget_add_css_class(sl, "search-section"); gtk_label_set_xalign(GTK_LABEL(sl), 0.0f); gtk_box_append(GTK_BOX(box), sl);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_vexpand(sw, TRUE); gtk_widget_add_css_class(lb, "wa-list");
     g_signal_connect(lb, "row-activated", G_CALLBACK(on_panel_row), NULL);
-    *lb_out = GTK_LIST_BOX(lb); gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), lb);
-    gtk_box_append(GTK_BOX(box), sw); return box;
+    *lb_out = GTK_LIST_BOX(lb); gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), lb); gtk_box_append(GTK_BOX(box), sw); return box;
 }
 static void populate_jid_panel(GtkListBox *lb, const char *suf, const char *empty_msg) {
     clear_box(lb); if (!lb) return;
@@ -93,8 +95,6 @@ static void populate_jid_panel(GtkListBox *lb, const char *suf, const char *empt
     if (!shown) append_empty(lb, empty_msg);
     free(cs);
 }
-void ui_refresh_channels(void) { populate_jid_panel(g_chan_lb, "@newsletter", "Belum ada saluran"); }
-void ui_refresh_communities(void) { populate_jid_panel(g_comm_lb, "@g.us", "Belum ada komunitas"); }
-GtkWidget *ui_build_calls_view(void) { return make_panel_shell("Panggilan", "wa-call-symbolic", 1, 1, "Terbaru", &g_calls_lb); } GtkWidget *ui_build_status_view(void) { return make_panel_shell("Status", "wa-add-circle-symbolic", 1, 0, "TERBARU", &g_status_lb); }
-GtkWidget *ui_build_channels_view(void) { return make_panel_shell("Saluran", "wa-add-circle-symbolic", 0, 0, "Saluran diikuti", &g_chan_lb); }
-GtkWidget *ui_build_communities_view(void) { return make_panel_shell("Komunitas", "wa-add-circle-symbolic", 0, 0, "Komunitas & Grup", &g_comm_lb); }
+void ui_refresh_channels(void) { populate_jid_panel(g_chan_lb, "@newsletter", "Belum ada saluran"); } void ui_refresh_communities(void) { populate_jid_panel(g_comm_lb, "@g.us", "Belum ada komunitas"); }
+GtkWidget *ui_build_calls_view(void) { return make_panel_shell("Panggilan", "wa-call-symbolic", 1, 1, 0, "Terbaru", &g_calls_lb); } GtkWidget *ui_build_status_view(void) { return make_panel_shell("Status", "wa-add-circle-symbolic", 1, 0, 1, "TERBARU", &g_status_lb); }
+GtkWidget *ui_build_channels_view(void) { return make_panel_shell("Saluran", "wa-add-circle-symbolic", 0, 0, 2, "Saluran diikuti", &g_chan_lb); } GtkWidget *ui_build_communities_view(void) { return make_panel_shell("Komunitas", "wa-add-circle-symbolic", 0, 0, 3, "Komunitas & Grup", &g_comm_lb); }

@@ -28,6 +28,18 @@ static void add_nav_row(const char *ico, const char *k, const char *v) {
     gtk_box_append(GTK_BOX(r), im); gtk_box_append(GTK_BOX(r), vb); gtk_box_append(GTK_BOX(r), ch);
     gtk_box_append(GTK_BOX(g_sub_box), r);
 }
+static int g_notif_on[4] = {1, 1, 0, 1};
+static void on_notif_sw(GObject *s, GParamSpec *p, gpointer d) { (void)p; g_notif_on[GPOINTER_TO_INT(d) & 3] = gtk_switch_get_active(GTK_SWITCH(s)) ? 1 : 0; }
+static void add_sw_row(const char *ico, const char *k, int idx) {
+    GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14), *im = gtk_image_new_from_icon_name(ico);
+    GtkWidget *l = gtk_label_new(k), *sw = gtk_switch_new();
+    gtk_image_set_pixel_size(GTK_IMAGE(im), 20); gtk_widget_add_css_class(im, "contact-preview");
+    gtk_widget_add_css_class(l, "chat-title"); gtk_label_set_xalign(GTK_LABEL(l), 0.0f); gtk_widget_set_hexpand(l, TRUE);
+    gtk_switch_set_active(GTK_SWITCH(sw), g_notif_on[idx & 3]); gtk_widget_set_valign(sw, GTK_ALIGN_CENTER);
+    g_signal_connect(sw, "notify::active", G_CALLBACK(on_notif_sw), GINT_TO_POINTER(idx));
+    gtk_box_append(GTK_BOX(r), im); gtk_box_append(GTK_BOX(r), l); gtk_box_append(GTK_BOX(r), sw);
+    gtk_box_append(GTK_BOX(g_sub_box), r);
+}
 static void add_key_row(const char *desc, const char *keys) {
     GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *l1 = gtk_label_new(desc);
     gtk_widget_add_css_class(l1, "contact-name"); gtk_label_set_xalign(GTK_LABEL(l1), 0.0f); gtk_widget_set_hexpand(l1, TRUE);
@@ -55,10 +67,10 @@ void ui_open_settings_sub(int page) {
         add_nav_row("wa-lock-symbolic", "Keamanan", "Signal Double Ratchet + Noise XX");
         add_nav_row("wa-key-symbolic", "Sesi lokal", WA_DB_FILE " (mode 0600)");
     } else if (page == 2) {
-        add_nav_row("wa-chat-symbolic", "Pesan", "Aktif");
-        add_nav_row("wa-communities-symbolic", "Grup", "Aktif");
-        add_nav_row("wa-status-symbolic", "Status", "Nonaktif");
-        add_nav_row("wa-call-symbolic", "Telepon", "Aktif");
+        add_sw_row("wa-chat-symbolic", "Pesan", 0);
+        add_sw_row("wa-communities-symbolic", "Grup", 1);
+        add_sw_row("wa-status-symbolic", "Status", 2);
+        add_sw_row("wa-call-symbolic", "Telepon", 3);
         GtkWidget *tr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8), *tl = gtk_label_new("Kirim notifikasi uji coba"), *tb = gtk_button_new_with_label("Kirim");
         gtk_widget_add_css_class(tl, "chat-title"); gtk_label_set_xalign(GTK_LABEL(tl), 0.0f); gtk_widget_set_hexpand(tl, TRUE);
         gtk_widget_add_css_class(tb, "wa-chip-active"); gtk_widget_add_css_class(tb, "wa-chip");

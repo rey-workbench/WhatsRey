@@ -3,20 +3,19 @@
 #include "store/store.h"
 #include <stdio.h>
 #include <string.h>
-static void gtk_warn_filter(const gchar *dom, GLogLevelFlags lvl, const gchar *msg, gpointer d) {
-    (void)d; if (msg && strstr(msg, "reported baselines of minimum -2147483648")) return;
-    g_log_default_handler(dom, lvl, msg, NULL);
+static GLogWriterOutput gtk_warn_writer(GLogLevelFlags lvl, const GLogField *f, gsize nf, gpointer d) {
+    (void)d;
+    if (lvl == G_LOG_LEVEL_WARNING) for (gsize i = 0; i < nf; ++i)
+        if (!strcmp(f[i].key, "MESSAGE") && f[i].value && strstr(f[i].value, "reported baselines of minimum -2147483648")) return G_LOG_WRITER_HANDLED;
+    return g_log_writer_default(lvl, f, nf, NULL);
 }
-void ui_install_log_filter(void) { g_log_set_handler("Gtk", G_LOG_LEVEL_WARNING, gtk_warn_filter, NULL); }
+void ui_install_log_filter(void) { g_log_set_writer_func(gtk_warn_writer, NULL, NULL); }
 void ui_on_reset_session(GtkButton *btn, gpointer data) {
     (void)btn; (void)data; if (g_ui.reset_cb) g_ui.reset_cb(); g_ui.active_jid[0] = '\0';
     ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "Memuat ulang sesi...");
 }
 
-void ui_on_toggle_add(GtkButton *btn, gpointer data) {
-    (void)btn; (void)data; ui_open_new_chat();
-}
-
+void ui_on_toggle_add(GtkButton *btn, gpointer data) { (void)btn; (void)data; ui_open_new_chat(); }
 void ui_on_toggle_logs(GtkButton *btn, gpointer data) {
     (void)btn; (void)data;
     if (!g_ui.logs_revealer) return;

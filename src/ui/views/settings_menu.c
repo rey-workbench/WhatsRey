@@ -7,8 +7,16 @@ static void on_open_addons(GtkButton *b, gpointer d) {
 }
 
 static void on_open_sub(GtkButton *b, gpointer d) { (void)b; ui_open_settings_sub(GPOINTER_TO_INT(d)); }
+static void on_set_search(GtkEditable *ed, gpointer d) {
+    const char *q = gtk_editable_get_text(ed); GtkWidget *vb = d;
+    for (GtkWidget *c = gtk_widget_get_first_child(vb); c; c = gtk_widget_get_next_sibling(c)) {
+        const char *t = g_object_get_data(G_OBJECT(c), "stitle");
+        if (t) gtk_widget_set_visible(c, !q || !q[0] || g_str_match_string(q, t, TRUE));
+    }
+}
 static GtkWidget *make_set_item(const char *icon, const char *title, const char *sub, int danger, GCallback cb, gpointer d) {
     GtkWidget *b = gtk_button_new(), *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
+    g_object_set_data(G_OBJECT(b), "stitle", (gpointer)title);
     gtk_widget_add_css_class(b, "att-item");
     GtkWidget *im = gtk_image_new_from_icon_name(icon);
     gtk_image_set_pixel_size(GTK_IMAGE(im), 22); gtk_widget_set_valign(im, GTK_ALIGN_CENTER);
@@ -41,6 +49,7 @@ GtkWidget *ui_build_settings_menu(void) {
     gtk_widget_set_margin_start(ent, 12); gtk_widget_set_margin_end(ent, 12);
     gtk_box_append(GTK_BOX(outer), ent);
     GtkWidget *sw = gtk_scrolled_window_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    g_signal_connect(ent, "changed", G_CALLBACK(on_set_search), vb);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_vexpand(sw, TRUE); gtk_widget_set_margin_start(vb, 8); gtk_widget_set_margin_end(vb, 8);
     GtkWidget *av = ui_make_avatar(NULL, 96); gtk_widget_set_halign(av, GTK_ALIGN_CENTER);

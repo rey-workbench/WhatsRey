@@ -32,9 +32,9 @@ size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n) {
 
 void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *lid_attr) {
     if (!sess->username) return;
-    char me[64]; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
+    char me[64], olid[64] = {0}; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
     if (lid_attr && lid_attr[0]) {
-        char olid[64]; snprintf(olid, sizeof(olid), "%s", lid_attr);
+        snprintf(olid, sizeof(olid), "%s", lid_attr);
         char *c = strchr(olid, ':'), *a = strchr(olid, '@');
         if (c && a && c < a) memmove(c, a, strlen(a) + 1);
         hist_lid_add(olid, me);
@@ -44,7 +44,7 @@ void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     wa_node_t *iq = wa_node_new("iq"), *ky = wa_node_new("key"), *us = wa_node_new("user");
     wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "get");
     wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "getkey_self");
-    wa_node_set_attr(us, "jid", me); wa_node_add_child(ky, us); wa_node_add_child(iq, ky);
+    wa_node_set_attr(us, "jid", olid[0] ? olid : me); wa_node_add_child(ky, us); wa_node_add_child(iq, ky);
     wa_send_node(noise, ws, iq); wa_node_free(iq);
 }
 

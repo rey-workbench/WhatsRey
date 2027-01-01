@@ -75,7 +75,7 @@ static gboolean on_idle_msg(gpointer data) {
             __sync_lock_release(&g_refresh_pending);
             if (g_ui.active_jid[0] && g_ui.read_cb && (!win || focused)) g_ui.read_cb(g_ui.active_jid);
             ui_render_contacts(); ui_update_chat_header(); ui_render_messages();
-        } else { ui_play_notif_sound(); if (app && !focused) {
+        } else { ui_play_notif_sound(); if (app) {
             char nt[128], nb[512]; ui_format_notif(m->a, m->b, nt, sizeof(nt), nb, sizeof(nb));
 #ifdef _WIN32
             GNotification *n = g_notification_new(nt); g_notification_set_body(n, nb); g_application_send_notification(app, "wa-msg", n); g_object_unref(n);

@@ -7,32 +7,28 @@
 
 static GtkWidget *g_hdr_avatar_slot = NULL;
 
-static GtkWidget *hdr_icon_btn(const char *icon, const char *tip) {
+static void on_hdr_call(GtkButton *b, gpointer d) { (void)b; (void)d; ui_gtk_notify("WhatsRey", "Panggilan WebRTC belum didukung"); }
+static void on_hdr_search(GtkButton *b, gpointer d) { (void)b; (void)d; if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); }
+static GtkWidget *hdr_icon_btn(const char *icon, const char *tip, GCallback cb) {
     GtkWidget *b = gtk_button_new_from_icon_name(icon);
     gtk_widget_add_css_class(b, "icon-btn"); gtk_widget_set_tooltip_text(b, tip);
     gtk_widget_set_halign(b, GTK_ALIGN_CENTER); gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
+    if (cb) g_signal_connect(b, "clicked", cb, NULL);
     return b;
 }
 
 static void fmt_presence(const char *jid, char *out, size_t cap) {
-    int st = WA_PRES_UNKNOWN;
-    int64_t ls = 0;
-    out[0] = '\0';
+    int st = WA_PRES_UNKNOWN; int64_t ls = 0; out[0] = '\0';
     if (store_get_presence(jid, &st, &ls) != 0) return;
     if (st == WA_PRES_AVAILABLE) snprintf(out, cap, "online");
     else if (st == WA_PRES_COMPOSING) snprintf(out, cap, "mengetik...");
     else if (st == WA_PRES_RECORDING) snprintf(out, cap, "merekam audio...");
     else if (st == WA_PRES_UNAVAILABLE && ls > 0) {
-        time_t now = time(NULL), t = (time_t)ls;
-        struct tm tn, tv;
+        time_t now = time(NULL), t = (time_t)ls; struct tm tn, tv;
         wa_localtime(&now, &tn); wa_localtime(&t, &tv);
-        if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday)
-            snprintf(out, cap, "terakhir dilihat hari ini pukul %02d:%02d", tv.tm_hour, tv.tm_min);
-        else if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday + 1)
-            snprintf(out, cap, "terakhir dilihat kemarin pukul %02d:%02d", tv.tm_hour, tv.tm_min);
-        else
-            snprintf(out, cap, "terakhir dilihat %02d/%02d/%04d pukul %02d:%02d",
-                     tv.tm_mday, tv.tm_mon + 1, tv.tm_year + 1900, tv.tm_hour, tv.tm_min);
+        if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday) snprintf(out, cap, "terakhir dilihat hari ini pukul %02d:%02d", tv.tm_hour, tv.tm_min);
+        else if (tn.tm_year == tv.tm_year && tn.tm_yday == tv.tm_yday + 1) snprintf(out, cap, "terakhir dilihat kemarin pukul %02d:%02d", tv.tm_hour, tv.tm_min);
+        else snprintf(out, cap, "terakhir dilihat %02d/%02d/%04d pukul %02d:%02d", tv.tm_mday, tv.tm_mon + 1, tv.tm_year + 1900, tv.tm_hour, tv.tm_min);
     }
 }
 
@@ -67,9 +63,9 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
     gtk_box_append(GTK_BOX(hdr), titles);
 
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-videocam-symbolic", "Telepon video"));
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-call-symbolic", "Telepon suara"));
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-search-symbolic", "Cari di obrolan"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-videocam-symbolic", "Telepon video", G_CALLBACK(on_hdr_call)));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-call-symbolic", "Telepon suara", G_CALLBACK(on_hdr_call)));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-search-symbolic", "Cari di obrolan", G_CALLBACK(on_hdr_search)));
     GtkWidget *cm = gtk_menu_button_new(); gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(cm), "wa-more-vert-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(cm), ui_build_chat_menu()); gtk_widget_add_css_class(cm, "icon-btn"); gtk_widget_set_valign(cm, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hdr), cm);
     return hdr;
