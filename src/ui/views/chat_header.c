@@ -7,6 +7,7 @@
 
 static GtkWidget *g_hdr_avatar_slot = NULL;
 
+static void on_hdr_info(GtkGestureClick *g, int n, double x, double y, gpointer d) { (void)g; (void)n; (void)x; (void)y; (void)d; if (g_ui.active_jid[0]) ui_open_contact_info(g_ui.active_jid); }
 static void on_hdr_call(GtkButton *b, gpointer d) { (void)b; (void)d; ui_gtk_notify("WhatsRey", "Panggilan WebRTC belum didukung"); }
 static void on_hdr_search(GtkButton *b, gpointer d) { (void)b; (void)d; if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); }
 static GtkWidget *hdr_icon_btn(const char *icon, const char *tip, GCallback cb) {
@@ -61,6 +62,9 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_label_set_ellipsize(GTK_LABEL(sub), PANGO_ELLIPSIZE_END);
     g_ui.lbl_chat_hdr = GTK_LABEL(name); g_ui.lbl_chat_sub = GTK_LABEL(sub); g_ui.lbl_status = GTK_LABEL(sub);
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
+    gtk_widget_set_cursor_from_name(titles, "pointer");
+    GtkGesture *hg = gtk_gesture_click_new(); g_signal_connect(hg, "released", G_CALLBACK(on_hdr_info), NULL);
+    gtk_widget_add_controller(titles, GTK_EVENT_CONTROLLER(hg));
     gtk_box_append(GTK_BOX(hdr), titles);
 
     gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-videocam-symbolic", "Telepon video", G_CALLBACK(on_hdr_call)));

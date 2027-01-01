@@ -80,6 +80,7 @@ static GtkWidget *make_item(const char *icon, const char *cls, const char *label
 
 GtkWidget *ui_build_attach_popover(void) {
     GtkWidget *pop = gtk_popover_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
     gtk_widget_add_css_class(vb, "wa-pop-box");
     gtk_widget_set_size_request(vb, 190, -1);
     gtk_box_append(GTK_BOX(vb), make_item("text-x-generic-symbolic", "att-doc", "Dokumen", G_CALLBACK(on_pick_doc)));

@@ -35,7 +35,7 @@ GtkWidget *ui_build_composer(void) {
     GtkWidget *rlbl = gtk_label_new(""); gtk_widget_add_css_class(rlbl, "reply-preview"); gtk_label_set_xalign(GTK_LABEL(rlbl), 0.0f);
     gtk_label_set_ellipsize(GTK_LABEL(rlbl), PANGO_ELLIPSIZE_END);
     gtk_box_append(GTK_BOX(rcol), rtit); gtk_box_append(GTK_BOX(rcol), rlbl);
-    GtkWidget *rcls = gtk_button_new_from_icon_name("window-close-symbolic");
+    GtkWidget *rcls = gtk_button_new_from_icon_name("wa-close-symbolic");
     gtk_widget_add_css_class(rcls, "icon-btn"); gtk_widget_set_valign(rcls, GTK_ALIGN_CENTER);
     g_signal_connect(rcls, "clicked", G_CALLBACK(on_cancel_reply), NULL);
     gtk_box_append(GTK_BOX(rbar), rcol); gtk_box_append(GTK_BOX(rbar), rcls);
@@ -46,24 +46,24 @@ GtkWidget *ui_build_composer(void) {
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), *pill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(wrap, "wa-composer-wrap"); gtk_widget_add_css_class(pill, "wa-composer"); gtk_widget_set_hexpand(pill, TRUE);
     GtkWidget *btn_att = gtk_menu_button_new();
-    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_att), "mail-attachment-symbolic");
+    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_att), "wa-attach-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_att), ui_build_attach_popover());
     gtk_widget_add_css_class(btn_att, "icon-btn");
     gtk_widget_set_tooltip_text(btn_att, "Lampirkan"); gtk_widget_set_valign(btn_att, GTK_ALIGN_CENTER);
     GtkWidget *btn_emo = gtk_menu_button_new();
-    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_emo), "face-smile-symbolic");
+    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_emo), "wa-sticker-smiley-symbolic");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_emo), ui_build_emoji_popover());
     gtk_widget_add_css_class(btn_emo, "icon-btn");
     gtk_widget_set_tooltip_text(btn_emo, "Emoji"); gtk_widget_set_valign(btn_emo, GTK_ALIGN_CENTER);
     GtkWidget *tv = gtk_text_view_new(), *sw = gtk_scrolled_window_new();
     gtk_widget_add_css_class(tv, "wa-input");
     gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(tv), GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(tv), 9); gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(tv), 8);
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(tv), 6); gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(tv), 6);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_EXTERNAL);
     gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), 96);
     gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv); gtk_widget_set_hexpand(sw, TRUE);
-    GtkWidget *iov = gtk_overlay_new(); gtk_widget_set_hexpand(iov, TRUE); gtk_overlay_set_child(GTK_OVERLAY(iov), sw);
+    GtkWidget *iov = gtk_overlay_new(); gtk_widget_set_hexpand(iov, TRUE); gtk_widget_set_valign(iov, GTK_ALIGN_CENTER); gtk_overlay_set_child(GTK_OVERLAY(iov), sw);
     g_ph_lbl = gtk_label_new("Ketik pesan"); gtk_widget_add_css_class(g_ph_lbl, "wa-ph"); gtk_widget_set_halign(g_ph_lbl, GTK_ALIGN_START); gtk_widget_set_valign(g_ph_lbl, GTK_ALIGN_CENTER); gtk_widget_set_can_target(g_ph_lbl, FALSE); gtk_overlay_add_overlay(GTK_OVERLAY(iov), g_ph_lbl);
     GtkEventController *kc = gtk_event_controller_key_new();
     g_signal_connect(kc, "key-pressed", G_CALLBACK(on_tv_key), NULL);
@@ -77,7 +77,7 @@ GtkWidget *ui_build_composer(void) {
     g_signal_connect(btn_mic, "clicked", G_CALLBACK(ui_on_voice_clicked), NULL);
     g_btn_mic = btn_mic;
 #endif
-    GtkWidget *btn_send = gtk_button_new_from_icon_name("mail-send-symbolic");
+    GtkWidget *btn_send = gtk_button_new_from_icon_name("wa-send-symbolic");
     gtk_widget_add_css_class(btn_send, "send-btn");
     gtk_widget_set_tooltip_text(btn_send, "Kirim");
     gtk_widget_set_visible(btn_send, FALSE); gtk_widget_set_valign(btn_send, GTK_ALIGN_CENTER);

@@ -28,10 +28,6 @@ static void set_sync_loading(int active, const char *text) {
 static gboolean on_idle_msg(gpointer data) {
     ui_msg_t *m = data;
     if (m->kind == 0) {
-        if (g_ui.lbl_status && !g_ui.active_jid[0]) {
-            char buf[680]; snprintf(buf, sizeof(buf), m->b[0] ? "%s · %s" : "%s", m->a, m->b);
-            gtk_label_set_text(g_ui.lbl_status, buf); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), TRUE);
-        }
         if (!strcmp(m->a, "PAIRING") || !strcmp(m->a, "PAIR_CODE") || !strcmp(m->a, "RESET")) {
             g_ui.active_jid[0] = '\0';
             if (g_ui.root_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "auth");
@@ -47,6 +43,7 @@ static gboolean on_idle_msg(gpointer data) {
         }
         if (strcmp(m->a, "CONNECTED") == 0) {
             if (g_ui.root_stack && !ui_privacy_is_locked()) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.root_stack), "app");
+            if (g_ui.lbl_status && !g_ui.active_jid[0]) { gtk_label_set_text(g_ui.lbl_status, ""); gtk_widget_set_visible(GTK_WIDGET(g_ui.lbl_status), FALSE); }
             if (g_ui.active_jid[0] && g_ui.presence_cb) g_ui.presence_cb(g_ui.active_jid);
         }
         int loading = (!strcmp(m->a, "CONNECTING") || !strcmp(m->a, "AUTHENTICATING") || !strcmp(m->a, "SYNCING"));

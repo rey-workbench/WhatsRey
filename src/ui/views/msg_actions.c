@@ -41,29 +41,23 @@ static void ensure_popovers(hov_ctx_t *h) {
     if (h->built) return;
     h->built = 1;
     GtkWidget *rpop = gtk_popover_new(), *mpop = gtk_popover_new();
-    gtk_popover_set_has_arrow(GTK_POPOVER(rpop), FALSE); gtk_widget_add_css_class(rpop, "msg-pop");
-    gtk_popover_set_position(GTK_POPOVER(rpop), GTK_POS_TOP);
-    gtk_popover_set_child(GTK_POPOVER(rpop), make_react_card(rpop, h));
-    gtk_menu_button_set_popover(GTK_MENU_BUTTON(h->rb), rpop);
-    gtk_popover_set_has_arrow(GTK_POPOVER(mpop), FALSE); gtk_widget_add_css_class(mpop, "msg-pop");
-    gtk_popover_set_position(GTK_POPOVER(mpop), GTK_POS_TOP);
+    gtk_popover_set_has_arrow(GTK_POPOVER(rpop), FALSE); gtk_widget_add_css_class(rpop, "msg-pop"); gtk_popover_set_position(GTK_POPOVER(rpop), GTK_POS_TOP);
+    gtk_popover_set_child(GTK_POPOVER(rpop), make_react_card(rpop, h)); gtk_menu_button_set_popover(GTK_MENU_BUTTON(h->rb), rpop);
+    gtk_popover_set_has_arrow(GTK_POPOVER(mpop), FALSE); gtk_widget_add_css_class(mpop, "msg-pop"); gtk_popover_set_position(GTK_POPOVER(mpop), GTK_POS_TOP);
     GtkWidget *wrap = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_widget_add_css_class(col, "wa-menu-card"); gtk_widget_set_halign(col, h->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
-    add_act_item(GTK_BOX(col), mpop, "mail-reply-sender-symbolic", "Balas", "msg-menu-item", h, 1, NULL);
-    add_act_item(GTK_BOX(col), mpop, "edit-copy-symbolic", "Salin", "msg-menu-item", h, 99, NULL);
+    add_act_item(GTK_BOX(col), mpop, "wa-reply-symbolic", "Balas", "msg-menu-item", h, 1, NULL);
+    add_act_item(GTK_BOX(col), mpop, "wa-copy-symbolic", "Salin", "msg-menu-item", h, 99, NULL);
     if (h->from_me) {
-        add_act_item(GTK_BOX(col), mpop, "document-edit-symbolic", "Edit", "msg-menu-item", h, 3, NULL);
-        GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(sep, "wa-menu-sep");
-        gtk_box_append(GTK_BOX(col), sep);
-        add_act_item(GTK_BOX(col), mpop, "user-trash-symbolic", "Hapus", "msg-menu-item", h, 4, NULL);
+        add_act_item(GTK_BOX(col), mpop, "wa-edit-symbolic", "Edit", "msg-menu-item", h, 3, NULL);
+        GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(sep, "wa-menu-sep"); gtk_box_append(GTK_BOX(col), sep);
+        add_act_item(GTK_BOX(col), mpop, "wa-delete-symbolic", "Hapus", "msg-menu-item", h, 4, NULL);
     }
     gtk_box_append(GTK_BOX(wrap), make_react_card(mpop, h)); gtk_box_append(GTK_BOX(wrap), col);
     gtk_popover_set_child(GTK_POPOVER(mpop), wrap); gtk_menu_button_set_popover(GTK_MENU_BUTTON(h->act), mpop);
 }
-static void on_row_enter(GtkEventControllerMotion *c, double x, double y, gpointer d) {
-    (void)c; (void)x; (void)y; hov_ctx_t *h = d; ensure_popovers(h);
-    gtk_widget_set_opacity(h->act, 1.0); gtk_widget_set_opacity(h->rb, 1.0);
-}
+static void on_row_rclick(GtkGestureClick *g, int n, double x, double y, gpointer d) { (void)n; (void)x; (void)y; hov_ctx_t *h = d; gtk_gesture_set_state(GTK_GESTURE(g), GTK_EVENT_SEQUENCE_CLAIMED); ensure_popovers(h); gtk_menu_button_popup(GTK_MENU_BUTTON(h->act)); }
+static void on_row_enter(GtkEventControllerMotion *c, double x, double y, gpointer d) { (void)c; (void)x; (void)y; hov_ctx_t *h = d; ensure_popovers(h); gtk_widget_set_opacity(h->act, 1.0); gtk_widget_set_opacity(h->rb, 1.0); }
 static void on_row_leave(GtkEventControllerMotion *c, gpointer d) {
     (void)c; hov_ctx_t *h = d;
     if (gtk_menu_button_get_active(GTK_MENU_BUTTON(h->act)) || gtk_menu_button_get_active(GTK_MENU_BUTTON(h->rb))) return;
@@ -79,7 +73,7 @@ GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
     gtk_widget_set_halign(row, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     if (m->from_me) gtk_widget_set_margin_start(row, 80); else gtk_widget_set_margin_end(row, 80);
     if (!m->id[0]) { gtk_box_append(GTK_BOX(row), bubble); return row; }
-    GtkWidget *ov = gtk_overlay_new(), *act = make_icon_mbtn("pan-down-symbolic"), *rb = make_icon_mbtn("face-smile-symbolic");
+    GtkWidget *ov = gtk_overlay_new(), *act = make_icon_mbtn("wa-arrow-drop-down-symbolic"), *rb = make_icon_mbtn("wa-mood-symbolic");
     gtk_widget_set_valign(ov, GTK_ALIGN_CENTER); gtk_overlay_set_child(GTK_OVERLAY(ov), bubble);
     if (m->reaction[0]) {
         GtkWidget *rp = gtk_label_new(m->reaction); gtk_widget_add_css_class(rp, "react-pill");
@@ -96,5 +90,9 @@ GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
     g_object_set_data_full(G_OBJECT(row), "hctx", h, free);
     GtkEventController *mc = gtk_event_controller_motion_new();
     g_signal_connect(mc, "enter", G_CALLBACK(on_row_enter), h); g_signal_connect(mc, "leave", G_CALLBACK(on_row_leave), h);
-    gtk_widget_add_controller(row, mc); return row;
+    gtk_widget_add_controller(row, mc);
+    GtkGesture *rc = gtk_gesture_click_new(); gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(rc), 3);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(rc), GTK_PHASE_CAPTURE);
+    g_signal_connect(rc, "pressed", G_CALLBACK(on_row_rclick), h); gtk_widget_add_controller(bubble, GTK_EVENT_CONTROLLER(rc));
+    return row;
 }
