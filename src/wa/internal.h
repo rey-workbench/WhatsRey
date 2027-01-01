@@ -56,12 +56,13 @@ void wa_download_media_async(const char *msg_id, const wa_media_desc_t *desc);
 void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                               const char *to_jid, wa_signal_session_t *sig, int act,
                               const char *target_id, int from_me, const char *arg);
-void wa_md_set_devices(const char *jid, const char devs[][96], size_t n);
+void wa_md_set_devices(const char *jid, const char devs[][96], size_t n); void wa_md_add_device(const char *jid, const char *dev);
 wa_node_t *wa_make_enc_to_node(const char *jid, const uint8_t *ct, size_t len, int is_pkmsg);
 size_t wa_md_get_devices(const char *jid, char out[][96], size_t max_n);
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len);
 void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *lid_attr);
+void wa_md_fetch_devs(noise_ctx_t *noise, ws_tls_t *ws, const char *to_jid);
 void wa_request_pairing_code(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *phone);
 void wa_handle_link_code_notif(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_session_t *sess);
 void wa_prefetch_start(void);

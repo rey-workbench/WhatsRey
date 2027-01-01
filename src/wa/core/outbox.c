@@ -83,7 +83,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     if (strcmp(jid, "status@broadcast") == 0 && !it.is_media && !it.act) { wa_send_status_text(noise, ws, sess, it.text); return; }
     if (strstr(jid, "@g.us")) { if (!it.is_media && !it.act) wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
-    if (session_load_sig(jid, &sig) == 0) {
+    if (session_load_sig(jid, &sig) == 0) { wa_md_fetch_devs(noise, ws, jid);
         if (it.act < 0) wa_resend_encrypted_text(noise, ws, sess, jid, &sig, it.target_id, it.text);
         else if (it.act) wa_send_encrypted_action(noise, ws, sess, jid, &sig, it.act, it.target_id, it.target_from_me, it.text);
         else if (it.is_media) wa_send_media_file(noise, ws, sess, jid, &sig, it.filepath, it.is_ptt, it.text);

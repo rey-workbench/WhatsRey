@@ -49,6 +49,12 @@ void wa_handle_receipt_node(const wa_node_t *node) {
         if (!cls || strcmp(cls, "message") != 0) return;
         status = WA_STATUS_SERVER_ACK;
     } else if (strcmp(node->tag, "receipt") == 0) {
+        const char *from = wa_node_get_attr(node, "from");
+        if (from && strchr(from, ':')) {
+            char base[128]; snprintf(base, sizeof(base), "%s", from);
+            char *c = strchr(base, ':'), *a = strchr(base, '@');
+            if (c && a && c < a) { memmove(c, a, strlen(a) + 1); wa_md_add_device(hist_resolve_jid(base), from); }
+        }
         const char *rt = wa_node_get_attr(node, "type");
         if (rt && strcmp(rt, "retry") == 0) handle_retry_receipt(node);
         status = status_from_receipt_type(rt);
