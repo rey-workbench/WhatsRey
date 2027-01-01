@@ -6,7 +6,8 @@ static void on_open_addons(GtkButton *b, gpointer d) {
     if (g_ui.side_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.side_stack), "addons");
 }
 
-static GtkWidget *make_set_item(const char *icon, const char *title, const char *sub, int danger, GCallback cb) {
+static void on_open_sub(GtkButton *b, gpointer d) { (void)b; ui_open_settings_sub(GPOINTER_TO_INT(d)); }
+static GtkWidget *make_set_item(const char *icon, const char *title, const char *sub, int danger, GCallback cb, gpointer d) {
     GtkWidget *b = gtk_button_new(), *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
     gtk_widget_add_css_class(b, "att-item");
     GtkWidget *im = gtk_image_new_from_icon_name(icon);
@@ -23,7 +24,7 @@ static GtkWidget *make_set_item(const char *icon, const char *title, const char 
     gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_valign(vb, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(hb), im); gtk_box_append(GTK_BOX(hb), vb);
     gtk_button_set_child(GTK_BUTTON(b), hb);
-    if (cb) g_signal_connect(b, "clicked", cb, NULL);
+    if (cb) g_signal_connect(b, "clicked", cb, d);
     return b;
 }
 
@@ -45,14 +46,14 @@ GtkWidget *ui_build_settings_menu(void) {
     GtkWidget *av = ui_make_avatar(NULL, 96); gtk_widget_set_halign(av, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_top(av, 12); gtk_widget_set_margin_bottom(av, 12);
     gtk_box_append(GTK_BOX(vb), av);
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-account-symbolic", "Profil", "Nama, foto profil, nama pengguna", 0, NULL));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-key-symbolic", "Akun", "Notifikasi keamanan, info akun", 0, NULL));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-lock-symbolic", "Privasi", "Kontak diblokir, pesan sementara", 0, G_CALLBACK(on_open_addons)));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-chat-symbolic", "Chat", "Tema, wallpaper, pengaturan obrolan", 0, G_CALLBACK(on_open_addons)));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-notif-symbolic", "Notifikasi", "Pesan, grup, telepon, suara", 0, NULL));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-keyboard-symbolic", "Pintasan keyboard", "Tindakan cepat", 0, NULL));
-    gtk_box_append(GTK_BOX(vb), make_set_item("emblem-system-symbolic", "Addons", "Privasi blur, kunci layar, tema, log", 0, G_CALLBACK(on_open_addons)));
-    gtk_box_append(GTK_BOX(vb), make_set_item("wa-logout-symbolic", "Logout", NULL, 1, G_CALLBACK(ui_on_reset_session)));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-account-symbolic", "Profil", "Nama, foto profil, nama pengguna", 0, G_CALLBACK(on_open_sub), GINT_TO_POINTER(0)));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-key-symbolic", "Akun", "Notifikasi keamanan, info akun", 0, G_CALLBACK(on_open_sub), GINT_TO_POINTER(1)));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-lock-symbolic", "Privasi", "Kontak diblokir, pesan sementara", 0, G_CALLBACK(on_open_addons), NULL));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-chat-symbolic", "Chat", "Tema, wallpaper, pengaturan obrolan", 0, G_CALLBACK(on_open_addons), NULL));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-notif-symbolic", "Notifikasi", "Pesan, grup, telepon, suara", 0, G_CALLBACK(on_open_sub), GINT_TO_POINTER(2)));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-keyboard-symbolic", "Pintasan keyboard", "Tindakan cepat", 0, G_CALLBACK(on_open_sub), GINT_TO_POINTER(3)));
+    gtk_box_append(GTK_BOX(vb), make_set_item("emblem-system-symbolic", "Addons", "Privasi blur, kunci layar, tema, log", 0, G_CALLBACK(on_open_addons), NULL));
+    gtk_box_append(GTK_BOX(vb), make_set_item("wa-logout-symbolic", "Logout", NULL, 1, G_CALLBACK(ui_on_reset_session), NULL));
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), vb); gtk_box_append(GTK_BOX(outer), sw);
     return outer;
 }

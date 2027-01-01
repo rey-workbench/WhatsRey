@@ -70,7 +70,8 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-videocam-symbolic", "Telepon video"));
     gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-call-symbolic", "Telepon suara"));
     gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-search-symbolic", "Cari di obrolan"));
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-more-vert-symbolic", "Menu"));
+    GtkWidget *cm = gtk_menu_button_new(); gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(cm), "wa-more-vert-symbolic");
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(cm), ui_build_chat_menu()); gtk_widget_add_css_class(cm, "icon-btn"); gtk_widget_set_valign(cm, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hdr), cm);
     return hdr;
 }
 

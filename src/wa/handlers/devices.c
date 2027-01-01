@@ -49,11 +49,12 @@ void wa_md_ensure_self(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
 }
 
 static void append_self_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
-                               const uint8_t *pt, size_t pt_len) {
+                               const uint8_t *pt, size_t pt_len, int is_lid) {
     if (!sess->username || !pt_len) return;
     char me[64]; snprintf(me, sizeof(me), "%llu@s.whatsapp.net", (unsigned long long)sess->username);
+    const char *me_wire = is_lid ? hist_pn_to_lid(me) : me;
     wa_signal_session_t msig;
-    if (strcmp(me, to_jid) == 0 || session_load_sig(me, &msig) != 0) return;
+    if (!me_wire || strcmp(me, to_jid) == 0 || session_load_sig(me, &msig) != 0) return;
     uint8_t pad = pt[pt_len - 1], p1 = 0x01, *ct = NULL;
     size_t raw_len = (pad >= 1 && pad <= 16 && pad <= pt_len) ? (pt_len - pad) : pt_len, cl = 0;
     pb_buf_t dsm, wrap; pb_buf_init(&dsm); pb_buf_init(&wrap);
@@ -61,16 +62,18 @@ static void append_self_fanout(wa_node_t *parts, const wa_session_t *sess, const
     pb_write_bytes(&wrap, 31, dsm.data, dsm.len); pb_buf_append(&wrap, &p1, 1);
     int pk = 0;
     if (signal_encrypt(&msig, &sess->ident_kp, sess->reg_id, wrap.data, wrap.len, &ct, &cl, &pk) == 0) {
-        session_save_sig(me, &msig); wa_node_add_child(parts, wa_make_enc_to_node(me, ct, cl, pk)); free(ct);
+        session_save_sig(me, &msig); wa_node_add_child(parts, wa_make_enc_to_node(me_wire, ct, cl, pk)); free(ct);
     }
     pb_buf_free(&dsm); pb_buf_free(&wrap);
 }
 
 void wa_md_append_fanout(wa_node_t *parts, const wa_session_t *sess, const char *to_jid,
                          const uint8_t *pt, size_t pt_len) {
-    append_self_fanout(parts, sess, to_jid, pt, pt_len);
+    int is_lid = (hist_pn_to_lid(to_jid) != NULL || strstr(to_jid, "@lid") != NULL);
+    append_self_fanout(parts, sess, to_jid, pt, pt_len, is_lid);
     char devs[8][96]; size_t dn = wa_md_get_devices(to_jid, devs, 8);
     for (size_t i = 0; i < dn; ++i) {
+        if (is_lid != (strstr(devs[i], "@lid") != NULL)) continue;
         wa_signal_session_t dsig; uint8_t *dct = NULL; size_t dcl = 0; int dpk = 0;
         if (session_load_sig(devs[i], &dsig) == 0 &&
             signal_encrypt(&dsig, &sess->ident_kp, sess->reg_id, pt, pt_len, &dct, &dcl, &dpk) == 0) {

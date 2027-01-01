@@ -23,8 +23,8 @@ GtkWidget *ui_build_sidebar(void) {
     GtkWidget *title = gtk_label_new(APP_NAME);
     gtk_widget_add_css_class(title, "sidebar-title"); gtk_widget_set_hexpand(title, TRUE);
     gtk_widget_set_halign(title, GTK_ALIGN_START);
-    GtkWidget *btn_more = gtk_button_new_from_icon_name("wa-more-vert-symbolic");
-    gtk_widget_add_css_class(btn_more, "icon-btn"); gtk_widget_set_valign(btn_more, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(btn_more, "Menu");
+    GtkWidget *btn_more = gtk_menu_button_new(); gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(btn_more), "wa-more-vert-symbolic");
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(btn_more), ui_build_sidebar_menu()); gtk_widget_add_css_class(btn_more, "icon-btn"); gtk_widget_set_valign(btn_more, GTK_ALIGN_CENTER);
     GtkWidget *btn_add = gtk_button_new_from_icon_name("wa-new-chat-symbolic");
     gtk_widget_add_css_class(btn_add, "new-chat-btn"); gtk_widget_set_valign(btn_add, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(btn_add, "Obrolan baru");
     g_signal_connect(btn_add, "clicked", G_CALLBACK(ui_on_toggle_add), NULL);

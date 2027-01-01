@@ -53,7 +53,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_new_chat_view(), "new_chat");
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_calls_view(), "calls"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_status_view(), "status");
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_channels_view(), "channels"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_communities_view(), "communities");
-    gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_menu(), "settings"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "addons");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_menu(), "settings"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_sub(), "set_sub"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "addons");
     g_ui.side_stack = side_st; gtk_paned_set_start_child(GTK_PANED(paned), side_st);
     gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE); gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
     GtkWidget *chat_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);

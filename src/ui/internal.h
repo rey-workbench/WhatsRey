@@ -44,7 +44,7 @@ extern ui_app_t g_ui;
 static inline const char *ui_resolve_jid(const char *j) { return (g_ui.resolve_jid_cb && j) ? g_ui.resolve_jid_cb(j) : j; }
 
 void ui_apply_theme(void); void ui_apply_light_css(void); int ui_is_light_mode(void); void ui_set_light_mode(int on); void ui_redraw_chat_bg(void);
-GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_menu(void); GtkWidget *ui_build_settings_view(void); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
+GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_menu(void); GtkWidget *ui_build_settings_sub(void); void ui_open_settings_sub(int page); GtkWidget *ui_build_settings_view(void); GtkWidget *ui_build_sidebar_menu(void); GtkWidget *ui_build_chat_menu(void); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
 GtkWidget *ui_build_rail(void);
 GtkWidget *ui_build_sidebar(void); GtkWidget *ui_build_new_chat_view(void); void ui_open_new_chat(void);
 GtkWidget *ui_build_calls_view(void); GtkWidget *ui_build_status_view(void); void ui_refresh_calls(void); void ui_refresh_status(void);
