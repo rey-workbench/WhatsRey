@@ -28,6 +28,7 @@ static void on_m_mark_read(GtkButton *b, gpointer d) {
     ui_render_contacts();
 }
 static void on_m_info(GtkButton *b, gpointer d) { (void)b; (void)d; if (g_ui.active_jid[0]) ui_open_contact_info(g_ui.active_jid); }
+static void on_m_msel(GtkButton *b, gpointer d) { (void)b; (void)d; ui_msel_toggle(); }
 static void on_m_focus_search(GtkButton *b, gpointer d) {
     (void)b; (void)d;
     if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search));
@@ -51,6 +52,7 @@ GtkWidget *ui_build_chat_menu(void) {
     gtk_widget_add_css_class(vb, "wa-menu-card");
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-info-symbolic", "Info kontak", G_CALLBACK(on_m_info), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-search-symbolic", "Cari di obrolan", G_CALLBACK(on_m_focus_search), NULL));
+    gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "object-select-symbolic", ui_msel_active() ? "Hapus pesan terpilih" : "Pilih pesan", G_CALLBACK(on_m_msel), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "object-select-symbolic", "Tandai sudah dibaca", G_CALLBACK(on_m_mark_read), NULL));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "emblem-system-symbolic", "Tema obrolan", G_CALLBACK(on_m_addons), NULL));
     gtk_box_append(GTK_BOX(vb), mk_sep());
@@ -62,6 +64,7 @@ static void on_row_rc_read(GtkButton *b, gpointer d) {
     (void)b; const char *jid = d; if (jid && g_ui.read_cb) g_ui.read_cb(jid);
     ui_render_contacts();
 }
+static void on_row_rc_pin(GtkButton *b, gpointer d) { (void)b; if (d) { ui_pin_toggle((const char *)d); ui_render_contacts(); } }
 static void on_row_rc_info(GtkButton *b, gpointer d) { (void)b; if (d) ui_open_contact_info((const char *)d); }
 static void on_row_rclick_pop(GtkGestureClick *g, int n, double x, double y, gpointer d) {
     (void)g; (void)n; GtkWidget *row = d; const char *jid = g_object_get_data(G_OBJECT(row), "jid");
@@ -69,6 +72,7 @@ static void on_row_rclick_pop(GtkGestureClick *g, int n, double x, double y, gpo
     GtkWidget *pop = gtk_popover_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
     gtk_widget_add_css_class(vb, "wa-menu-card"); gtk_widget_set_parent(pop, row);
+    gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-chat-symbolic", ui_pin_is(jid) ? "Lepas sematan" : "Sematkan chat", G_CALLBACK(on_row_rc_pin), (gpointer)jid));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-chat-symbolic", "Tandai sudah dibaca", G_CALLBACK(on_row_rc_read), (gpointer)jid));
     gtk_box_append(GTK_BOX(vb), mk_pop_item(pop, "wa-info-symbolic", "Info kontak", G_CALLBACK(on_row_rc_info), (gpointer)jid));
     gtk_box_append(GTK_BOX(vb), mk_sep());

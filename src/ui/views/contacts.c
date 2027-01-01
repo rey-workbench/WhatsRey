@@ -7,10 +7,7 @@
 #include <time.h>
 typedef struct { char jid[128]; uint64_t h; GtkWidget *row, *ln, *lt, *lp, *ub, *tk, *mi; } srow_t;
 static srow_t g_srows[100]; static size_t g_srow_n = 0;
-static void clear_lb(void) {
-    g_srow_n = 0;
-    for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.lb_contacts)); c;) { GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_list_box_remove(g_ui.lb_contacts, c); c = nx; }
-}
+static void clear_lb(void) { g_srow_n = 0; for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.lb_contacts)); c;) { GtkWidget *nx = gtk_widget_get_next_sibling(c); gtk_list_box_remove(g_ui.lb_contacts, c); c = nx; } }
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap) {
     if (ts <= 0) { out[0] = '\0'; return; }
     time_t now = time(NULL), t = (time_t)ts; struct tm tn, tv;
@@ -47,7 +44,8 @@ void ui_render_contacts(void) {
     wa_contact_t *cs = malloc(STORE_MAX_CONTACTS * sizeof(*cs));
     if (!cs) { g_ui.rendering_contacts = false; return; }
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS), idx[100], shown = 0; int tot_u = 0;
-    for (size_t i = 0; i < n; ++i) {
+    for (int pass = 0; pass < 2; ++pass) for (size_t i = 0; i < n; ++i) {
+        if (ui_pin_is(cs[i].jid) != (pass == 0)) continue;
         int is_grp = strstr(cs[i].jid, "@g.us") != NULL, is_nl = strstr(cs[i].jid, "@newsletter") != NULL || strcmp(cs[i].jid, "status@broadcast") == 0;
         if (!is_nl) { tot_u += cs[i].unread; if (shown < 100 && !(g_ui.filter_mode == 1 && !is_grp) && !(g_ui.filter_mode == 2 && cs[i].unread <= 0)) idx[shown++] = i; }
     }

@@ -1,8 +1,6 @@
 #include "internal.h"
 #include "config/app.h"
-
 #include <pthread.h>
-
 ui_app_t g_ui = {0};
 
 static GtkWidget *build_logs_drawer(void) {
@@ -29,13 +27,15 @@ static void on_win_focus(GtkWindow *w, GParamSpec *p, gpointer d) {
 
 static void on_activate(GtkApplication *app, gpointer data) {
     (void)data;
+    GtkWindow *existing = gtk_application_get_active_window(app);
+    if (existing) { gtk_window_present(existing); return; }
     ui_apply_theme();
     gtk_icon_theme_add_search_path(gtk_icon_theme_get_for_display(gdk_display_get_default()), "assets");
     gtk_window_set_default_icon_name(APP_ID);
 
     GtkWidget *win = gtk_application_window_new(app);
-    gtk_window_set_title(GTK_WINDOW(win), APP_NAME);
-    gtk_window_set_icon_name(GTK_WINDOW(win), APP_ID);
+    gtk_window_set_hide_on_close(GTK_WINDOW(win), ui_cfg_flag_get("cfg:tray", 1));
+    gtk_window_set_title(GTK_WINDOW(win), APP_NAME); gtk_window_set_icon_name(GTK_WINDOW(win), APP_ID);
     gtk_window_set_default_size(GTK_WINDOW(win), 1120, 720);
 
     GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
