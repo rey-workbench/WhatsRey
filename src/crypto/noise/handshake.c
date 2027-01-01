@@ -1,6 +1,6 @@
 #include "internal.h"
 #include "proto/protobuf/pb.h"
-
+#include <openssl/crypto.h>
 #include <stdlib.h>
 
 int noise_handshake(noise_ctx_t *ctx, ws_tls_t *ws,
@@ -31,21 +31,25 @@ int noise_handshake(noise_ctx_t *ctx, ws_tls_t *ws,
     if (noise_x25519_dh(eph.priv, sh.ephemeral, shared) != 0 ||
         noise_mix_key(ctx, shared, 32) != 0) { wa_server_hello_free(&sh); return -1; }
 
-    uint8_t *srv_stat = malloc(sh.static_len), *srv_cert = malloc(sh.payload_len);
+    uint8_t *srv_stat = sh.static_len >= 16 ? malloc(sh.static_len) : NULL;
+    uint8_t *srv_cert = sh.payload_len >= 16 ? malloc(sh.payload_len) : NULL;
     if (!srv_stat || !srv_cert ||
         noise_decrypt_and_hash(ctx, sh.static_enc, sh.static_len, srv_stat) != 0 ||
         noise_x25519_dh(eph.priv, srv_stat, shared) != 0 ||
         noise_mix_key(ctx, shared, 32) != 0 ||
         noise_decrypt_and_hash(ctx, sh.payload_enc, sh.payload_len, srv_cert) != 0) {
         free(srv_stat); free(srv_cert); wa_server_hello_free(&sh);
+        OPENSSL_cleanse(&eph, sizeof(eph)); OPENSSL_cleanse(shared, sizeof(shared));
         return -1;
     }
     free(srv_stat); free(srv_cert);
+    OPENSSL_cleanse(&eph, sizeof(eph));
 
     uint8_t stat_enc[48];
     if (noise_encrypt_and_hash(ctx, static_kp->pub, 32, stat_enc) != 0 ||
         noise_x25519_dh(static_kp->priv, sh.ephemeral, shared) != 0 ||
-        noise_mix_key(ctx, shared, 32) != 0) { wa_server_hello_free(&sh); return -1; }
+        noise_mix_key(ctx, shared, 32) != 0) { wa_server_hello_free(&sh); OPENSSL_cleanse(shared, sizeof(shared)); return -1; }
+    OPENSSL_cleanse(shared, sizeof(shared));
     wa_server_hello_free(&sh);
 
     uint8_t *pay_enc = malloc(payload_len + 16);

@@ -12,10 +12,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
-static int parse_ver(const char *s, int v[3]) {
-    if (*s == 'v' || *s == 'V') s++;
-    return sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
-}
+static int parse_ver(const char *s, int v[3]) { if (*s == 'v' || *s == 'V') s++; return sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3; }
 static int is_newer(const char *tag) {
     int cur[3] = {0}, rem[3] = {0};
     if (!parse_ver(APP_VERSION, cur) || !parse_ver(tag, rem)) return 0;
@@ -61,19 +58,21 @@ static void apply_pkg(const uint8_t *pkg, size_t len, const char *tag) {
         wa_emit_notify("WhatsRey Update", "Installing update...");
     }
 #else
-    const char *gz = "/tmp/whatsrey-upd.tar.gz";
-    FILE *f = fopen(gz, "wb"); if (!f || fwrite(pkg, 1, len, f) != len) { if (f) fclose(f); return; }
+    char dir[] = "/tmp/whatsrey-upd-XXXXXX", gz[64], bin[64];
+    if (!mkdtemp(dir)) return;
+    snprintf(gz, sizeof(gz), "%s/pkg.tar.gz", dir); snprintf(bin, sizeof(bin), "%s/whatsrey", dir);
+    FILE *f = fopen(gz, "wb"); if (!f || fwrite(pkg, 1, len, f) != len) { if (f) fclose(f); remove(gz); rmdir(dir); return; }
     fclose(f);
     char exe[512]; ssize_t el = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-    if (el <= 0) { remove(gz); return; }
+    if (el <= 0) { remove(gz); rmdir(dir); return; }
     exe[el] = '\0';
     pid_t pid = fork();
-    if (pid == 0) { execlp("tar", "tar", "-xzf", gz, "--strip-components=1", "-C", "/tmp", (char *)NULL); _exit(127); }
+    if (pid == 0) { execlp("tar", "tar", "-xzf", gz, "--strip-components=1", "-C", dir, (char *)NULL); _exit(127); }
     int st = 0;
-    if (pid > 0 && waitpid(pid, &st, 0) > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0 && rename("/tmp/whatsrey", exe) == 0) {
+    if (pid > 0 && waitpid(pid, &st, 0) > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0 && rename(bin, exe) == 0) {
         LOG_I("updater", "updated to %s", tag); wa_emit_notify("WhatsRey Update", "Updated - restart app");
     }
-    remove(gz);
+    remove(gz); remove(bin); rmdir(dir);
 #endif
 }
 static void *updater_thread(void *arg) {
@@ -87,7 +86,7 @@ static void *updater_thread(void *arg) {
 #ifdef _WIN32
         "whatsrey-windows-x86_64-setup.exe";
 #else
-        "whatsrey-linux-ubuntu-x86_64.tar.gz";
+        "whatsrey-linux-ubuntu-24.04-x86_64.tar.gz";
 #endif
     if (is_newer(tag) && find_dl_url((char *)js, "SHA256SUMS.txt", shost, sizeof(shost), spath, sizeof(spath)) == 0 &&
         find_dl_url((char *)js, asset, phost, sizeof(phost), ppath, sizeof(ppath)) == 0 &&

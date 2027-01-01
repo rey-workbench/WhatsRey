@@ -56,6 +56,7 @@ int ws_tls_recv_frame(ws_tls_t *ws, uint8_t *opcode_out, uint8_t **data_out, siz
 
         if (op != WS_OP_CONT) first_op = op;
         if (plen > 0) {
+            if (acc_len + (size_t)plen > 32U * 1024U * 1024U) { free(payload); free(acc); return -1; }
             uint8_t *tmp = realloc(acc, acc_len + (size_t)plen);
             if (!tmp) { free(payload); free(acc); return -1; }
             acc = tmp;

@@ -59,10 +59,16 @@ GtkWidget *ui_build_emoji_popover(void) {
     GtkWidget *pop = gtk_popover_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     gtk_popover_set_has_arrow(GTK_POPOVER(pop), FALSE); gtk_widget_add_css_class(pop, "msg-pop");
     GtkWidget *tabs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-    gtk_widget_add_css_class(vb, "wa-pop-box"); gtk_widget_set_size_request(vb, 340, 340);
+    static const char *EM_ICONS[9] = {
+        "wa-mood-symbolic", "wa-em-people-symbolic", "wa-em-nature-symbolic",
+        "wa-em-food-symbolic", "wa-em-act-symbolic", "wa-em-travel-symbolic",
+        "wa-em-obj-symbolic", "wa-em-sym-symbolic", "wa-em-flag-symbolic"
+    };
+    gtk_widget_add_css_class(vb, "wa-pop-box"); gtk_widget_set_size_request(vb, 356, 370);
     for (int i = 0; i < 9; ++i) {
-        GtkWidget *t = gtk_button_new_with_label(WA_EMOJI_CATS[i].icon);
+        GtkWidget *t = gtk_button_new_from_icon_name(EM_ICONS[i]);
         gtk_widget_add_css_class(t, "em-tab"); gtk_widget_set_hexpand(t, TRUE);
+        gtk_widget_set_tooltip_text(t, WA_EMOJI_CATS[i].title);
         if (i == 0) gtk_widget_add_css_class(t, "em-tab-active");
         g_signal_connect(t, "clicked", G_CALLBACK(on_tab_click), GINT_TO_POINTER(i));
         g_em_tabs[i] = t; gtk_box_append(GTK_BOX(tabs), t);
