@@ -52,9 +52,10 @@ static int send_pb_stanza(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     if (signal_encrypt(sig, &sess->ident_kp, sess->reg_id, pt, pt_len, &ct, &ct_len, &is_pkmsg) != 0) return -1;
     session_save_sig(to_jid, sig);
     if (!msg_id_out[0]) snprintf(msg_id_out, id_cap, "3EB0%08X", wa_rand_u32());
+    const char *wire_to = hist_pn_to_lid(to_jid); if (!wire_to) wire_to = to_jid;
     wa_node_t *msg = wa_node_new("message"), *parts = wa_node_new("participants");
-    wa_node_set_attr(msg, "id", msg_id_out); wa_node_set_attr(msg, "to", to_jid); wa_node_set_attr(msg, "type", "text");
-    wa_node_add_child(parts, wa_make_enc_to_node(to_jid, ct, ct_len, is_pkmsg));
+    wa_node_set_attr(msg, "id", msg_id_out); wa_node_set_attr(msg, "to", wire_to); wa_node_set_attr(msg, "type", "text");
+    wa_node_add_child(parts, wa_make_enc_to_node(wire_to, ct, ct_len, is_pkmsg));
     free(ct);
     wa_md_append_fanout(parts, sess, to_jid, pt, pt_len);
     wa_node_add_child(msg, parts);

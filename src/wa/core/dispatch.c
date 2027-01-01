@@ -67,7 +67,7 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     if (wa_node_find_child(node, "pair-success")) { wa_handle_pair_success(noise, ws, node, sess); return 0; }
     if (strcmp(node->tag, "message") == 0) { wa_handle_incoming_message(noise, ws, node, sess); return 0; }
     if (strcmp(node->tag, "presence") == 0 || strcmp(node->tag, "chatstate") == 0) { wa_handle_presence_node(node); return 0; }
-    if (strcmp(node->tag, "ack") == 0) { wa_handle_receipt_node(node); return 0; }
+    if (strcmp(node->tag, "ack") == 0) { wa_handle_receipt_node(node); return 0; } else if (strcmp(node->tag, "call") == 0) { wa_handle_call_node(noise, ws, node); return 0; }
     if (strcmp(node->tag, "notification") == 0 || strcmp(node->tag, "receipt") == 0) {
         if (strcmp(node->tag, "receipt") == 0) wa_handle_receipt_node(node);
         if (wa_node_find_child(node, "link_code_companion_reg"))

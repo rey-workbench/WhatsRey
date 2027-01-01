@@ -33,7 +33,8 @@ static void on_lock_now(GtkButton *b, gpointer d) {
 
 static GtkWidget *mk_sec(const char *t) {
     GtkWidget *l = gtk_label_new(t);
-    gtk_widget_add_css_class(l, "set-sec"); gtk_label_set_xalign(GTK_LABEL(l), 0.0f);
+    gtk_widget_add_css_class(l, "chat-sub"); gtk_label_set_xalign(GTK_LABEL(l), 0.0f);
+    gtk_widget_set_margin_top(l, 6);
     return l;
 }
 
@@ -47,31 +48,29 @@ static GtkWidget *mk_sw_row(const char *lbl, int idx, int on, GCallback cb) {
     gtk_box_append(GTK_BOX(r), l); gtk_box_append(GTK_BOX(r), s);
     return r;
 }
+static void on_addons_back(GtkButton *b, gpointer d) { (void)b; (void)d; if (g_ui.side_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.side_stack), "settings"); }
 GtkWidget *ui_build_settings_view(void) {
-    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     gtk_widget_add_css_class(outer, "wa-sidebar"); gtk_widget_set_size_request(outer, 320, -1);
-    GtkWidget *tit = gtk_label_new("Pengaturan");
-    gtk_widget_add_css_class(tit, "sidebar-title"); gtk_label_set_xalign(GTK_LABEL(tit), 0.0f);
-    gtk_widget_set_margin_top(tit, 14); gtk_widget_set_margin_bottom(tit, 10); gtk_widget_set_margin_start(tit, 16);
-    gtk_box_append(GTK_BOX(outer), tit);
-    GtkWidget *sw = gtk_scrolled_window_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_widget_set_vexpand(sw, TRUE);
-    gtk_widget_set_margin_start(vb, 12); gtk_widget_set_margin_end(vb, 12); gtk_widget_set_margin_bottom(vb, 16);
-    GtkWidget *c0 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8); gtk_widget_add_css_class(c0, "set-card");
-    gtk_box_append(GTK_BOX(c0), mk_sec("TAMPILAN"));
-    gtk_box_append(GTK_BOX(c0), mk_sw_row("Mode Terang (Light)", -1, ui_is_light_mode(), G_CALLBACK(on_light_chg)));
-    gtk_box_append(GTK_BOX(vb), c0);
-    GtkWidget *c1 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10); gtk_widget_add_css_class(c1, "set-card");
-    gtk_box_append(GTK_BOX(c1), mk_sec("PRIVASI & BLUR (HOVER UNTUK LIHAT)"));
+    gtk_widget_set_margin_top(hdr, 12); gtk_widget_set_margin_bottom(hdr, 6); gtk_widget_set_margin_start(hdr, 12);
+    GtkWidget *bk = gtk_button_new_from_icon_name("wa-arrow-back-symbolic"), *tit = gtk_label_new("Addons");
+    gtk_widget_add_css_class(bk, "icon-btn"); gtk_widget_add_css_class(tit, "chat-title"); g_signal_connect(bk, "clicked", G_CALLBACK(on_addons_back), NULL);
+    gtk_box_append(GTK_BOX(hdr), bk); gtk_box_append(GTK_BOX(hdr), tit); gtk_box_append(GTK_BOX(outer), hdr);
+    GtkWidget *sw = gtk_scrolled_window_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); gtk_widget_set_vexpand(sw, TRUE);
+    gtk_widget_set_margin_start(vb, 16); gtk_widget_set_margin_end(vb, 16); gtk_widget_set_margin_bottom(vb, 16);
+    gtk_box_append(GTK_BOX(vb), mk_sec("Tampilan"));
+    gtk_box_append(GTK_BOX(vb), mk_sw_row("Mode Terang (Light)", -1, ui_is_light_mode(), G_CALLBACK(on_light_chg)));
+    GtkWidget *s1 = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(s1, "wa-menu-sep"); gtk_box_append(GTK_BOX(vb), s1);
+    gtk_box_append(GTK_BOX(vb), mk_sec("Privasi & Blur (hover untuk lihat)"));
     static const char *LBL[5] = {"Blur isi pesan", "Blur preview chat", "Blur nama kontak", "Blur foto & video", "Blur foto profil"};
     uint8_t *fl = ui_privacy_flags();
-    for (int i = 0; i < 5; ++i) gtk_box_append(GTK_BOX(c1), mk_sw_row(LBL[i], i, fl[i], G_CALLBACK(on_sw_chg)));
+    for (int i = 0; i < 5; ++i) gtk_box_append(GTK_BOX(vb), mk_sw_row(LBL[i], i, fl[i], G_CALLBACK(on_sw_chg)));
     GtkWidget *ball = gtk_button_new_with_label("Toggle Semua Blur (Alt+X)");
     gtk_widget_add_css_class(ball, "wa-chip"); g_signal_connect(ball, "clicked", G_CALLBACK(on_toggle_all_btn), NULL);
-    gtk_box_append(GTK_BOX(c1), ball); gtk_box_append(GTK_BOX(vb), c1);
-    GtkWidget *c2 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8); gtk_widget_add_css_class(c2, "set-card");
-    gtk_box_append(GTK_BOX(c2), mk_sec("KUNCI LAYAR KATA SANDI"));
+    gtk_box_append(GTK_BOX(vb), ball);
+    GtkWidget *s2 = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(s2, "wa-menu-sep"); gtk_box_append(GTK_BOX(vb), s2);
+    gtk_box_append(GTK_BOX(vb), mk_sec("Kunci layar"));
     g_pw_ent = gtk_password_entry_new(); gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(g_pw_ent), TRUE);
     gtk_widget_add_css_class(g_pw_ent, "wa-search"); g_object_set(g_pw_ent, "placeholder-text", "Sandi baru (kosong = hapus)", NULL);
     g_pw_st = gtk_label_new(ui_privacy_has_pass() ? "Status: Sandi aktif" : "Status: Tidak dikunci");
@@ -81,16 +80,12 @@ GtkWidget *ui_build_settings_view(void) {
     gtk_widget_add_css_class(bs, "auth-btn"); gtk_widget_add_css_class(bl, "wa-chip");
     g_signal_connect(bs, "clicked", G_CALLBACK(on_save_pw), NULL); g_signal_connect(bl, "clicked", G_CALLBACK(on_lock_now), NULL);
     gtk_box_append(GTK_BOX(pr), bs); gtk_box_append(GTK_BOX(pr), bl);
-    gtk_box_append(GTK_BOX(c2), g_pw_ent); gtk_box_append(GTK_BOX(c2), g_pw_st); gtk_box_append(GTK_BOX(c2), pr);
-    gtk_box_append(GTK_BOX(vb), c2);
-    GtkWidget *c3 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8); gtk_widget_add_css_class(c3, "set-card");
-    gtk_box_append(GTK_BOX(c3), mk_sec("SISTEM & SESI"));
-    GtkWidget *sr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *blog = gtk_button_new_with_label("Protocol Logs"), *brst = gtk_button_new_with_label("Reset Session");
-    gtk_widget_add_css_class(blog, "wa-chip"); gtk_widget_add_css_class(brst, "wa-chip");
-    g_signal_connect(blog, "clicked", G_CALLBACK(ui_on_toggle_logs), NULL); g_signal_connect(brst, "clicked", G_CALLBACK(ui_on_reset_session), NULL);
-    gtk_box_append(GTK_BOX(sr), blog); gtk_box_append(GTK_BOX(sr), brst);
-    gtk_box_append(GTK_BOX(c3), sr); gtk_box_append(GTK_BOX(vb), c3);
+    gtk_box_append(GTK_BOX(vb), g_pw_ent); gtk_box_append(GTK_BOX(vb), g_pw_st); gtk_box_append(GTK_BOX(vb), pr);
+    GtkWidget *s3 = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(s3, "wa-menu-sep"); gtk_box_append(GTK_BOX(vb), s3);
+    gtk_box_append(GTK_BOX(vb), mk_sec("Sistem"));
+    GtkWidget *blog = gtk_button_new_with_label("Protocol Logs");
+    gtk_widget_add_css_class(blog, "wa-chip"); g_signal_connect(blog, "clicked", G_CALLBACK(ui_on_toggle_logs), NULL);
+    gtk_box_append(GTK_BOX(vb), blog);
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), vb); gtk_box_append(GTK_BOX(outer), sw);
     return outer;
 }

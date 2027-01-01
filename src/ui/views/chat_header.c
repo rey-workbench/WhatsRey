@@ -9,8 +9,8 @@ static GtkWidget *g_hdr_avatar_slot = NULL;
 
 static GtkWidget *hdr_icon_btn(const char *icon, const char *tip) {
     GtkWidget *b = gtk_button_new_from_icon_name(icon);
-    gtk_widget_add_css_class(b, "icon-btn");
-    gtk_widget_set_tooltip_text(b, tip);
+    gtk_widget_add_css_class(b, "icon-btn"); gtk_widget_set_tooltip_text(b, tip);
+    gtk_widget_set_halign(b, GTK_ALIGN_CENTER); gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
     return b;
 }
 
@@ -67,8 +67,10 @@ GtkWidget *ui_build_chat_header(void) {
     gtk_box_append(GTK_BOX(titles), name); gtk_box_append(GTK_BOX(titles), sub);
     gtk_box_append(GTK_BOX(hdr), titles);
 
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("system-search-symbolic", "Cari di obrolan"));
-    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("view-more-symbolic", "Menu"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-videocam-symbolic", "Telepon video"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-call-symbolic", "Telepon suara"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-search-symbolic", "Cari di obrolan"));
+    gtk_box_append(GTK_BOX(hdr), hdr_icon_btn("wa-more-vert-symbolic", "Menu"));
     return hdr;
 }
 

@@ -23,10 +23,12 @@ GtkWidget *ui_build_sidebar(void) {
     GtkWidget *title = gtk_label_new(APP_NAME);
     gtk_widget_add_css_class(title, "sidebar-title"); gtk_widget_set_hexpand(title, TRUE);
     gtk_widget_set_halign(title, GTK_ALIGN_START);
-    GtkWidget *btn_add = gtk_button_new_from_icon_name("list-add-symbolic");
-    gtk_widget_add_css_class(btn_add, "new-chat-btn"); gtk_widget_set_tooltip_text(btn_add, "Obrolan baru");
+    GtkWidget *btn_more = gtk_button_new_from_icon_name("wa-more-vert-symbolic");
+    gtk_widget_add_css_class(btn_more, "icon-btn"); gtk_widget_set_valign(btn_more, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(btn_more, "Menu");
+    GtkWidget *btn_add = gtk_button_new_from_icon_name("wa-new-chat-symbolic");
+    gtk_widget_add_css_class(btn_add, "new-chat-btn"); gtk_widget_set_valign(btn_add, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(btn_add, "Obrolan baru");
     g_signal_connect(btn_add, "clicked", G_CALLBACK(ui_on_toggle_add), NULL);
-    gtk_box_append(GTK_BOX(hdr), title); gtk_box_append(GTK_BOX(hdr), btn_add); gtk_box_append(GTK_BOX(side), hdr);
+    gtk_box_append(GTK_BOX(hdr), title); gtk_box_append(GTK_BOX(hdr), btn_more); gtk_box_append(GTK_BOX(hdr), btn_add); gtk_box_append(GTK_BOX(side), hdr);
     GtkWidget *search = gtk_entry_new();
     gtk_widget_add_css_class(search, "wa-search");
     gtk_entry_set_placeholder_text(GTK_ENTRY(search), "Cari atau mulai obrolan baru");
@@ -37,9 +39,10 @@ GtkWidget *ui_build_sidebar(void) {
     g_ui.ent_search = GTK_ENTRY(search); gtk_box_append(GTK_BOX(side), search);
     GtkWidget *chips = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_set_margin_start(chips, 12); gtk_widget_set_margin_end(chips, 12);
-    g_ui.chip_all = make_chip("Semua", 0, 1); g_ui.chip_direct = make_chip("Kontak", 2, 0); g_ui.chip_groups = make_chip("Grup", 1, 0);
+    g_ui.chip_all = make_chip("Semua", 0, 1); g_ui.chip_direct = make_chip("Belum dibaca", 2, 0); g_ui.chip_groups = make_chip("Grup", 1, 0);
+    GtkWidget *ch_more = gtk_button_new_from_icon_name("wa-arrow-drop-down-symbolic"); gtk_widget_add_css_class(ch_more, "wa-chip");
     gtk_box_append(GTK_BOX(chips), g_ui.chip_all); gtk_box_append(GTK_BOX(chips), g_ui.chip_direct);
-    gtk_box_append(GTK_BOX(chips), g_ui.chip_groups); gtk_box_append(GTK_BOX(side), chips);
+    gtk_box_append(GTK_BOX(chips), g_ui.chip_groups); gtk_box_append(GTK_BOX(chips), ch_more); gtk_box_append(GTK_BOX(side), chips);
     GtkWidget *add_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_set_margin_start(add_bar, 12); gtk_widget_set_margin_end(add_bar, 12);
     GtkWidget *e_add = gtk_entry_new();

@@ -48,8 +48,8 @@ void ui_render_contacts(void) {
     if (!cs) { g_ui.rendering_contacts = false; return; }
     size_t n = store_get_contacts(cs, STORE_MAX_CONTACTS), idx[100], shown = 0; int tot_u = 0;
     for (size_t i = 0; i < n; ++i) {
-        tot_u += cs[i].unread; int is_grp = strstr(cs[i].jid, "@g.us") != NULL;
-        if (shown < 100 && !(g_ui.filter_mode == 1 && !is_grp) && !(g_ui.filter_mode == 2 && is_grp)) idx[shown++] = i;
+        int is_grp = strstr(cs[i].jid, "@g.us") != NULL, is_nl = strstr(cs[i].jid, "@newsletter") != NULL || strcmp(cs[i].jid, "status@broadcast") == 0;
+        if (!is_nl) { tot_u += cs[i].unread; if (shown < 100 && !(g_ui.filter_mode == 1 && !is_grp) && !(g_ui.filter_mode == 2 && cs[i].unread <= 0)) idx[shown++] = i; }
     }
     if (g_ui.lbl_badge) set_unread_lbl(GTK_WIDGET(g_ui.lbl_badge), tot_u);
     int same = (shown == g_srow_n && g_srow_n > 0);

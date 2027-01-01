@@ -80,7 +80,7 @@ GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
     if (m->from_me) gtk_widget_set_margin_start(row, 80); else gtk_widget_set_margin_end(row, 80);
     if (!m->id[0]) { gtk_box_append(GTK_BOX(row), bubble); return row; }
     GtkWidget *ov = gtk_overlay_new(), *act = make_icon_mbtn("pan-down-symbolic"), *rb = make_icon_mbtn("face-smile-symbolic");
-    gtk_overlay_set_child(GTK_OVERLAY(ov), bubble);
+    gtk_widget_set_valign(ov, GTK_ALIGN_CENTER); gtk_overlay_set_child(GTK_OVERLAY(ov), bubble);
     if (m->reaction[0]) {
         GtkWidget *rp = gtk_label_new(m->reaction); gtk_widget_add_css_class(rp, "react-pill");
         gtk_widget_set_valign(rp, GTK_ALIGN_END); gtk_widget_set_halign(rp, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);

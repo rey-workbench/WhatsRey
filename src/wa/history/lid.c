@@ -50,7 +50,7 @@ const char *hist_pn_to_lid(const char *pn) {
     return NULL;
 }
 int hist_is_ignored(const char *jid) {
-    return !jid || !jid[0] || !strcmp(jid, "0@s.whatsapp.net") || !strcmp(jid, "status@broadcast");
+    return !jid || !jid[0] || !strcmp(jid, "0@s.whatsapp.net");
 }
 
 void hist_parse_lid_mapping(const uint8_t *buf, size_t len) {

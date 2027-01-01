@@ -80,8 +80,8 @@ void ui_open_new_chat(void) {
 GtkWidget *ui_build_new_chat_view(void) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     gtk_widget_add_css_class(box, "wa-sidebar"); gtk_widget_set_size_request(box, 320, -1);
-    gtk_widget_set_margin_top(hdr, 10); gtk_widget_set_margin_start(hdr, 10); gtk_widget_set_margin_end(hdr, 10);
-    GtkWidget *bk = gtk_button_new_from_icon_name("go-previous-symbolic"), *ti = gtk_label_new("Obrolan baru");
+    gtk_widget_set_margin_top(hdr, 12); gtk_widget_set_margin_bottom(hdr, 4); gtk_widget_set_margin_start(hdr, 12); gtk_widget_set_margin_end(hdr, 12);
+    GtkWidget *bk = gtk_button_new_from_icon_name("wa-arrow-back-symbolic"), *ti = gtk_label_new("Obrolan baru");
     gtk_widget_add_css_class(bk, "icon-btn"); gtk_widget_add_css_class(ti, "chat-title"); g_signal_connect(bk, "clicked", G_CALLBACK(on_nc_back), NULL);
     gtk_box_append(GTK_BOX(hdr), bk); gtk_box_append(GTK_BOX(hdr), ti); gtk_box_append(GTK_BOX(box), hdr);
     GtkWidget *ent = gtk_entry_new(); gtk_widget_add_css_class(ent, "wa-search");

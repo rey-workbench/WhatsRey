@@ -51,7 +51,9 @@ static void on_activate(GtkApplication *app, gpointer data) {
     GtkWidget *side_st = gtk_stack_new();
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_sidebar(), "chats");
     gtk_stack_add_named(GTK_STACK(side_st), ui_build_new_chat_view(), "new_chat");
-    gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "settings");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_calls_view(), "calls"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_status_view(), "status");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_channels_view(), "channels"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_communities_view(), "communities");
+    gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_menu(), "settings"); gtk_stack_add_named(GTK_STACK(side_st), ui_build_settings_view(), "addons");
     g_ui.side_stack = side_st; gtk_paned_set_start_child(GTK_PANED(paned), side_st);
     gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE); gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
     GtkWidget *chat_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -85,7 +87,7 @@ static void on_activate(GtkApplication *app, gpointer data) {
 }
 
 int ui_gtk_run(int argc, char **argv, wa_worker_fn worker, void *arg) {
-    g_set_prgname(APP_NAME);
+    g_set_prgname(APP_NAME); ui_install_log_filter();
     g_setenv("GDK_DISABLE", "gl,vulkan", FALSE);
     g_setenv("GSK_RENDERER", "cairo", FALSE);
     g_ui.worker = worker;
