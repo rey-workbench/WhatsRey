@@ -3,11 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 
-static wa_grp_cache_t g_grps[8] = {0};
+static wa_grp_cache_t g_grps[WA_GRP_CACHE_CAP] = {0};
 
 wa_grp_cache_t *wa_group_find(const char *gid) {
-    for (int i = 0; i < 8; ++i) if (strcmp(g_grps[i].gid, gid) == 0) return &g_grps[i];
-    for (int i = 0; i < 8; ++i) if (!g_grps[i].gid[0]) { snprintf(g_grps[i].gid, 128, "%s", gid); return &g_grps[i]; }
+    for (int i = 0; i < WA_GRP_CACHE_CAP; ++i) if (strcmp(g_grps[i].gid, gid) == 0) return &g_grps[i];
+    for (int i = 0; i < WA_GRP_CACHE_CAP; ++i) if (!g_grps[i].gid[0]) { snprintf(g_grps[i].gid, 128, "%s", gid); return &g_grps[i]; }
     return &g_grps[0];
 }
 
@@ -42,7 +42,7 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
         if (strcmp(c->tag, "participant") != 0) continue;
         const char *pj = wa_node_get_attr(c, "jid"), *pn = wa_node_get_attr(c, "phone_number");
         if (pj && pn && pj[0] && pn[0]) hist_lid_add(pj, pn);
-        if (pj && pj[0] && gc->count < 64) snprintf(gc->members[gc->count++], 96, "%s", pj);
+        if (pj && pj[0] && gc->count < WA_GRP_MAX_MEMBERS) snprintf(gc->members[gc->count++], 96, "%s", pj);
         const char *src = (pn && pn[0]) ? pn : (pj ? hist_resolve_jid(pj) : NULL);
         if (src && src[0] && strlen(gc->summary) < 200) {
             char nm[64];
@@ -64,7 +64,7 @@ void wa_handle_group_meta_iq(const wa_node_t *node) {
 void wa_group_get_members(const char *gid, char *out, size_t cap) {
     if (!out || !cap) return;
     out[0] = '\0';
-    for (int i = 0; i < 8; ++i) if (gid && strcmp(g_grps[i].gid, gid) == 0) { snprintf(out, cap, "%s", g_grps[i].summary); return; }
+    for (int i = 0; i < WA_GRP_CACHE_CAP; ++i) if (gid && strcmp(g_grps[i].gid, gid) == 0) { snprintf(out, cap, "%s", g_grps[i].summary); return; }
 }
 
 void wa_set_group_sender(const char *target, const char *mid, const char *sender, const char *notify, int from_me) {

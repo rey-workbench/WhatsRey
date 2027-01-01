@@ -1,6 +1,5 @@
 #include "ui/internal.h"
 #include "store/store.h"
-#include "wa/wa.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -9,7 +8,7 @@ static void resolve_mention_jid(const char *digits, char *jid, size_t jcap, char
     char s1[96], s2[96], nm[64];
     snprintf(s1, sizeof(s1), "%.60s@s.whatsapp.net", digits);
     snprintf(s2, sizeof(s2), "%.60s@lid", digits);
-    const char *res = hist_resolve_jid(s2);
+    const char *res = ui_resolve_jid(s2);
     const char *cand = (res && strcmp(res, s2) != 0) ? res : (strlen(digits) >= 14 ? s2 : s1);
     snprintf(jid, jcap, "%s", cand);
     if (store_get_contact_name(cand, nm, sizeof(nm)) == 0 ||

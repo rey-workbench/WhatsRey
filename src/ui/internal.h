@@ -33,19 +33,15 @@ typedef struct {
     int filter_mode; /* 0=all, 1=groups, 2=direct */
     guint sync_timer;
 
-    wa_worker_fn worker;
-    void *worker_arg;
-    wa_send_fn send_cb;
-    wa_media_fn media_cb;
-    wa_lookup_fn lookup_cb;
-    wa_lookup_fn pp_cb;
-    wa_lookup_fn presence_cb;
-    wa_lookup_fn read_cb, pair_code_cb;
-    wa_chatstate_fn chatstate_cb;
-    wa_action_fn action_cb;
+    wa_worker_fn worker; void *worker_arg;
+    wa_send_fn send_cb; wa_media_fn media_cb;
+    wa_lookup_fn lookup_cb, pp_cb, presence_cb, read_cb, pair_code_cb;
+    wa_chatstate_fn chatstate_cb; wa_action_fn action_cb;
+    wa_reset_fn reset_cb; wa_resolve_jid_fn resolve_jid_cb; wa_group_members_fn group_members_cb;
 } ui_app_t;
 
 extern ui_app_t g_ui;
+static inline const char *ui_resolve_jid(const char *j) { return (g_ui.resolve_jid_cb && j) ? g_ui.resolve_jid_cb(j) : j; }
 
 void ui_apply_theme(void); void ui_apply_light_css(void); int ui_is_light_mode(void); void ui_set_light_mode(int on); void ui_redraw_chat_bg(void);
 GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_view(void); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);

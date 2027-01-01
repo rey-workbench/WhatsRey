@@ -1,11 +1,10 @@
 #include "internal.h"
-#include "wa/wa.h"
 #include "store/session.h"
 #include "store/store.h"
 #include <stdio.h>
 #include <string.h>
 void ui_on_reset_session(GtkButton *btn, gpointer data) {
-    (void)btn; (void)data; wa_request_reset(); g_ui.active_jid[0] = '\0';
+    (void)btn; (void)data; if (g_ui.reset_cb) g_ui.reset_cb(); g_ui.active_jid[0] = '\0';
     ui_render_contacts(); ui_render_messages(); ui_gtk_set_state("RESET", "Memuat ulang sesi...");
 }
 

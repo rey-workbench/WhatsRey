@@ -1,5 +1,4 @@
 #include "ui/internal.h"
-#include "wa/wa.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -55,7 +54,7 @@ GdkTexture *ui_load_thumb_tex(const char *path, int max_w, int max_h) {
 }
 
 void ui_format_jid(const char *jid, char *out, size_t cap) {
-    const char *rj = (jid && strstr(jid, "@lid")) ? hist_resolve_jid(jid) : jid;
+    const char *rj = (jid && strstr(jid, "@lid")) ? ui_resolve_jid(jid) : jid;
     if (!rj || !rj[0]) { snprintf(out, cap, "%s", ""); return; }
     if (strstr(rj, "@lid")) {
         char nm[64];

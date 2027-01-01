@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define STORE_MAX_CONTACTS 512
-#define STORE_MAX_MSGS     8192
+#define STORE_MAX_CONTACTS 1024
+#define STORE_MAX_MSGS     16384
 
 typedef struct {
     char jid[128];

@@ -9,7 +9,7 @@ void ui_gtk_set_send_cb(wa_send_fn cb) { g_ui.send_cb = cb; } void ui_gtk_set_me
 void ui_gtk_set_lookup_cb(wa_lookup_fn cb) { g_ui.lookup_cb = cb; } void ui_gtk_set_pp_cb(wa_lookup_fn cb) { g_ui.pp_cb = cb; }
 void ui_gtk_set_presence_cb(wa_lookup_fn cb) { g_ui.presence_cb = cb; } void ui_gtk_set_read_cb(wa_lookup_fn cb) { g_ui.read_cb = cb; }
 void ui_gtk_set_chatstate_cb(wa_chatstate_fn cb) { g_ui.chatstate_cb = cb; } void ui_gtk_set_action_cb(wa_action_fn cb) { g_ui.action_cb = cb; }
-void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; }
+void ui_gtk_set_pair_code_cb(wa_lookup_fn cb) { g_ui.pair_code_cb = cb; } void ui_gtk_set_reset_cb(wa_reset_fn cb) { g_ui.reset_cb = cb; } void ui_gtk_set_resolve_jid_cb(wa_resolve_jid_fn cb) { g_ui.resolve_jid_cb = cb; } void ui_gtk_set_group_members_cb(wa_group_members_fn cb) { g_ui.group_members_cb = cb; }
 static double g_load_frac = 0.15;
 static gboolean on_sync_pulse(gpointer data) {
     (void)data; const char *cur = g_ui.root_stack ? gtk_stack_get_visible_child_name(GTK_STACK(g_ui.root_stack)) : NULL;

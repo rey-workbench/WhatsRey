@@ -45,8 +45,8 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
     if (strcmp(node->tag, "failure") == 0) {
         const char *r = wa_node_get_attr(node, "reason");
         if (r && (!strcmp(r, "401") || !strcmp(r, "403"))) {
-            session_clear(); wa_emit_state("DISCONNECTED", "logged out, re-pairing");
-            return 1;
+            int had = (sess->username != 0); session_clear();
+            wa_emit_state(had ? "RESET" : "DISCONNECTED", had ? "logged out, re-pairing" : "rejected during pairing"); return had ? 1 : 2;
         }
         wa_emit_state("DISCONNECTED", (r && !strcmp(r, "405")) ? "client outdated (405)" : "login failed");
         return 2;
@@ -55,8 +55,8 @@ int wa_handle_node(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node, wa_s
         const char *code = wa_node_get_attr(node, "code");
         const char *ctype = wa_node_get_attr(wa_node_find_child(node, "conflict"), "type");
         if ((code && !strcmp(code, "401")) || (ctype && !strcmp(ctype, "device_removed"))) {
-            session_clear(); wa_emit_state("DISCONNECTED", "device removed, re-pairing");
-            return 1;
+            int had = (sess->username != 0); session_clear();
+            wa_emit_state(had ? "RESET" : "DISCONNECTED", had ? "device removed, re-pairing" : "rejected during pairing"); return had ? 1 : 2;
         }
         LOG_W("wa", "stream:error -> reconnecting with %s", WA_DB_FILE);
         return 1;

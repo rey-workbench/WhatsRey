@@ -25,21 +25,20 @@ UNIT_OBJS := $(patsubst tests/%.c,$(BUILD)/tests/%.o,$(wildcard tests/unit/*.c))
 INT_OBJS  := $(BUILD)/tests/integration/test_store.o $(CORE_OBJS)
 E2E_OBJS  := $(BUILD)/tests/e2e/test_e2e.o $(CORE_OBJS)
 
-.PHONY: all clean test test-unit test-integration test-e2e run deps
+.PHONY: all clean test test-unit test-integration test-e2e run deps install
 
 all: $(BUILD)/whatsrey$(EXE)
 
+install: deps
+
 deps:
 	@if command -v apt-get >/dev/null 2>&1; then \
-		sudo apt-get update && (sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev fonts-noto-color-emoji || { \
-			ver=$$(dpkg-query -W -f='$${Version}' libbrotli1 2>/dev/null); \
-			[ -n "$$ver" ] && sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev libgtk-4-dev fonts-noto-color-emoji "libbrotli-dev=$$ver"; \
-		}); \
-	elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y gcc make pkgconf-pkg-config openssl-devel zlib-devel gtk4-devel google-noto-emoji-color-fonts; \
-	elif command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed base-devel pkgconf openssl zlib gtk4 noto-fonts-emoji; \
-	elif command -v zypper >/dev/null 2>&1; then sudo zypper install -y gcc make pkg-config libopenssl-devel zlib-devel gtk4-devel noto-coloremoji-fonts; \
-	elif command -v apk >/dev/null 2>&1; then sudo apk add build-base pkgconf openssl-dev zlib-dev gtk4.0-dev font-noto-emoji; \
-	else echo "Install gcc, make, pkg-config, openssl, zlib, gtk4, fonts-noto-color-emoji manually."; exit 1; fi
+		sudo apt-get update && sudo apt-get install -y build-essential pkg-config libssl-dev zlib1g-dev liblmdb-dev libgtk-4-dev fonts-noto-color-emoji; \
+	elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y gcc make pkgconf-pkg-config openssl-devel zlib-devel lmdb-devel gtk4-devel google-noto-emoji-color-fonts; \
+	elif command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed base-devel pkgconf openssl zlib lmdb gtk4 noto-fonts-emoji; \
+	elif command -v zypper >/dev/null 2>&1; then sudo zypper install -y gcc make pkg-config libopenssl-devel zlib-devel lmdb-devel gtk4-devel noto-coloremoji-fonts; \
+	elif command -v apk >/dev/null 2>&1; then sudo apk add build-base pkgconf openssl-dev zlib-dev lmdb-dev gtk4.0-dev font-noto-emoji; \
+	else echo "Install gcc, make, pkg-config, openssl, zlib, lmdb, gtk4, fonts-noto-color-emoji manually."; exit 1; fi
 
 run:
 	@sh -c ' \

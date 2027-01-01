@@ -1,6 +1,5 @@
 #include "ui/internal.h"
 #include "config/compat.h"
-#include "wa/wa.h"
 #include "store/store.h"
 #include <stdio.h>
 #include <string.h>
@@ -80,7 +79,7 @@ void ui_update_chat_header(void) {
     int has_name = (store_get_contact_name(g_ui.active_jid, disp, sizeof(disp)) == 0);
     if (!has_name) ui_format_jid(g_ui.active_jid, disp, sizeof(disp));
     gtk_label_set_text(g_ui.lbl_chat_hdr, disp);
-    if (strstr(g_ui.active_jid, "@g.us")) wa_group_get_members(g_ui.active_jid, psub, sizeof(psub));
+    if (strstr(g_ui.active_jid, "@g.us")) { if (g_ui.group_members_cb) g_ui.group_members_cb(g_ui.active_jid, psub, sizeof(psub)); else psub[0] = '\0'; }
     else fmt_presence(g_ui.active_jid, psub, sizeof(psub));
     if (g_ui.lbl_chat_sub) {
         gtk_label_set_text(g_ui.lbl_chat_sub, psub);

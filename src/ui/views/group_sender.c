@@ -1,5 +1,4 @@
 #include "ui/internal.h"
-#include "wa/wa.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,7 +10,7 @@ static unsigned hash_str(const char *s) {
 }
 
 static int extract_digits(const char *sender, char *out, size_t cap) {
-    const char *src = strstr(sender, "@lid") ? hist_resolve_jid(sender) : sender;
+    const char *src = strstr(sender, "@lid") ? ui_resolve_jid(sender) : sender;
     if (strstr(src, "@lid")) return 0;
     const char *pl = strstr(src, "  +");
     const char *num = pl ? pl + 3 : ((src[0] >= '0' && src[0] <= '9' && !strchr(src, '~')) ? src : NULL);
@@ -70,12 +69,12 @@ GtkWidget *ui_make_sender_avatar(const char *sender) {
 static void resolve_disp(const char *raw, char *out, size_t cap) {
     char s1[96], s2[96], nm[64];
     if (strchr(raw, '@')) {
-        const char *rj = hist_resolve_jid(raw);
+        const char *rj = ui_resolve_jid(raw);
         if (store_get_contact_name(rj, nm, sizeof(nm)) == 0) { snprintf(out, cap, "%s", nm[0] == '~' ? nm + 1 : nm); return; }
         ui_format_jid(rj, out, cap); return;
     }
     snprintf(s1, sizeof(s1), "%.60s@s.whatsapp.net", raw); snprintf(s2, sizeof(s2), "%.60s@lid", raw);
-    const char *res = hist_resolve_jid(s2), *cand = (res && strcmp(res, s2) != 0) ? res : (strlen(raw) >= 14 ? s2 : s1);
+    const char *res = ui_resolve_jid(s2), *cand = (res && strcmp(res, s2) != 0) ? res : (strlen(raw) >= 14 ? s2 : s1);
     if (store_get_contact_name(cand, nm, sizeof(nm)) == 0 || store_get_contact_name(s2, nm, sizeof(nm)) == 0 ||
         store_get_contact_name(s1, nm, sizeof(nm)) == 0) snprintf(out, cap, "%s", nm[0] == '~' ? nm + 1 : nm);
     else ui_format_jid(cand, out, cap);

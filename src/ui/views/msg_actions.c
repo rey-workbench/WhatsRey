@@ -17,9 +17,9 @@ static void add_act_item(GtkBox *box, GtkWidget *pop, const char *ico, const cha
                          const char *css, const hov_ctx_t *h, int act, const char *emo) {
     GtkWidget *b = gtk_button_new(); gtk_widget_add_css_class(b, css);
     if (ico) {
-        GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-        gtk_box_append(GTK_BOX(r), gtk_image_new_from_icon_name(ico));
-        gtk_box_append(GTK_BOX(r), gtk_label_new(lbl)); gtk_button_set_child(GTK_BUTTON(b), r);
+        GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12), *im = gtk_image_new_from_icon_name(ico);
+        gtk_image_set_pixel_size(GTK_IMAGE(im), 16); gtk_widget_set_valign(im, GTK_ALIGN_CENTER);
+        gtk_box_append(GTK_BOX(r), im); gtk_box_append(GTK_BOX(r), gtk_label_new(lbl)); gtk_button_set_child(GTK_BUTTON(b), r);
     } else gtk_button_set_label(GTK_BUTTON(b), lbl);
     act_ctx_t *c = calloc(1, sizeof(*c)); c->act = act; c->from_me = h->from_me; c->pop = pop;
     snprintf(c->id, sizeof(c->id), "%s", h->id); snprintf(c->text, sizeof(c->text), "%.127s", h->text);
@@ -69,16 +69,17 @@ static void on_row_leave(GtkEventControllerMotion *c, gpointer d) {
     if (gtk_menu_button_get_active(GTK_MENU_BUTTON(h->act)) || gtk_menu_button_get_active(GTK_MENU_BUTTON(h->rb))) return;
     gtk_widget_set_opacity(h->act, 0.0); gtk_widget_set_opacity(h->rb, 0.0);
 }
+static GtkWidget *make_icon_mbtn(const char *ico) {
+    GtkWidget *mb = gtk_menu_button_new(), *im = gtk_image_new_from_icon_name(ico);
+    gtk_image_set_pixel_size(GTK_IMAGE(im), 16); gtk_widget_set_valign(im, GTK_ALIGN_CENTER); gtk_menu_button_set_child(GTK_MENU_BUTTON(mb), im);
+    gtk_widget_add_css_class(mb, "msg-react-btn"); gtk_widget_set_valign(mb, GTK_ALIGN_CENTER); return mb;
+}
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m) {
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     gtk_widget_set_halign(row, m->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     if (m->from_me) gtk_widget_set_margin_start(row, 80); else gtk_widget_set_margin_end(row, 80);
     if (!m->id[0]) { gtk_box_append(GTK_BOX(row), bubble); return row; }
-    GtkWidget *ov = gtk_overlay_new(), *act = gtk_menu_button_new(), *rb = gtk_menu_button_new();
-    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(act), "pan-down-symbolic");
-    gtk_widget_add_css_class(act, "msg-react-btn"); gtk_widget_set_valign(act, GTK_ALIGN_CENTER);
-    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(rb), "face-smile-symbolic");
-    gtk_widget_add_css_class(rb, "msg-react-btn"); gtk_widget_set_valign(rb, GTK_ALIGN_CENTER);
+    GtkWidget *ov = gtk_overlay_new(), *act = make_icon_mbtn("pan-down-symbolic"), *rb = make_icon_mbtn("face-smile-symbolic");
     gtk_overlay_set_child(GTK_OVERLAY(ov), bubble);
     if (m->reaction[0]) {
         GtkWidget *rp = gtk_label_new(m->reaction); gtk_widget_add_css_class(rp, "react-pill");

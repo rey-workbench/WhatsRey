@@ -43,11 +43,14 @@ const char *hist_resolve_jid(const char *jid) {
         if (strcmp(g_lid.map[i].lid, nl) == 0) return g_lid.map[i].pn;
     return jid;
 }
-
+const char *hist_pn_to_lid(const char *pn) {
+    if (!pn || !strstr(pn, "@s.whatsapp.net")) return NULL;
+    lid_load(); char np[64]; strip_lid_dev(pn, np, sizeof(np));
+    for (size_t i = 0; i < g_lid.cnt; ++i) if (strcmp(g_lid.map[i].pn, np) == 0) return g_lid.map[i].lid;
+    return NULL;
+}
 int hist_is_ignored(const char *jid) {
-    return !jid || !jid[0] ||
-           strcmp(jid, "0@s.whatsapp.net") == 0 ||
-           strcmp(jid, "status@broadcast") == 0;
+    return !jid || !jid[0] || !strcmp(jid, "0@s.whatsapp.net") || !strcmp(jid, "status@broadcast");
 }
 
 void hist_parse_lid_mapping(const uint8_t *buf, size_t len) {

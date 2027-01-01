@@ -1,6 +1,5 @@
 #include "ui/internal.h"
 #include "config/app.h"
-#include "wa/wa.h"
 
 static void on_lb_press(GtkGestureClick *g, int n, double x, double y, gpointer d) {
     (void)g; (void)n; (void)x; (void)d;
@@ -73,7 +72,7 @@ void ui_select_chat(const char *jid) {
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
     ui_update_chat_header(); ui_render_messages(); g_idle_add(focus_composer_idle, NULL);
     char disp[128], pp[576], gm[8] = {0};
-    if (strstr(jid, "@g.us")) wa_group_get_members(jid, gm, sizeof(gm));
+    if (strstr(jid, "@g.us") && g_ui.group_members_cb) g_ui.group_members_cb(jid, gm, sizeof(gm));
     if ((store_get_contact_name(jid, disp, sizeof(disp)) != 0 || (strstr(jid, "@g.us") && !gm[0])) && g_ui.lookup_cb) g_ui.lookup_cb(jid);
     store_jid_path("pp_", jid, ".jpg", pp, sizeof(pp));
     if (!g_file_test(pp, G_FILE_TEST_EXISTS) && g_ui.pp_cb) g_ui.pp_cb(jid);

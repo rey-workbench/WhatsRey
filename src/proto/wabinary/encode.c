@@ -75,8 +75,11 @@ static int encode_node(writer_t *w, const wa_node_t *node) {
     size_t list_sz = 1 + node->attr_count * 2 + (has_content ? 1 : 0);
     if (wr_list_header(w, list_sz) != 0 || wr_string(w, node->tag, strlen(node->tag)) != 0) return -1;
     for (size_t i = 0; i < node->attr_count; ++i) {
-        if (wr_string(w, node->attr_keys[i], strlen(node->attr_keys[i])) != 0) return -1;
-        if (wr_string(w, node->attr_vals[i], strlen(node->attr_vals[i])) != 0) return -1;
+        const char *k = node->attr_keys[i], *v = node->attr_vals[i];
+        if (wr_string(w, k, strlen(k)) != 0) return -1;
+        if (strcmp(v, "s.whatsapp.net") == 0 && (!strcmp(k, "to") || !strcmp(k, "from") || !strcmp(k, "jid")) &&
+            (wr_u8(w, TAG_JID_PAIR) != 0 || wr_u8(w, TAG_LIST_EMPTY) != 0)) return -1;
+        if (wr_string(w, v, strlen(v)) != 0) return -1;
     }
     if (node->child_count > 0) {
         if (wr_list_header(w, node->child_count) != 0) return -1;

@@ -1,4 +1,4 @@
-#include "wa/wa.h"
+#include "wa/internal.h"
 #include "config/log.h"
 
 #include <openssl/rand.h>

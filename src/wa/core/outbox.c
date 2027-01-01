@@ -69,7 +69,6 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
         g_outbox.head = (g_outbox.head + 1) % OUTBOX_CAP; g_outbox.count--; has_msg = 1;
     }
     pthread_mutex_unlock(&g_q_mu);
-
     if (l_jid[0]) { if (strstr(l_jid, "@g.us")) wa_send_group_meta(noise, ws, l_jid); else wa_send_usync(noise, ws, l_jid); }
     if (pp_jid[0]) wa_send_pp_req(noise, ws, pp_jid);
     if (pr_jid[0]) { wa_send_presence_subscribe(noise, ws, pr_jid); if (!l_jid[0] && strstr(pr_jid, "@s.whatsapp.net")) wa_send_usync(noise, ws, pr_jid); }
@@ -78,9 +77,10 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     if (pc_ph[0]) wa_request_pairing_code(noise, ws, sess, pc_ph);
     wa_prefetch_tick(noise, ws);
     if (!has_msg) return;
-    char jid[160]; snprintf(jid, sizeof(jid), strchr(it.jid, '@') ? "%s" : "%s@s.whatsapp.net", it.jid);
+    const char *rj = strstr(it.jid, "@lid") ? hist_resolve_jid(it.jid) : it.jid;
+    char jid[160]; snprintf(jid, sizeof(jid), strchr(rj, '@') ? "%s" : "%s@s.whatsapp.net", rj);
     if (it.act == 5) { wa_send_history_ondemand(noise, ws, sess, jid, it.target_id, it.target_from_me, strtoll(it.text, NULL, 10)); return; }
-    if (strstr(jid, "@g.us") && !it.is_media && !it.act) { wa_send_group_text(noise, ws, sess, jid, it.text); return; }
+    if (strstr(jid, "@g.us")) { if (!it.is_media && !it.act) wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
     if (session_load_sig(jid, &sig) == 0) {
         if (it.act < 0) wa_resend_encrypted_text(noise, ws, sess, jid, &sig, it.target_id, it.text);
@@ -89,12 +89,11 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
         else wa_send_encrypted_text(noise, ws, sess, jid, &sig, it.text);
         return;
     }
-    g_wa_pending.active = 1; g_wa_pending.is_media = it.is_media; g_wa_pending.is_ptt = it.is_ptt;
+    const char *kjid = hist_pn_to_lid(jid); if (!kjid) kjid = jid;
+    LOG_I("wa", "getkey_1 jid=%s", kjid); g_wa_pending.active = 1; g_wa_pending.is_media = it.is_media; g_wa_pending.is_ptt = it.is_ptt;
     snprintf(g_wa_pending.resend_id, sizeof(g_wa_pending.resend_id), "%.63s", it.act < 0 ? it.target_id : "");
-    snprintf(g_wa_pending.jid, sizeof(g_wa_pending.jid), "%s", jid); snprintf(g_wa_pending.text, sizeof(g_wa_pending.text), "%s", it.text);
-    snprintf(g_wa_pending.filepath, sizeof(g_wa_pending.filepath), "%s", it.filepath);
+    snprintf(g_wa_pending.jid, sizeof(g_wa_pending.jid), "%s", jid); snprintf(g_wa_pending.text, sizeof(g_wa_pending.text), "%s", it.text); snprintf(g_wa_pending.filepath, sizeof(g_wa_pending.filepath), "%s", it.filepath);
     wa_node_t *iq = wa_node_new("iq"), *key = wa_node_new("key"), *usr = wa_node_new("user");
-    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "get");
-    wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "getkey_1"); wa_node_set_attr(usr, "jid", jid);
-    wa_node_add_child(key, usr); wa_node_add_child(iq, key); wa_send_node(noise, ws, iq); wa_node_free(iq);
+    wa_node_set_attr(iq, "to", "s.whatsapp.net"); wa_node_set_attr(iq, "type", "get"); wa_node_set_attr(iq, "xmlns", "encrypt"); wa_node_set_attr(iq, "id", "getkey_1");
+    wa_node_set_attr(usr, "jid", kjid); wa_node_add_child(key, usr); wa_node_add_child(iq, key); wa_send_node(noise, ws, iq); wa_node_free(iq);
 }
