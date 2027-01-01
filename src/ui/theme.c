@@ -1,7 +1,7 @@
 #include "internal.h"
 
 static const char WA_DARK_CSS[] =
-    "window { background: #161717; color: #e9edef; }"
+    "window { background: #161717; color: #e9edef; font-family: \"Segoe UI\", \"Helvetica Neue\", Helvetica, \"Lucida Grande\", Arial, Ubuntu, Cantarell, \"Fira Sans\", \"Noto Sans\", sans-serif; }"
     ".wa-rail { background: #1d1f1f; border-right: 1px solid #2b2d2d; padding: 10px 6px; }"
     ".rail-btn { background: transparent; color: #aebac1; border: none; box-shadow: none; border-radius: 999px; min-width: 40px; min-height: 40px; padding: 0; } .rail-btn:hover { background: rgba(255, 255, 255, 0.08); color: #e9edef; }"
     ".rail-active { background: #2e3030; color: #e9edef; } .rail-badge { background: #25d366; color: #111b21; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }"
