@@ -27,20 +27,24 @@ sh .github/scripts/line-limit.sh
 make clean
 make -j2
 make test
+make seed
 ./build/whatsrey --help
 
 bundle=whatsrey-linux-$distro-x86_64
 mkdir -p "build/dist/$bundle/assets"
-cp build/whatsrey README.md "build/dist/$bundle/"
-cp -R assets/hicolor "build/dist/$bundle/assets/"
+cp build/whatsrey build/seed_emoji README.md "build/dist/$bundle/"
+cp -R assets/hicolor assets/emojis.tsv "build/dist/$bundle/assets/"
 tar -czf "build/dist/$bundle.tar.gz" -C build/dist "$bundle"
 
 case "$distro" in
     ubuntu-*|debian-*)
         d=build/deb
-        mkdir -p "$d/DEBIAN" "$d/usr/bin" "$d/usr/share/applications" "$d/usr/share/icons/hicolor/256x256/apps"
+        mkdir -p "$d/DEBIAN" "$d/usr/bin" "$d/usr/share/applications" "$d/usr/share/icons/hicolor/256x256/apps" "$d/usr/share/icons/hicolor/scalable/actions" "$d/usr/share/whatsrey"
         cp build/whatsrey "$d/usr/bin/whatsrey"
+        cp build/seed_emoji "$d/usr/bin/whatsrey-seed-emoji"
+        cp assets/emojis.tsv "$d/usr/share/whatsrey/emojis.tsv"
         cp assets/hicolor/256x256/apps/com.rey.whatsrey.png "$d/usr/share/icons/hicolor/256x256/apps/"
+        cp assets/hicolor/scalable/actions/*.svg "$d/usr/share/icons/hicolor/scalable/actions/"
         printf '[Desktop Entry]\nName=WhatsRey\nExec=whatsrey\nIcon=com.rey.whatsrey\nType=Application\nCategories=Network;InstantMessaging;\n' > "$d/usr/share/applications/com.rey.whatsrey.desktop"
         printf 'Package: whatsrey\nVersion: 0.1.0\nArchitecture: amd64\nMaintainer: WhatsRey\nDepends: libgtk-4-1, liblmdb0, libssl3t64 | libssl3, zlib1g\nDescription: Native C11 WhatsApp Multi-Device desktop client\n' > "$d/DEBIAN/control"
         dpkg-deb --root-owner-group --build "$d" "build/dist/whatsrey-linux-$distro-x86_64.deb"
@@ -56,11 +60,13 @@ esac
 
 if [ "$distro" = "ubuntu-24.04" ]; then
     ad=build/AppDir
-    mkdir -p "$ad/usr/bin"
-    cp build/whatsrey "$ad/usr/bin/whatsrey"
+    mkdir -p "$ad/usr/bin" "$ad/usr/share/icons/hicolor/scalable/actions" "$ad/usr/share/whatsrey"
+    cp build/whatsrey build/seed_emoji "$ad/usr/bin/"
+    cp assets/emojis.tsv "$ad/usr/share/whatsrey/emojis.tsv"
+    cp assets/hicolor/scalable/actions/*.svg "$ad/usr/share/icons/hicolor/scalable/actions/"
     cp assets/hicolor/256x256/apps/com.rey.whatsrey.png "$ad/com.rey.whatsrey.png"
     printf '[Desktop Entry]\nName=WhatsRey\nExec=whatsrey\nIcon=com.rey.whatsrey\nType=Application\nCategories=Network;InstantMessaging;\n' > "$ad/com.rey.whatsrey.desktop"
-    printf '#!/bin/sh\nexec "$(dirname "$0")/usr/bin/whatsrey" "$@"\n' > "$ad/AppRun"
+    printf '#!/bin/sh\nHERE="$(dirname "$0")"\nexport XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"\n"$HERE/usr/bin/seed_emoji" "$HERE/usr/share/whatsrey/emojis.tsv" >/dev/null 2>&1 || true\nexec "$HERE/usr/bin/whatsrey" "$@"\n' > "$ad/AppRun"
     chmod +x "$ad/AppRun"
     curl -fsSL -o build/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
     chmod +x build/appimagetool

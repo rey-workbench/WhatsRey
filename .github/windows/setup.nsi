@@ -23,6 +23,7 @@ cache_error:
     SetErrorLevel 1
     Abort "Gagal menyiapkan loader gambar."
 cache_ready:
+    ExecWait '"$INSTDIR\bin\seed_emoji.exe" "$INSTDIR\bin\assets\emojis.tsv"'
     WriteUninstaller "$INSTDIR\uninstall.exe"
     CreateShortcut "$SMPROGRAMS\${APP_NAME}.lnk" "$INSTDIR\bin\whatsrey.exe"
 SectionEnd
