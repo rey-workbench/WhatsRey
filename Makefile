@@ -4,7 +4,10 @@ GTK_INC := $(shell pkg-config --cflags gtk4 cairo 2>/dev/null)
 LDFLAGS := -lssl -lcrypto -lz -lpthread -llmdb
 GTK_LIB := $(shell pkg-config --libs gtk4 cairo 2>/dev/null)
 BUILD   := build
+SAN     :=
 include mk/platform.mk
+CFLAGS  += $(SAN)
+LDFLAGS += $(SAN)
 
 CORE_SRCS   := $(shell find src/net src/proto src/crypto src/store -name '*.c' | sort)
 WA_SRCS     := $(shell find src/wa -name '*.c' | sort)
@@ -17,8 +20,9 @@ CORE_OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 UNIT_OBJS := $(patsubst tests/%.c,$(BUILD)/tests/%.o,$(wildcard tests/unit/*.c)) $(CORE_OBJS)
 INT_OBJS  := $(BUILD)/tests/integration/test_store.o $(CORE_OBJS)
 E2E_OBJS  := $(BUILD)/tests/e2e/test_e2e.o $(CORE_OBJS)
+FUZZ_OBJS := $(BUILD)/tests/fuzz/fuzz_decoders.o $(CORE_OBJS)
 
-.PHONY: all clean test test-unit test-integration test-e2e run deps seed install
+.PHONY: all clean test test-unit test-integration test-e2e run deps seed install asan fuzz
 
 all: $(BUILD)/whatsrey$(EXE)
 
@@ -74,6 +78,13 @@ test-integration: $(BUILD)/test_integration$(EXE)
 test-e2e: $(BUILD)/test_e2e$(EXE)
 	sh tests/run-isolated.sh ./$(BUILD)/test_e2e$(EXE)
 test: test-unit test-integration test-e2e
+
+$(BUILD)/fuzz$(EXE): $(FUZZ_OBJS)
+	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+fuzz: $(BUILD)/fuzz$(EXE)
+	sh tests/run-isolated.sh ./$(BUILD)/fuzz$(EXE) $(or $(N),200000)
+asan:
+	$(MAKE) BUILD=build/asan SAN='-O1 -fsanitize=address,undefined -fno-omit-frame-pointer -g -U_FORTIFY_SOURCE' clean test fuzz
 
 clean:
 	rm -rf $(BUILD)
