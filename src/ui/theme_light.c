@@ -30,10 +30,20 @@ static const char WA_LIGHT_CSS[] =
     ".light-mode .load-out-btn { background: #ffffff; color: #111b21; box-shadow: 0 1px 4px rgba(0,0,0,0.08); } .light-mode .load-out-btn:hover { background: #f5f6f6; }"
     ".light-mode switch { background: #cfd5d8; } .light-mode switch:checked { background: #00a884; }";
 
+static gboolean on_widget_realize(GSignalInvocationHint *h, guint n, const GValue *p, gpointer d) {
+    (void)h; (void)n; (void)d;
+    GtkWidget *w = GTK_WIDGET(g_value_get_object(&p[0]));
+    if (GTK_IS_BUTTON(w) || GTK_IS_MENU_BUTTON(w) || GTK_IS_SWITCH(w) ||
+        (GTK_IS_LIST_BOX_ROW(w) && gtk_list_box_row_get_activatable(GTK_LIST_BOX_ROW(w))))
+        gtk_widget_set_cursor_from_name(w, "pointer");
+    return TRUE;
+}
+
 void ui_apply_light_css(void) {
     GtkCssProvider *css = gtk_css_provider_new();
     gtk_css_provider_load_from_string(css, WA_LIGHT_CSS);
     gtk_style_context_add_provider_for_display(
         gdk_display_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     g_object_unref(css);
+    g_signal_add_emission_hook(g_signal_lookup("realize", GTK_TYPE_WIDGET), 0, on_widget_realize, NULL, NULL);
 }

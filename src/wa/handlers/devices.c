@@ -1,4 +1,5 @@
 #include "wa/internal.h"
+#include "store/store.h"
 #include "proto/protobuf/pb.h"
 #include <stdio.h>
 #include <stdlib.h>

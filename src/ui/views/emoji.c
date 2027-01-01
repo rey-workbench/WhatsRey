@@ -4,28 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 typedef struct { int cat; char glyph[32], name[64]; } em_entry_t;
-static em_entry_t *g_ems = NULL;
-static size_t g_ems_n = 0;
+static em_entry_t *g_ems = NULL; static size_t g_ems_n = 0;
 static GtkWidget *g_em_grid = NULL, *g_em_lbl = NULL, *g_em_tabs[9] = {0};
 static int g_em_cat = 0;
 static void load_emojis(void) {
     if (g_ems) return;
-    FILE *f = fopen("assets/emojis.tsv", "r");
-    if (!f) return;
-    g_ems = calloc(2048, sizeof(*g_ems));
-    if (!g_ems) { fclose(f); return; }
-    char line[192];
-    while (g_ems_n < 2048 && fgets(line, sizeof(line), f)) {
-        char *t1 = strchr(line, '\t'), *t2 = t1 ? strchr(t1 + 1, '\t') : NULL;
-        if (!t1 || !t2) continue;
-        *t1 = *t2 = '\0';
-        char *nl = strpbrk(t2 + 1, "\r\n"); if (nl) *nl = '\0';
-        g_ems[g_ems_n].cat = atoi(line);
-        snprintf(g_ems[g_ems_n].glyph, 32, "%s", t1 + 1);
-        snprintf(g_ems[g_ems_n].name, 64, "%s", t2 + 1);
-        g_ems_n++;
-    }
-    fclose(f);
+    void *raw = NULL; size_t rlen = 0;
+    if (kv_get_alloc("emojis_v18", &raw, &rlen) == 0 && rlen >= sizeof(*g_ems)) { g_ems = raw; g_ems_n = rlen / sizeof(*g_ems); return; }
+    free(raw);
 }
 static void on_em_pick(GtkButton *b, gpointer d) {
     (void)d; const char *em = gtk_button_get_label(b);
