@@ -17,7 +17,7 @@ int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const
     wr_key(&kb, remote_jid, from_me, target_id);
     int rc = 0;
     if (act == 1) {
-        pb_write_string(&sb, 1, "");
+        pb_write_string(&sb, 1, "...");
         if (target_id) pb_write_string(&cb, 1, target_id);
         if (remote_jid && remote_jid[0]) pb_write_string(&cb, 2, remote_jid);
         pb_write_bytes(&cb, 3, sb.data, sb.len);
