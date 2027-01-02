@@ -81,7 +81,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     char jid[160]; snprintf(jid, sizeof(jid), strchr(rj, '@') ? "%s" : "%s@s.whatsapp.net", rj);
     if (it.act == 5) { wa_send_history_ondemand(noise, ws, sess, jid, it.target_id, it.target_from_me, strtoll(it.text, NULL, 10)); return; }
     if (strcmp(jid, "status@broadcast") == 0 && !it.is_media && !it.act) { wa_send_status_text(noise, ws, sess, it.text); return; }
-    if (strstr(jid, "@g.us")) { if (!it.is_media && !it.act) wa_send_group_text(noise, ws, sess, jid, it.text); return; }
+    if (strstr(jid, "@g.us")) { if (it.act > 0) wa_send_group_action(noise, ws, sess, jid, it.act, it.target_id, it.target_from_me, it.text); else if (!it.is_media && !it.act) wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
     if (session_load_sig(jid, &sig) == 0) { wa_md_fetch_devs(noise, ws, jid);
         if (it.act < 0) wa_resend_encrypted_text(noise, ws, sess, jid, &sig, it.target_id, it.text);
