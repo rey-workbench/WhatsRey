@@ -95,6 +95,6 @@ void wa_send_history_ondemand(noise_ctx_t *noise, ws_tls_t *ws, const wa_session
 
 int as_read_inner(const uint8_t *buf, size_t len, uint32_t field,
                   const uint8_t **out, size_t *out_len);
-const uint8_t *as_find_key(const uint8_t *id, size_t id_len);
+const uint8_t *as_find_key(const uint8_t *id, size_t id_len); const uint8_t *as_latest_key(const uint8_t **id_out, size_t *id_len_out);
 
 #endif

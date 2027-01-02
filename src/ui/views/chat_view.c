@@ -14,6 +14,7 @@ static int g_chat_lim = 30, g_keep_scroll = 0, g_old_fme = 0;
 static int64_t g_old_ts = 0; static char g_chat_jid[128] = "", g_old_id[64] = "";
 static gboolean render_msgs_idle(gpointer d) { (void)d; ui_render_messages(); return G_SOURCE_REMOVE; }
 void ui_defer_render_messages(void) { g_idle_add(render_msgs_idle, NULL); }
+void ui_expand_chat_limit(void) { if (g_chat_lim < 256) { g_chat_lim = 256; g_keep_scroll = 1; ui_render_messages(); } }
 static void on_load_more(GtkButton *b, gpointer d) {
     if (GPOINTER_TO_INT(d)) { g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1; ui_defer_render_messages(); return; }
     if (g_ui.action_cb && g_ui.active_jid[0] && g_old_id[0]) {

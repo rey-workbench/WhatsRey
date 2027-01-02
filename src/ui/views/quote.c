@@ -6,16 +6,17 @@ static void free_qid(gpointer d, GClosure *c) { (void)c; free(d); }
 static void on_quote_click(GtkGestureClick *g, int n, double x, double y, gpointer d) {
     (void)g; (void)n; (void)x; (void)y; const char *id = d;
     if (!g_ui.box_chat || !g_ui.sw_chat || !id || !id[0]) return;
-    for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.box_chat)); c; c = gtk_widget_get_next_sibling(c)) {
-        const char *mid = g_object_get_data(G_OBJECT(c), "msg_id");
-        graphene_rect_t b;
-        if (mid && strcmp(mid, id) == 0 && gtk_widget_compute_bounds(c, GTK_WIDGET(g_ui.box_chat), &b)) {
-            gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(g_ui.sw_chat), b.origin.y > 80.0 ? b.origin.y - 80.0 : 0.0);
-            return;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(g_ui.box_chat)); c; c = gtk_widget_get_next_sibling(c)) {
+            const char *mid = g_object_get_data(G_OBJECT(c), "msg_id"); graphene_rect_t b;
+            if (mid && strcmp(mid, id) == 0 && gtk_widget_compute_bounds(c, GTK_WIDGET(g_ui.box_chat), &b)) {
+                gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(g_ui.sw_chat), b.origin.y > 80.0 ? b.origin.y - 80.0 : 0.0);
+                return;
+            }
         }
+        if (pass == 0) ui_expand_chat_limit();
     }
 }
-
 GtkWidget *ui_make_quote_card(const wa_chat_msg_t *m, const wa_chat_msg_t *msgs, size_t n) {
     char who[128] = "", txt[128] = "", target_id[64] = ""; const char *thumb = NULL; int is_me = !m->from_me;
     const char *nl = strchr(m->quoted, '\n');
@@ -68,10 +69,8 @@ GtkWidget *ui_make_quote_card(const wa_chat_msg_t *m, const wa_chat_msg_t *msgs,
         GdkTexture *tex = ui_peek_thumb_tex(thumb);
         if (!tex) tex = ui_load_thumb_tex(thumb, 330, 330);
         if (tex) {
-            GtkWidget *pic = gtk_image_new_from_paintable(GDK_PAINTABLE(tex));
-            gtk_image_set_pixel_size(GTK_IMAGE(pic), 52);
-            gtk_widget_add_css_class(pic, "quote-thumb"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN);
-            gtk_box_append(GTK_BOX(card), pic);
+            GtkWidget *pic = gtk_image_new_from_paintable(GDK_PAINTABLE(tex)); gtk_image_set_pixel_size(GTK_IMAGE(pic), 52);
+            gtk_widget_add_css_class(pic, "quote-thumb"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN); gtk_box_append(GTK_BOX(card), pic);
         }
     }
     if (target_id[0]) {

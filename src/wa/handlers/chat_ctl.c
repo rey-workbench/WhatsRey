@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+int as_encrypt_rec(const char *idx, const uint8_t *pt, size_t pt_len, pb_buf_t *rec);
 
 void wa_send_block(noise_ctx_t *noise, ws_tls_t *ws, const char *jid, int block) {
     if (!jid || !jid[0]) return;
@@ -60,11 +61,10 @@ void wa_send_appstate_patch(noise_ctx_t *noise, ws_tls_t *ws, int kind,
         pb_buf_free(&rec); pb_buf_free(&mut); pb_buf_free(&patch);
         return;
     }
-    pb_write_u64(&val, 1, ts);
-    pb_write_string(&idx_b, 1, idx);
-    pb_write_bytes(&idx_b, 2, val.data, val.len);
+    pb_write_u64(&val, 1, ts); pb_write_string(&idx_b, 1, idx); pb_write_bytes(&idx_b, 2, val.data, val.len);
     pb_write_u64(&mut, 1, 0); /* SET */
-    pb_write_bytes(&mut, 2, idx_b.data, idx_b.len);
+    if (as_encrypt_rec(idx, idx_b.data, idx_b.len, &rec) == 0) pb_write_bytes(&mut, 2, rec.data, rec.len);
+    else pb_write_bytes(&mut, 2, idx_b.data, idx_b.len);
     pb_write_bytes(&patch, 2, mut.data, mut.len);
 
     char id[32]; snprintf(id, sizeof(id), "asp_%08X", wa_rand_u32());
