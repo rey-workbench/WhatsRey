@@ -41,6 +41,21 @@ int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const
     return rc;
 }
 
+int signal_encode_reply_msg(const char *remote_jid, int from_me, const char *target_id,
+                            const char *arg, const char *quoted_text, uint8_t *out, size_t cap, size_t *out_len) {
+    (void)from_me; pb_buf_t ib, sb, ob, cb; pb_buf_init(&ib); pb_buf_init(&sb); pb_buf_init(&ob); pb_buf_init(&cb);
+    const char *qt = (quoted_text && quoted_text[0]) ? quoted_text : "...";
+    if (strncmp(qt, "[Gambar]", 8) == 0) { pb_buf_t im; pb_buf_init(&im); if (qt[8] == ' ' && qt[9]) pb_write_string(&im, 3, qt + 9); pb_write_bytes(&sb, 3, im.data, im.len); pb_buf_free(&im); }
+    else pb_write_string(&sb, 1, qt);
+    if (target_id) pb_write_string(&cb, 1, target_id);
+    if (remote_jid && remote_jid[0]) pb_write_string(&cb, 2, remote_jid);
+    pb_write_bytes(&cb, 3, sb.data, sb.len);
+    if (arg) pb_write_string(&ib, 1, arg);
+    pb_write_bytes(&ib, 17, cb.data, cb.len); pb_write_bytes(&ob, 6, ib.data, ib.len);
+    uint8_t pad = 0x01; int rc = (pb_buf_append(&ob, &pad, 1) == 0 && ob.len <= cap) ? 0 : -1;
+    if (rc == 0) { memcpy(out, ob.data, ob.len); *out_len = ob.len; }
+    pb_buf_free(&ib); pb_buf_free(&sb); pb_buf_free(&ob); pb_buf_free(&cb); return rc;
+}
 static void parse_key_id(const uint8_t *p, size_t n, char *id, size_t cap) {
     size_t pos = 0; uint32_t fn; uint8_t wt;
     while (pos < n && pb_read_tag(p, n, &pos, &fn, &wt) == 0) {

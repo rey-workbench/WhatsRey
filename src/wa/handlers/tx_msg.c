@@ -11,18 +11,11 @@ void wa_upload_prekeys(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
 
     uint8_t reg_be[4], kt = 0x05;
     pb_write_be32(reg_be, sess->reg_id);
-    wa_node_add_child(iq, wa_make_bin_node("registration", reg_be, 4));
-    wa_node_add_child(iq, wa_make_bin_node("type", &kt, 1));
-    wa_node_add_child(iq, wa_make_bin_node("identity", sess->ident_kp.pub, 32));
-
+    wa_node_add_child(iq, wa_make_bin_node("registration", reg_be, 4)); wa_node_add_child(iq, wa_make_bin_node("type", &kt, 1)); wa_node_add_child(iq, wa_make_bin_node("identity", sess->ident_kp.pub, 32));
     wa_node_t *list = wa_node_new("list");
     for (size_t i = 0; i < WA_PREKEY_COUNT; ++i) {
-        wa_node_t *k = wa_node_new("key");
-        uint8_t id_be[3];
-        pb_write_be24(id_be, g_prekeys.keys[i].id);
-        wa_node_add_child(k, wa_make_bin_node("id", id_be, 3));
-        wa_node_add_child(k, wa_make_bin_node("value", g_prekeys.keys[i].kp.pub, 32));
-        wa_node_add_child(list, k);
+        wa_node_t *k = wa_node_new("key"); uint8_t id_be[3]; pb_write_be24(id_be, g_prekeys.keys[i].id);
+        wa_node_add_child(k, wa_make_bin_node("id", id_be, 3)); wa_node_add_child(k, wa_make_bin_node("value", g_prekeys.keys[i].kp.pub, 32)); wa_node_add_child(list, k);
     }
     wa_node_add_child(iq, list);
     uint8_t skey_msg[33], skey_sig[64], sid_be[3];
@@ -87,10 +80,16 @@ void wa_resend_encrypted_text(noise_ctx_t *n, ws_tls_t *w, const wa_session_t *s
 void wa_send_encrypted_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess,
                               const char *to_jid, wa_signal_session_t *sig, int act,
                               const char *target_id, int from_me, const char *arg) {
-    uint8_t pt[1536]; size_t pt_len = 0; char msg_id[32] = {0}, pj[64];
+    uint8_t pt[1536]; size_t pt_len = 0; char msg_id[32] = {0}, pj[64], qt[256] = "";
     const char *rj = (act == 1 && from_me && sess->username) ? (snprintf(pj, sizeof(pj), "%llu@s.whatsapp.net", (unsigned long long)sess->username), pj) : to_jid;
-    if (signal_encode_action_msg(act, rj, from_me, target_id, arg, pt, sizeof(pt), &pt_len) != 0) return;
-    if (send_pb_stanza(noise, ws, sess, to_jid, sig, act == 2 ? "reaction" : "text", pt, pt_len, msg_id, sizeof(msg_id)) != 0) return;
+    if (act == 1 && target_id && target_id[0]) {
+        wa_chat_msg_t *ms = malloc(256 * sizeof(*ms)); size_t n = ms ? store_get_messages(to_jid, ms, 256) : 0;
+        for (size_t i = n; i > 0; --i) if (strcmp(ms[i - 1].id, target_id) == 0) { snprintf(qt, sizeof(qt), "%.255s", ms[i - 1].text); break; }
+        free(ms);
+    }
+    int rc = (act == 1) ? signal_encode_reply_msg(rj, from_me, target_id, arg, qt, pt, sizeof(pt), &pt_len)
+                        : signal_encode_action_msg(act, rj, from_me, target_id, arg, pt, sizeof(pt), &pt_len);
+    if (rc != 0 || send_pb_stanza(noise, ws, sess, to_jid, sig, act == 2 ? "reaction" : "text", pt, pt_len, msg_id, sizeof(msg_id)) != 0) return;
     if (act == 1) {
         store_add_message_ex(to_jid, msg_id, 1, 0, WA_STATUS_PENDING, arg ? arg : "");
         store_set_msg_extra(msg_id, NULL, target_id && target_id[0] ? target_id : "Membalas pesan");
