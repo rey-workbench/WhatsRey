@@ -32,8 +32,21 @@ pub fn refresh_contacts(ui: &SharedUi) {
         (l, s.filter, s.search_query.clone(), s.active_jid.clone())
     };
     while let Some(c) = list.first_child() { list.remove(&c); }
+    let items = chat::get_contacts();
+    if items.is_empty() && q.is_empty() {
+        for _ in 0..6 {
+            let row = ListBoxRow::new();
+            row.set_selectable(false);
+            let shim = GtkBox::new(Orientation::Horizontal, 0);
+            shim.add_css_class("shimmer-row");
+            row.set_child(Some(&shim));
+            list.append(&row);
+        }
+        ui.borrow_mut().rendering_contacts = false;
+        return;
+    }
     let mut sel_row: Option<ListBoxRow> = None;
-    for c in chat::get_contacts() {
+    for c in items {
         if filter == FilterMode::Unread && c.unread <= 0 { continue; }
         if filter == FilterMode::Group && !c.jid.ends_with("@g.us") { continue; }
         let name = display_name(&c);

@@ -64,6 +64,13 @@ scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
 .auth-entry { background: #ffffff; color: #111b21; border: 1px solid #d1d7db; border-radius: 8px; padding: 6px 10px; }
 .auth-btn { background: #25d366; color: #111b21; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 600; }
 .auth-foot { color: #54656f; font-size: 12px; }
+.load-bg { background: #161717; }
+.load-title { font-size: 16px; color: #e9edef; font-weight: 500; }
+.sync-pb trough { background: #2a2f32; min-height: 3px; border-radius: 2px; }
+.sync-pb progress { background: #25d366; min-height: 3px; border-radius: 2px; }
+.load-out-btn { background: transparent; color: #25d366; border: 1px solid #2b2d2d; border-radius: 999px; padding: 6px 20px; font-weight: 600; }
+@keyframes wa_shim { 0% { opacity: 0.35; } 50% { opacity: 0.85; } 100% { opacity: 0.35; } }
+.shimmer-row { background: #242626; border-radius: 10px; animation: wa_shim 1.2s ease-in-out infinite; min-height: 54px; margin: 4px 10px; }
 .msg-menu-item { background: transparent; color: #e9edef; border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .msg-menu-item:hover { background: #242626; }
 "#;

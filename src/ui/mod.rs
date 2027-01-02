@@ -10,7 +10,7 @@ use crate::config::{APP_ID, APP_NAME};
 use crate::store::chat;
 use crate::wa::{session::WaSession, spawn_worker, WaEvent};
 use state::UiState;
-use views::{auth, chat_header, chat_view, composer, contact_info, contacts, rail, sidebar};
+use views::{auth, chat_header, chat_view, composer, contact_info, contacts, loading, rail, sidebar};
 
 pub fn run() {
     chat::init();
@@ -61,9 +61,10 @@ fn build_ui(app: &Application) {
     let root_stack = Stack::new();
     root_stack.set_vexpand(true);
     root_stack.add_named(&auth::build_auth_overlay(ui.clone()), Some("auth"));
+    root_stack.add_named(&loading::build_loading_view(ui.clone()), Some("loading"));
     root_stack.add_named(&shell, Some("app"));
     let paired = WaSession::load_or_new().username != 0;
-    root_stack.set_visible_child_name(if paired { "app" } else { "auth" });
+    root_stack.set_visible_child_name(if paired { "loading" } else { "auth" });
     ui.borrow_mut().root_stack = Some(root_stack.clone());
     win.set_child(Some(&root_stack));
 
