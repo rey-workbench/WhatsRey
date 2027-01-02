@@ -1,3 +1,6 @@
+pub mod node;
+pub mod tokens_table;
+pub mod tokens;
 pub mod decode_str;
 pub mod decode;
 pub mod encode;
@@ -31,18 +34,14 @@ pub struct WaNode {
     pub content_len: usize,
 }
 
+#[link(name = "z")]
 extern "C" {
-    pub fn malloc(size: usize) -> *mut c_void;
     pub fn uncompress(dest: *mut u8, dest_len: *mut c_ulong, src: *const u8, src_len: c_ulong) -> c_int;
-    pub fn wa_node_new(tag: *const c_char) -> *mut WaNode;
-    pub fn wa_node_free(node: *mut WaNode);
-    pub fn wa_node_set_attr(node: *mut WaNode, key: *const c_char, val: *const c_char) -> c_int;
-    pub fn wa_node_add_child(node: *mut WaNode, child: *mut WaNode) -> c_int;
-    pub fn wab_get_single_token(idx: u8) -> *const c_char;
-    pub fn wab_get_double_token(dict: u8, idx: u8) -> *const c_char;
-    pub fn wab_find_single_token(s: *const c_char) -> c_int;
-    pub fn wab_find_double_token(s: *const c_char, dict: *mut u8, idx: *mut u8) -> c_int;
 }
+extern "C" { pub fn malloc(size: usize) -> *mut c_void; }
+
+pub use node::{wa_node_add_child, wa_node_free, wa_node_new, wa_node_set_attr};
+pub use tokens::{wab_find_double_token, wab_find_single_token, wab_get_double_token, wab_get_single_token};
 
 pub struct Reader<'a> { pub buf: &'a [u8], pub pos: usize }
 impl<'a> Reader<'a> {

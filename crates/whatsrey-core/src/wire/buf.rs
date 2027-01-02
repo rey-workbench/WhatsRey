@@ -12,6 +12,7 @@ pub struct PbBuf {
     pub len: usize,
     pub cap: usize,
 }
+impl PbBuf { pub const fn new() -> Self { Self { data: ptr::null_mut(), len: 0, cap: 0 } } }
 
 #[no_mangle]
 pub unsafe extern "C" fn pb_buf_init(b: *mut PbBuf) {

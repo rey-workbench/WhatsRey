@@ -3,17 +3,7 @@ use core::ffi::{c_char, c_int};
 use core::ptr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-#[repr(C)]
-pub struct WaMediaEnc {
-    pub media_key: [u8; 32],
-    pub file_sha256: [u8; 32],
-    pub file_enc_sha256: [u8; 32],
-    pub enc_data: *mut u8,
-    pub enc_len: usize,
-    pub plain_len: usize,
-    pub width: u32,
-    pub height: u32,
-}
+use super::WaMediaEnc;
 
 #[no_mangle]
 pub unsafe extern "C" fn signal_encode_media_msg(
