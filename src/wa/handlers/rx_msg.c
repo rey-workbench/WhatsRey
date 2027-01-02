@@ -38,7 +38,7 @@ static void handle_decrypted(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_
         if (!from_me) notify_in(target, notify, text);
         store_add_message_ex(target, msg_id, from_me, ts, from_me ? WA_STATUS_SERVER_ACK : 0, text);
         wa_set_group_sender(target, msg_id, sender, notify, from_me);
-        if (act == 1) store_set_msg_extra(msg_id, NULL, act_arg[0] ? act_arg : "Pesan dibalas");
+        if (act == 1) store_set_msg_extra(msg_id, NULL, act_arg[0] ? act_arg : (tid[0] ? tid : "Pesan dibalas"));
         wa_emit_refresh();
     } else {
         wa_history_notif_t hn;

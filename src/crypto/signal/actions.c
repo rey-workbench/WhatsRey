@@ -67,13 +67,13 @@ int signal_extract_msg_action(const uint8_t *pb, size_t len, int *act_out, char 
                 else if (fn == 12 && sfn == 2 && swt == 0) {
                     pb_read_varint(s, sn, &sp, &ptype); *act_out = (ptype == 0) ? 4 : (ptype == 14 ? 3 : 0);
                 } else if (fn == 12 && sfn == 14 && swt == 2 && pb_read_sub(s, sn, &sp, &k, &kn) == 0)
-                    signal_decode_text_msg(k, kn, arg, arg_cap);
+                    signal_decode_msg_pb_raw(k, kn, arg, arg_cap);
                 else if (fn == 6 && sfn == 17 && swt == 2 && pb_read_sub(s, sn, &sp, &cx, &cn) == 0) {
                     size_t cp = 0;
                     while (cp < cn && pb_read_tag(cx, cn, &cp, &cfn, &cwt) == 0) {
                         if (cfn == 1 && cwt == 2) { pb_read_str(cx, cn, &cp, target_id, tid_cap); *act_out = 1; }
                         else if (cfn == 3 && cwt == 2 && pb_read_sub(cx, cn, &cp, &k, &kn) == 0)
-                            signal_decode_text_msg(k, kn, arg, arg_cap);
+                            signal_decode_msg_pb_raw(k, kn, arg, arg_cap);
                         else if (pb_skip_field(cx, cn, &cp, cwt) != 0) break;
                     }
                 } else if (pb_skip_field(s, sn, &sp, swt) != 0) break;
