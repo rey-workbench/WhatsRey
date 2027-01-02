@@ -1,4 +1,5 @@
 pub mod noise_io;
+pub mod pair;
 pub mod session;
 
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -12,17 +13,10 @@ use noise_io::NoiseTransport;
 use session::WaSession;
 
 #[derive(Debug, Clone)]
-pub enum WaEvent {
-    State(String, String),
-    Qr(String),
-    Refresh,
-}
+pub enum WaEvent { State(String, String), Qr(String), Refresh }
 
 #[derive(Debug, Clone)]
-pub enum UiCmd {
-    SendText { jid: String, text: String },
-    Reset,
-}
+pub enum UiCmd { SendText { jid: String, text: String }, Reset }
 
 pub fn spawn_worker(ev_tx: Sender<WaEvent>) -> Sender<UiCmd> {
     let (cmd_tx, cmd_rx) = mpsc::channel();
@@ -38,7 +32,7 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
     let mut backoff = 1u64;
     loop {
         let _ = ev_tx.send(WaEvent::State("CONNECTING".into(), String::new()));
-        let sess = WaSession::load_or_new();
+        let mut sess = WaSession::load_or_new();
         let payload = sess.handshake_payload();
         let Some(ws) = WsClient::connect(WA_HOST, WA_PORT, WA_PATH) else {
             crate::log_dev!("wa", "ws connect failed");
@@ -89,6 +83,8 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
                             let ack = Node::new("iq").with_attr("to", "s.whatsapp.net").with_attr("type", "result").with_attr("id", id);
                             let _ = tr.send(&encode(&ack));
                         }
+                    } else if node.child("pair-success").is_some() {
+                        pair::handle_pair_success(&mut tr, &node, &mut sess, &ev_tx);
                     } else if node.tag == "success" {
                         let _ = ev_tx.send(WaEvent::State("CONNECTED".into(), format!("{}@s.whatsapp.net", sess.username)));
                         let _ = ev_tx.send(WaEvent::Refresh);

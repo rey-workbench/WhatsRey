@@ -1,7 +1,7 @@
 use rand::RngCore;
 use crate::crypto::{noise::Keypair, xeddsa};
 use crate::proto::{self, RegData};
-use crate::store::db::kv_del;
+use crate::store::db::{kv_del, kv_get, kv_put};
 
 #[derive(Clone)]
 pub struct WaSession {
@@ -17,6 +17,22 @@ pub struct WaSession {
 
 impl WaSession {
     pub fn load_or_new() -> Self {
+        if let Some(b) = kv_get("session") {
+            if b.len() == 244 {
+                let mut s = Self {
+                    noise_kp: Keypair { priv_k: b[0..32].try_into().unwrap(), pub_k: b[32..64].try_into().unwrap() },
+                    ident_kp: Keypair { priv_k: b[64..96].try_into().unwrap(), pub_k: b[96..128].try_into().unwrap() },
+                    skey_kp: Keypair { priv_k: b[128..160].try_into().unwrap(), pub_k: b[160..192].try_into().unwrap() },
+                    adv_secret: b[192..224].try_into().unwrap(),
+                    reg_id: u32::from_be_bytes(b[224..228].try_into().unwrap()),
+                    skey_id: u32::from_be_bytes(b[228..232].try_into().unwrap()),
+                    username: u64::from_be_bytes(b[232..240].try_into().unwrap()),
+                    device: u32::from_be_bytes(b[240..244].try_into().unwrap()),
+                };
+                if s.reg_id != 0 { return s; }
+                s.reg_id = 1;
+            }
+        }
         let mut rng = rand::thread_rng();
         let mut adv_secret = [0u8; 32];
         rng.fill_bytes(&mut adv_secret);
@@ -30,6 +46,19 @@ impl WaSession {
             username: 0,
             device: 0,
         }
+    }
+
+    pub fn save(&self) {
+        let mut b = Vec::with_capacity(244);
+        b.extend_from_slice(&self.noise_kp.priv_k); b.extend_from_slice(&self.noise_kp.pub_k);
+        b.extend_from_slice(&self.ident_kp.priv_k); b.extend_from_slice(&self.ident_kp.pub_k);
+        b.extend_from_slice(&self.skey_kp.priv_k); b.extend_from_slice(&self.skey_kp.pub_k);
+        b.extend_from_slice(&self.adv_secret);
+        b.extend_from_slice(&self.reg_id.to_be_bytes());
+        b.extend_from_slice(&self.skey_id.to_be_bytes());
+        b.extend_from_slice(&self.username.to_be_bytes());
+        b.extend_from_slice(&self.device.to_be_bytes());
+        kv_put("session", &b);
     }
 
     pub fn handshake_payload(&self) -> Vec<u8> {
