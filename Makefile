@@ -11,5 +11,8 @@ test:
 run:
 	$(CARGO) run --release
 
+dev:
+	WHATSREY_DEV=1 $(CARGO) run
+
 clean:
 	$(CARGO) clean

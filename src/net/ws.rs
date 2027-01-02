@@ -48,10 +48,10 @@ impl WsClient {
         }
         while got < dst.len() {
             match self.tls.read(&mut dst[got..]) {
-                Ok(0) => { eprintln!("[ws] EOF"); return Err(false); }
+                Ok(0) => { crate::log_dev!("ws", "EOF"); return Err(false); }
                 Ok(n) => got += n,
                 Err(e) if (e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut) && got == 0 => return Err(true),
-                Err(e) => { eprintln!("[ws] read err: {e}"); return Err(false); }
+                Err(e) => { crate::log_dev!("ws", "read err: {e}"); return Err(false); }
             }
         }
         Ok(())
@@ -88,7 +88,7 @@ impl WsClient {
             if masked { for (i, b) in pay.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
             if op == OP_PING { let _ = self.send_frame(OP_PONG, &pay); continue; }
             if op == OP_PONG { continue; }
-            if op == OP_CLOSE { eprintln!("[ws] OP_CLOSE ({:?})", &pay); return Err(()); }
+            if op == OP_CLOSE { crate::log_dev!("ws", "OP_CLOSE ({:?})", &pay); return Err(()); }
             if op != OP_CONT { first_op = op; }
             acc.extend_from_slice(&pay);
             if fin { return Ok(Some((first_op, acc))); }

@@ -1,3 +1,5 @@
+pub mod log;
+
 pub const APP_NAME: &str = "WhatsRey";
 pub const APP_ID: &str = "com.rey.whatsrey";
 pub const APP_VERSION: &str = "1.0.0";

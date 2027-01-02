@@ -32,7 +32,7 @@ pub fn spawn_worker(ev_tx: Sender<WaEvent>) -> Sender<UiCmd> {
 
 fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
     if let Some(v) = http::fetch_wa_ver(WA_HOST, WA_PORT) {
-        eprintln!("[wa] ver={v}");
+        crate::log_dev!("wa", "ver={v}");
         WA_VER_TERTIARY.store(v, std::sync::atomic::Ordering::Relaxed);
     }
     let mut backoff = 1u64;
@@ -41,21 +41,21 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
         let sess = WaSession::load_or_new();
         let payload = sess.handshake_payload();
         let Some(ws) = WsClient::connect(WA_HOST, WA_PORT, WA_PATH) else {
-            eprintln!("[wa] ws connect failed");
+            crate::log_dev!("wa", "ws connect failed");
             let _ = ev_tx.send(WaEvent::State("DISCONNECTED".into(), "connect failed".into()));
             std::thread::sleep(Duration::from_secs(backoff));
             backoff = (backoff * 2).min(32);
             continue;
         };
-        eprintln!("[wa] ws ok, starting noise handshake (payload={}B)", payload.len());
+        crate::log_dev!("wa", "ws ok, starting noise handshake (payload={}B)", payload.len());
         let Some(mut tr) = NoiseTransport::handshake(ws, &sess.noise_kp, &payload) else {
-            eprintln!("[wa] noise handshake failed");
+            crate::log_dev!("wa", "noise handshake failed");
             let _ = ev_tx.send(WaEvent::State("DISCONNECTED".into(), "handshake failed".into()));
             std::thread::sleep(Duration::from_secs(backoff));
             backoff = (backoff * 2).min(32);
             continue;
         };
-        eprintln!("[wa] noise handshake ok");
+        crate::log_dev!("wa", "noise handshake ok");
         backoff = 1;
         let mut last_ping = Instant::now();
         loop {
@@ -71,17 +71,17 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
             let pt = match tr.recv() {
                 Ok(Some(p)) => p,
                 Ok(None) => continue,
-                Err(()) => { eprintln!("[wa] recv closed/err"); break; }
+                Err(()) => { crate::log_dev!("wa", "recv closed/err"); break; }
             };
             match decode(&pt) {
-                None => eprintln!("[wa] decode failed ({}B, f0={:#04x})", pt.len(), pt.first().copied().unwrap_or(0)),
+                None => crate::log_dev!("wa", "decode failed ({}B, f0={:#04x})", pt.len(), pt.first().copied().unwrap_or(0)),
                 Some(node) => {
-                    eprintln!("[wa] rx <{}> children={}", node.tag, node.children.len());
+                    crate::log_dev!("wa", "rx <{}> children={}", node.tag, node.children.len());
                     if let Some(pd) = node.child("pair-device") {
                         if let Some(r) = pd.child("ref") {
                             let rs = String::from_utf8_lossy(&r.content);
                             let qr = format!("{rs},{},{},{}", STANDARD.encode(sess.noise_kp.pub_k), STANDARD.encode(sess.ident_kp.pub_k), STANDARD.encode(sess.adv_secret));
-                            eprintln!("[wa] qr ready ({}B)", qr.len());
+                            crate::log_dev!("wa", "qr ready ({}B)", qr.len());
                             let _ = ev_tx.send(WaEvent::State("PAIRING".into(), String::new()));
                             let _ = ev_tx.send(WaEvent::Qr(qr));
                         }

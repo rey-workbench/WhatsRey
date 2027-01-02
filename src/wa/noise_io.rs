@@ -67,7 +67,7 @@ impl NoiseTransport {
         let ctr = self.ctx.read_ctr; self.ctx.read_ctr += 1;
         match aes_gcm_decrypt(&self.ctx.dec_key, ctr, &[], &ct) {
             Some(pt) => Ok(Some(pt)),
-            None => { eprintln!("[noise] decrypt fail len={} ctr={ctr}", ct.len()); Err(()) }
+            None => { crate::log_dev!("noise", "decrypt fail len={} ctr={ctr}", ct.len()); Err(()) }
         }
     }
 }

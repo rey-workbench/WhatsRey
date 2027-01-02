@@ -68,8 +68,10 @@ fn build_ui(app: &Application) {
     win.set_child(Some(&root_stack));
 
     let ui_ev = ui.clone();
+    crate::log_dev!("ui", "window ready (paired={paired})");
     gtk4::glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
         while let Ok(ev) = ev_rx.try_recv() {
+            crate::log_dev!("ui", "event={ev:?}");
             let s = ui_ev.borrow();
             match ev {
                 WaEvent::State(st, d) => {
