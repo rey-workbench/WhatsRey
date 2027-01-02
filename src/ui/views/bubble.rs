@@ -1,5 +1,5 @@
 use gtk4::prelude::*;
-use gtk4::{Align, Box as GtkBox, DrawingArea, GestureClick, Label, MenuButton, Orientation, Picture, Window};
+use gtk4::{Align, Box as GtkBox, DrawingArea, EventControllerMotion, GestureClick, Label, MenuButton, Orientation, Picture, Window};
 use crate::store::chat::ChatMsg;
 use crate::ui::state::SharedUi;
 use super::{contacts, format, image_viewer, multi_select, msg_actions, quote};
@@ -36,7 +36,10 @@ pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
     if let Some(rest) = m.text.strip_prefix("[IMG:") {
         if let Some((path_s, cap)) = rest.split_once(']') {
             let pic = Picture::for_filename(path_s);
-            pic.set_size_request(220, 180); pic.set_can_shrink(true);
+            pic.set_size_request(300, 200); pic.set_can_shrink(true);
+            pic.add_css_class("bubble-img");
+            pic.set_overflow(gtk4::Overflow::Hidden);
+            pic.set_cursor_from_name(Some("pointer"));
             let p_buf = std::path::PathBuf::from(path_s);
             let gc = GestureClick::new();
             let pic_c = pic.clone();
@@ -69,9 +72,18 @@ pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
     if m.from_me { meta.append(&draw_ticks(m.status)); }
     card.append(&meta);
 
-    let act = MenuButton::builder().icon_name("pan-down-symbolic").has_frame(false).valign(Align::Start).build();
+    let act = MenuButton::builder().icon_name("pan-down-symbolic").has_frame(false).valign(Align::Center).build();
     act.add_css_class("icon-btn");
+    act.set_opacity(0.0);
     act.set_popover(Some(&msg_actions::build_msg_popover(ui, m, peer_name)));
+
+    let mc = EventControllerMotion::new();
+    { let a = act.clone(); mc.connect_enter(move |_, _, _| a.set_opacity(1.0)); }
+    { let a = act.clone(); mc.connect_leave(move |_| if !a.popover().is_some_and(|p| p.is_visible()) { a.set_opacity(0.0); }); }
+    row.add_controller(mc);
+    let rc = GestureClick::new(); rc.set_button(3);
+    { let a = act.clone(); rc.connect_pressed(move |_, _, _, _| a.popup()); }
+    card.add_controller(rc);
 
     if multi_select::is_active() { row.append(&multi_select::make_check(&m.id)); }
     if m.from_me { row.append(&act); row.append(&card); } else { row.append(&card); row.append(&act); }

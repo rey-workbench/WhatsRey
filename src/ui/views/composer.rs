@@ -52,13 +52,9 @@ pub fn build_composer(ui: SharedUi) -> GtkBox {
 
     let pill = GtkBox::new(Orientation::Horizontal, 6);
     pill.add_css_class("wa-composer-pill");
-    let attach = Button::from_icon_name("wa-attach-symbolic");
+    let attach = MenuButton::builder().icon_name("wa-attach-symbolic").has_frame(false).build();
     attach.add_css_class("icon-btn"); attach.set_tooltip_text(Some("Lampirkan"));
-    let ui_a = ui.clone();
-    attach.connect_clicked(move |b| {
-        let win = b.root().and_then(|r| r.downcast::<gtk4::Window>().ok());
-        attach::open_picker(win.as_ref(), ui_a.clone());
-    });
+    attach.set_popover(Some(&attach::build_attach_popover(ui.clone())));
 
     let emo_btn = MenuButton::builder().icon_name("wa-mood-symbolic").has_frame(false).build();
     emo_btn.add_css_class("icon-btn"); emo_btn.set_tooltip_text(Some("Emoji"));

@@ -10,8 +10,8 @@ scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
 .rail-active { background: #2e3030; color: #e9edef; }
 .wa-sidebar { background: #161717; border-right: 1px solid #2b2d2d; }
 .sidebar-title { font-size: 20px; font-weight: 700; color: #e9edef; }
-.icon-btn { background: transparent; color: #f7f8fa; border: none; box-shadow: none; border-radius: 999px; min-width: 34px; min-height: 34px; padding: 0; }
-.icon-btn:hover { background: rgba(255,255,255,0.08); color: #ffffff; }
+.icon-btn, .icon-btn > button { background: transparent; color: #f7f8fa; border: none; box-shadow: none; border-radius: 999px; min-width: 34px; min-height: 34px; padding: 0; }
+.icon-btn:hover, .icon-btn > button:hover, .icon-btn > button:checked { background: rgba(255,255,255,0.08); color: #ffffff; }
 .new-chat-btn { background: #25d366; color: #111b21; border: none; border-radius: 999px; min-width: 36px; min-height: 36px; padding: 0; font-weight: 700; }
 .new-chat-btn:hover { background: #2fe070; }
 .wa-search { background: #242626; color: #e9edef; border: 1.5px solid transparent; border-radius: 20px; padding: 6px 14px; min-height: 34px; }
@@ -73,6 +73,20 @@ scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
 .shimmer-row { background: #242626; border-radius: 10px; animation: wa_shim 1.2s ease-in-out infinite; min-height: 54px; margin: 4px 10px; }
 .msg-menu-item { background: transparent; color: #e9edef; border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .msg-menu-item:hover { background: #242626; }
+.msg-pop > contents { background: transparent; border: none; box-shadow: none; padding: 0; }
+.wa-pop-box { background: #1d1f1f; border: 1px solid #2e3030; border-radius: 16px; padding: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.55); }
+.att-item { background: transparent; color: #e9edef; border: none; border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.att-item:hover { background: #242626; } .att-item:active { background: #2a2f32; }
+.att-doc { color: #7f66ff; } .att-img { color: #007bfc; } .att-cam { color: #ff2e74; } .att-aud { color: #ef6c00; } .att-stk { color: #25d366; }
+.emoji-btn { background: transparent; border: none; border-radius: 8px; font-family: "Noto Color Emoji"; font-size: 22px; min-width: 36px; min-height: 36px; padding: 2px; }
+.emoji-btn:hover { background: #2e3030; }
+.em-tab { background: transparent; color: #8696a0; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 4px; }
+.em-tab:hover { color: #f7f8fa; }
+.em-tab-active { color: #f7f8fa; border-bottom: 2px solid #25d366; }
+.bubble-img { border-radius: 10px; }
+.wa-preview-win { background: #161717; color: #e9edef; }
+.preview-card { background: #111b21; border-radius: 12px; padding: 36px 56px; }
+.send-btn-lg { background: #25d366; color: #111b21; border: none; border-radius: 24px; min-width: 44px; min-height: 44px; }
 "#;
 
 pub fn install_css() {
