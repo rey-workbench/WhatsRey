@@ -30,6 +30,7 @@ install: deps all seed
 	@mkdir -p "$(INSTALL_ICO)" "$(INSTALL_BIN)"
 	@cp -f assets/hicolor/scalable/actions/*.svg "$(INSTALL_ICO)/"
 	@cp -f $(BUILD)/whatsrey$(EXE) "$(INSTALL_BIN)/whatsrey$(EXE)"
+	@if [ "$(PLATFORM)" = "linux" ]; then mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps && cp -f assets/hicolor/256x256/apps/com.rey.whatsrey.png ~/.local/share/icons/hicolor/256x256/apps/ && printf '[Desktop Entry]\nName=WhatsRey\nGenericName=WhatsApp Client\nExec=%s/whatsrey\nIcon=com.rey.whatsrey\nType=Application\nTerminal=false\nStartupWMClass=WhatsRey\nKeywords=whatsapp;whatsrey;chat;messaging;\nCategories=Network;InstantMessaging;\n' "$(INSTALL_BIN)" > ~/.local/share/applications/com.rey.whatsrey.desktop && (update-desktop-database -q ~/.local/share/applications 2>/dev/null || true) && (gtk-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true); fi
 
 seed: $(CORE_OBJS)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $(BUILD)/seed_emoji$(EXE) scripts/seed_emoji.c $(CORE_OBJS) $(LDFLAGS)

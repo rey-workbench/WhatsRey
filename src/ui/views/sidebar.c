@@ -72,7 +72,17 @@ static gboolean focus_composer_idle(gpointer d) {
 void ui_select_chat(const char *jid) {
     if (!jid || !jid[0]) return;
     if (strcmp(g_ui.active_jid, jid) == 0) { g_idle_add(focus_composer_idle, NULL); return; }
+    if (g_ui.active_jid[0] && g_ui.ent_msg) {
+        GtkTextBuffer *tb = gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_ui.ent_msg));
+        GtkTextIter s, e; gtk_text_buffer_get_bounds(tb, &s, &e);
+        char *cur = gtk_text_buffer_get_text(tb, &s, &e, FALSE);
+        ui_draft_save(g_ui.active_jid, cur); g_free(cur);
+    }
     snprintf(g_ui.active_jid, sizeof(g_ui.active_jid), "%s", jid);
+    if (g_ui.ent_msg) {
+        char dr[512] = ""; ui_draft_load(jid, dr, sizeof(dr));
+        gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_ui.ent_msg)), dr, -1);
+    }
     ui_update_chat_header(); ui_render_messages(); g_idle_add(focus_composer_idle, NULL);
     char disp[128], pp[576], gm[8] = {0};
     if (strstr(jid, "@g.us") && g_ui.group_members_cb) g_ui.group_members_cb(jid, gm, sizeof(gm));

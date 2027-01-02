@@ -8,6 +8,7 @@ typedef struct { int from_me, built; char id[64], text[128], reaction[16]; GtkWi
 static void on_act_click(GtkButton *btn, gpointer data) {
     act_ctx_t *c = data; if (c->pop) gtk_popover_popdown(GTK_POPOVER(c->pop));
     if (c->act == 99) { gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), c->text); return; }
+    if (c->act == 98) { ui_star_toggle(c->id); ui_render_messages(); return; }
     if (c->act == 1 || c->act == 3) ui_set_composer_mode(c->act, c->id, c->from_me, c->text);
     else if (g_ui.action_cb && g_ui.active_jid[0])
         g_ui.action_cb(g_ui.active_jid, c->act, c->id, c->from_me, c->emoji);
@@ -48,6 +49,7 @@ static void ensure_popovers(hov_ctx_t *h) {
     gtk_widget_add_css_class(col, "wa-menu-card"); gtk_widget_set_halign(col, h->from_me ? GTK_ALIGN_END : GTK_ALIGN_START);
     add_act_item(GTK_BOX(col), mpop, "wa-reply-symbolic", "Balas", "msg-menu-item", h, 1, NULL);
     add_act_item(GTK_BOX(col), mpop, "wa-copy-symbolic", "Salin", "msg-menu-item", h, 99, NULL);
+    add_act_item(GTK_BOX(col), mpop, "wa-info-symbolic", ui_star_is(h->id) ? "Hapus bintang" : "Bintangi", "msg-menu-item", h, 98, NULL);
     if (h->from_me) {
         add_act_item(GTK_BOX(col), mpop, "wa-edit-symbolic", "Edit", "msg-menu-item", h, 3, NULL);
         GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(sep, "wa-menu-sep"); gtk_box_append(GTK_BOX(col), sep);

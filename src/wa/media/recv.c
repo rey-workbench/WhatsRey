@@ -70,6 +70,7 @@ static void *media_dl_worker(void *arg) {
 }
 
 void wa_download_media_async(const char *msg_id, const wa_media_desc_t *desc) {
+    uint8_t adl = 1; if (kv_get("cfg:autodl", &adl, 1, NULL) == 0 && !adl) return;
     if (!msg_id || !msg_id[0] || !desc || !desc->has_key || !desc->direct_path[0]) return;
     pthread_mutex_lock(&g_dl_mu);
     if (g_dl_cnt < DL_QUEUE_CAP) {

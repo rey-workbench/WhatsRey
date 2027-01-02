@@ -9,11 +9,9 @@ static void fmt_date_pill(const struct tm *tn, const struct tm *tv, char *out, s
     else if (tn->tm_year == tv->tm_year && tn->tm_yday == tv->tm_yday + 1) snprintf(out, cap, "Kemarin");
     else snprintf(out, cap, "%02d/%02d/%04d", tv->tm_mday, tv->tm_mon + 1, tv->tm_year + 1900);
 }
-
 static struct { GtkWidget *da; int st; } g_ticks[256];
 static int g_chat_lim = 30, g_keep_scroll = 0, g_old_fme = 0;
-static int64_t g_old_ts = 0;
-static char g_chat_jid[128] = "", g_old_id[64] = "";
+static int64_t g_old_ts = 0; static char g_chat_jid[128] = "", g_old_id[64] = "";
 static void on_load_more(GtkButton *b, gpointer d) {
     if (GPOINTER_TO_INT(d)) { g_chat_lim = g_chat_lim + 50 > 256 ? 256 : g_chat_lim + 50; g_keep_scroll = 1; ui_render_messages(); return; }
     if (g_ui.action_cb && g_ui.active_jid[0] && g_old_id[0]) {
@@ -44,7 +42,7 @@ void ui_render_messages(void) {
     size_t n = msgs ? store_get_messages(g_ui.active_jid, msgs, cap) : 0;
     int has_more = (g_chat_lim < 256 && n > (size_t)g_chat_lim);
     size_t st = has_more ? 1 : 0;
-    uint64_t h = g_ui.active_jid[0] ? hash_chat_msgs(g_ui.active_jid, msgs + st, n - st) : 0;
+    uint64_t h = g_ui.active_jid[0] ? (hash_chat_msgs(g_ui.active_jid, msgs + st, n - st) ^ ((uint64_t)ui_msel_active() << 63)) : 0;
     if (h == last_hash) {
         for (size_t i = st; i < n; ++i) if (g_ticks[i - st].da && g_ticks[i - st].st != msgs[i].status) {
             g_ticks[i - st].st = msgs[i].status;
@@ -72,10 +70,10 @@ void ui_render_messages(void) {
             last_day = day_key; char dstr[32]; fmt_date_pill(&tm_now, &tm_val, dstr, sizeof(dstr));
             GtkWidget *pill = gtk_label_new(dstr); gtk_widget_add_css_class(pill, "date-pill"); gtk_widget_set_halign(pill, GTK_ALIGN_CENTER); gtk_box_append(g_ui.box_chat, pill);
         }
-        char tstr[16]; snprintf(tstr, sizeof(tstr), "%02d:%02d", tm_val.tm_hour, tm_val.tm_min);
+        char tstr[24]; snprintf(tstr, sizeof(tstr), "%s%02d:%02d", ui_star_is(msgs[i].id) ? "\xE2\x98\x85 " : "", tm_val.tm_hour, tm_val.tm_min);
         int is_doc = (strncmp(msgs[i].text, "[Dokumen] ", 10) == 0);
-        GtkWidget *mw = ui_make_media_widget(&msgs[i]);
-        int vert = (is_doc || mw || msgs[i].quoted[0] || (msgs[i].sender[0] && !msgs[i].from_me));
+        GtkWidget *mw = ui_make_media_widget(&msgs[i]), *lp = (!is_doc && !mw) ? ui_maybe_link_preview(msgs[i].text) : NULL;
+        int vert = (is_doc || mw || lp || msgs[i].quoted[0] || (msgs[i].sender[0] && !msgs[i].from_me));
         GtkWidget *bubble = gtk_box_new(vert ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, vert ? 4 : 8);
         gtk_widget_add_css_class(bubble, msgs[i].from_me ? "bubble-me" : "bubble-them");
         if (msgs[i].reaction[0]) gtk_widget_set_margin_bottom(bubble, 14);
@@ -90,9 +88,10 @@ void ui_render_messages(void) {
         if (msgs[i].from_me) { g_ticks[i - st].da = ui_make_tick_widget(msgs[i].status); g_ticks[i - st].st = msgs[i].status; gtk_box_append(GTK_BOX(meta), g_ticks[i - st].da); }
         if (is_doc) gtk_box_append(GTK_BOX(bubble), ui_make_doc_card(msgs[i].text + 10));
         else if (mw) gtk_box_append(GTK_BOX(bubble), mw);
-        else gtk_box_append(GTK_BOX(bubble), ui_make_msg_body(msgs[i].text));
+        else { if (lp) gtk_box_append(GTK_BOX(bubble), lp); gtk_box_append(GTK_BOX(bubble), ui_make_msg_body(msgs[i].text)); }
         gtk_box_append(GTK_BOX(bubble), meta);
         GtkWidget *row = ui_wrap_bubble_hover(bubble, &msgs[i]);
+        ui_msel_add_check(row, msgs[i].id, msgs[i].from_me);
         if (is_grp_in) gtk_box_prepend(GTK_BOX(row), ui_make_sender_avatar(msgs[i].sender));
         gtk_box_append(g_ui.box_chat, row);
     }
