@@ -1,7 +1,4 @@
-pub mod appstate;
-pub mod devices;
-pub mod dispatch;
-pub mod group;
+pub mod appstate; pub mod devices; pub mod dispatch; pub mod group;
 pub mod history;
 pub mod iq;
 pub mod lid;
@@ -30,6 +27,7 @@ pub enum WaEvent { State(String, String), Qr(String), Refresh }
 #[derive(Debug, Clone)]
 pub enum UiCmd {
     SendText { jid: String, id: String, text: String, quoted: Option<String> },
+    SendMedia { jid: String, id: String, path: String, caption: String },
     React { jid: String, target_id: String, from_me: bool, emoji: String },
     Revoke { jid: String, target_id: String, from_me: bool },
     Block { jid: String, block: bool },
@@ -43,7 +41,6 @@ pub fn spawn_worker(ev_tx: Sender<WaEvent>) -> Sender<UiCmd> {
     std::thread::spawn(move || worker_loop(ev_tx, cmd_rx));
     cmd_tx
 }
-
 fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
     if let Some(v) = (0..3).find_map(|_| http::fetch_wa_ver(WA_HOST, WA_PORT)) {
         crate::log_dev!("wa", "ver={v}");
@@ -72,6 +69,7 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
             while let Ok(cmd) = cmd_rx.try_recv() {
                 match cmd {
                     UiCmd::SendText { jid, id, text, quoted } => tx::send_text(&mut tr, &sess, &jid, &id, &text, quoted.as_deref()),
+                    UiCmd::SendMedia { jid, id, path, caption } => media::send_media_file(&mut tr, &sess, &jid, &id, &path, &caption),
                     UiCmd::React { jid, target_id, from_me, emoji } => tx::send_reaction(&mut tr, &sess, &jid, &format!("R{target_id}"), &target_id, from_me, &emoji),
                     UiCmd::Revoke { jid, target_id, from_me } => tx::send_revoke(&mut tr, &sess, &jid, &format!("D{target_id}"), &target_id, from_me),
                     UiCmd::Block { jid, block } => tx::send_block(&mut tr, &jid, block),

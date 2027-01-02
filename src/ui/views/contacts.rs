@@ -70,7 +70,11 @@ pub fn refresh_contacts(ui: &SharedUi) {
         top.append(&nl); top.append(&tl);
 
         let bot = GtkBox::new(Orientation::Horizontal, 6);
-        let pl = Label::new(Some(&c.last_msg));
+        let prev_txt = if let Some(r) = c.last_msg.strip_prefix("[IMG:") {
+            let cap = r.split_once(']').map(|(_, c)| c).unwrap_or("");
+            if cap.is_empty() { "📷 Foto".to_string() } else { format!("📷 {cap}") }
+        } else { c.last_msg.clone() };
+        let pl = Label::new(Some(&prev_txt));
         pl.add_css_class("contact-preview"); pl.set_hexpand(true); pl.set_xalign(0.0); pl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         bot.append(&pl);
         if c.unread > 0 {

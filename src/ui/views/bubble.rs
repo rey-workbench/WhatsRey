@@ -1,8 +1,8 @@
 use gtk4::prelude::*;
-use gtk4::{Align, Box as GtkBox, DrawingArea, Label, MenuButton, Orientation};
+use gtk4::{Align, Box as GtkBox, DrawingArea, GestureClick, Label, MenuButton, Orientation, Picture, Window};
 use crate::store::chat::ChatMsg;
 use crate::ui::state::SharedUi;
-use super::{contacts, format, multi_select, msg_actions, quote};
+use super::{contacts, format, image_viewer, multi_select, msg_actions, quote};
 
 fn draw_ticks(status: i32) -> DrawingArea {
     let da = DrawingArea::builder().content_width(16).content_height(12).valign(Align::Center).build();
@@ -33,14 +33,33 @@ pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
     }
 
     let is_del = m.text == "Pesan ini dihapus";
-    let body = Label::new(None);
-    if is_del { body.set_text(&m.text); } else { body.set_markup(&format::to_pango(&m.text)); }
-    body.add_css_class(if is_del { "msg-deleted" } else { "bubble-text" });
-    body.set_wrap(true);
-    body.set_max_width_chars(48);
-    body.set_xalign(0.0);
-    body.set_selectable(true);
-    card.append(&body);
+    if let Some(rest) = m.text.strip_prefix("[IMG:") {
+        if let Some((path_s, cap)) = rest.split_once(']') {
+            let pic = Picture::for_filename(path_s);
+            pic.set_size_request(220, 180); pic.set_can_shrink(true);
+            let p_buf = std::path::PathBuf::from(path_s);
+            let gc = GestureClick::new();
+            let pic_c = pic.clone();
+            gc.connect_released(move |_, _, _, _| {
+                let win = pic_c.root().and_then(|r| r.downcast::<Window>().ok());
+                image_viewer::show(win.as_ref(), &p_buf);
+            });
+            pic.add_controller(gc);
+            card.append(&pic);
+            if !cap.is_empty() {
+                let body = Label::new(None);
+                body.set_markup(&format::to_pango(cap));
+                body.add_css_class("bubble-text"); body.set_wrap(true); body.set_max_width_chars(48); body.set_xalign(0.0);
+                card.append(&body);
+            }
+        }
+    } else {
+        let body = Label::new(None);
+        if is_del { body.set_text(&m.text); } else { body.set_markup(&format::to_pango(&m.text)); }
+        body.add_css_class(if is_del { "msg-deleted" } else { "bubble-text" });
+        body.set_wrap(true); body.set_max_width_chars(48); body.set_xalign(0.0); body.set_selectable(true);
+        card.append(&body);
+    }
 
     let meta = GtkBox::new(Orientation::Horizontal, 4);
     meta.set_halign(Align::End);

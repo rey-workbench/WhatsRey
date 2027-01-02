@@ -8,6 +8,14 @@ fn is_self(jid: &str, sess: &WaSession) -> bool {
     let u = jid.split('@').next().unwrap_or("").split(':').next().unwrap_or("");
     sess.username != 0 && u == sess.username.to_string()
 }
+fn save_in_msg(node: &Node, sess: &WaSession, from: &str, sender: &str, id: &str, ts: i64, dest: &str, body: &str, ev_tx: &Sender<WaEvent>) {
+    let from_me = !dest.is_empty() || is_self(sender, sess);
+    let raw_chat = if !dest.is_empty() { dest } else { from };
+    let chat_jid = if raw_chat.ends_with("@g.us") { raw_chat.to_string() } else { lid::lid_to_pn(raw_chat).unwrap_or_else(|| lid::strip_dev(raw_chat)) };
+    chat::upsert_contact(&chat_jid, if from_me { None } else { node.attr("notify") });
+    chat::add_message(&chat_jid, id, from_me, ts, 3, body);
+    let _ = ev_tx.send(WaEvent::Refresh);
+}
 
 pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev_tx: &Sender<WaEvent>) {
     let from = node.attr("from").unwrap_or("");
@@ -61,14 +69,16 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
         } else if !dec.revoke_target.is_empty() {
             chat::revoke_message(&dec.revoke_target);
             let _ = ev_tx.send(WaEvent::Refresh);
+        } else if !dec.img_path.is_empty() {
+            if let Some(bytes) = dec.img_key.and_then(|k| media::download_and_decrypt("mmg.whatsapp.net", &dec.img_path, &k, b"WhatsApp Image Keys")) {
+                let dir = crate::store::db::data_dir().join("media"); let _ = std::fs::create_dir_all(&dir);
+                let fpath = dir.join(format!("{id}.jpg"));
+                if std::fs::write(&fpath, &bytes).is_ok() {
+                    save_in_msg(node, sess, from, sender, id, ts, &dec.dest_jid, &format!("[IMG:{}]{}", fpath.display(), dec.text), ev_tx);
+                }
+            }
         } else if !dec.text.is_empty() {
-            let from_me = !dec.dest_jid.is_empty() || is_self(sender, sess);
-            let raw_chat = if !dec.dest_jid.is_empty() { dec.dest_jid.as_str() } else { from };
-            let chat_jid = if raw_chat.ends_with("@g.us") { raw_chat.to_string() }
-                else { lid::lid_to_pn(raw_chat).unwrap_or_else(|| lid::strip_dev(raw_chat)) };
-            chat::upsert_contact(&chat_jid, if from_me { None } else { node.attr("notify") });
-            chat::add_message(&chat_jid, id, from_me, ts, 3, &dec.text);
-            let _ = ev_tx.send(WaEvent::Refresh);
+            save_in_msg(node, sess, from, sender, id, ts, &dec.dest_jid, &dec.text, ev_tx);
         }
     }
 }

@@ -1,7 +1,10 @@
 pub mod attach;
 pub mod chat_prefs;
+pub mod drop_paste;
 pub mod format;
 pub mod group_sender;
+pub mod image_viewer;
+pub mod media_preview;
 pub mod multi_select;
 pub mod rail;
 pub mod sidebar;

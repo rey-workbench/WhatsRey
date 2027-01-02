@@ -5,6 +5,7 @@ pub struct DecodedMsg {
     pub text: String, pub dest_jid: String, pub react_target: String,
     pub react_emoji: String, pub revoke_target: String,
     pub hist_path: String, pub hist_key: Option<[u8; 32]>,
+    pub img_path: String, pub img_key: Option<[u8; 32]>,
 }
 
 pub fn pad_wa(raw: &[u8]) -> Vec<u8> { let pad = 16 - (raw.len() % 16); let mut out = raw.to_vec(); out.resize(raw.len() + pad, pad as u8); out }
@@ -61,6 +62,15 @@ fn decode_inner(buf: &[u8], out: &mut DecodedMsg, depth: u8) {
         let mut p = 0;
         match f {
             1 => out.text = String::from_utf8_lossy(s).into_owned(),
+            3 => while p < s.len() {
+                let Some((sf, sw)) = read_tag(s, &mut p) else { break; };
+                if sw == 2 { if let Some(v) = read_sub(s, &mut p) { match sf {
+                    3 => out.text = String::from_utf8_lossy(v).into_owned(),
+                    8 if v.len() == 32 => out.img_key = v.try_into().ok(),
+                    11 => out.img_path = String::from_utf8_lossy(v).into_owned(),
+                    _ => {}
+                } } } else if !skip_field(s, &mut p, sw) { break; }
+            },
             6 => while p < s.len() {
                 let Some((sf, sw)) = read_tag(s, &mut p) else { break; };
                 if sw == 2 && sf == 1 { if let Some(v) = read_sub(s, &mut p) { out.text = String::from_utf8_lossy(v).into_owned(); } }
