@@ -2,13 +2,20 @@ use std::sync::mpsc::Sender;
 use crate::crypto::{pkmsg, sender_key};
 use crate::store::{chat, signal as sig_store};
 use crate::wabinary::{encode::encode, Node};
-use super::{history, media, msg_pb, noise_io::NoiseTransport, session::WaSession, WaEvent};
+use super::{devices, history, lid, media, msg_pb, noise_io::NoiseTransport, session::WaSession, WaEvent};
+
+fn is_self(jid: &str, sess: &WaSession) -> bool {
+    let u = jid.split('@').next().unwrap_or("").split(':').next().unwrap_or("");
+    sess.username != 0 && u == sess.username.to_string()
+}
 
 pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev_tx: &Sender<WaEvent>) {
     let from = node.attr("from").unwrap_or("");
     let id = node.attr("id").unwrap_or("");
     let ts: i64 = node.attr("t").and_then(|s| s.parse().ok()).unwrap_or(0);
     let sender = node.attr("participant").unwrap_or(from);
+    if sender.contains(':') { devices::add_device(sender, sender); }
+    if let Some(pn) = node.attr("sender_pn") { if from.ends_with("@lid") { lid::save_mapping(pn, from); } }
 
     if !id.is_empty() && !from.is_empty() {
         let mut ack = Node::new("receipt").with_attr("to", from).with_attr("id", id);
@@ -36,10 +43,8 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
         let Some(raw) = pt else { crate::log_dev!("rx", "decrypt fail type={etype} from={sender}"); continue; };
         let dec = msg_pb::decode_msg(&raw);
         crate::log_dev!("rx", "decrypted {}B from={sender} text_len={} hist={}", raw.len(), dec.text.len(), !dec.hist_path.is_empty());
-        if !dec.skdm_gid.is_empty() && !dec.skdm_bytes.is_empty() {
-            if let Some((gid, sk)) = sender_key::parse_dist(&dec.skdm_bytes) {
-                sig_store::save_sender_key(&gid, sender, &sk);
-            }
+        if let Some((gid, sk)) = sender_key::parse_dist(msg_pb::unpad_wa(&raw)) {
+            sig_store::save_sender_key(&gid, sender, &sk);
         }
         if !dec.hist_path.is_empty() {
             if let Some(k) = dec.hist_key {
@@ -57,8 +62,12 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
             chat::revoke_message(&dec.revoke_target);
             let _ = ev_tx.send(WaEvent::Refresh);
         } else if !dec.text.is_empty() {
-            chat::upsert_contact(from, node.attr("notify"));
-            chat::add_message(from, id, false, ts, 3, &dec.text);
+            let from_me = !dec.dest_jid.is_empty() || is_self(sender, sess);
+            let raw_chat = if !dec.dest_jid.is_empty() { dec.dest_jid.as_str() } else { from };
+            let chat_jid = if raw_chat.ends_with("@g.us") { raw_chat.to_string() }
+                else { lid::lid_to_pn(raw_chat).unwrap_or_else(|| lid::strip_dev(raw_chat)) };
+            chat::upsert_contact(&chat_jid, if from_me { None } else { node.attr("notify") });
+            chat::add_message(&chat_jid, id, from_me, ts, 3, &dec.text);
             let _ = ev_tx.send(WaEvent::Refresh);
         }
     }
@@ -67,6 +76,10 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
 pub fn handle_receipt(node: &Node, ev_tx: &Sender<WaEvent>) {
     let id = node.attr("id").unwrap_or("");
     let rtype = node.attr("type").unwrap_or("");
+    if rtype == "retry" {
+        if let Some(f) = node.attr("from") { sig_store::del_session(f); }
+        return;
+    }
     let status = if rtype == "read" || rtype == "read-self" { 4 } else { 3 };
     if !id.is_empty() {
         chat::update_status(id, status);

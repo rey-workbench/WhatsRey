@@ -12,7 +12,8 @@ fn send_ack(tr: &mut NoiseTransport, node: &Node) {
     let _ = tr.send(&encode(&ack));
 }
 
-fn on_success(tr: &mut NoiseTransport, sess: &WaSession, ev_tx: &Sender<WaEvent>) {
+fn on_success(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev_tx: &Sender<WaEvent>) {
+    if let Some(l) = node.attr("lid") { super::lid::save_mapping(&format!("{}@s.whatsapp.net", sess.username), l); }
     iq::upload_prekeys(tr, sess);
     let mut act = Node::new("iq").with_attr("to", "s.whatsapp.net").with_attr("type", "set").with_attr("xmlns", "passive").with_attr("id", "active_1");
     act.add_child(Node::new("active"));
@@ -44,7 +45,7 @@ pub fn dispatch_node(tr: &mut NoiseTransport, node: &Node, sess: &mut WaSession,
     } else if node.child("pair-success").is_some() {
         pair::handle_pair_success(tr, node, sess, ev_tx);
     } else if node.tag == "success" {
-        on_success(tr, sess, ev_tx);
+        on_success(tr, node, sess, ev_tx);
     } else if node.tag == "iq" && node.attr("type") == Some("result") {
         if node.attr("id") == Some("usync_1") { usync::handle_usync_result(tr, node); } else { iq::handle_iq_result(tr, node, sess); }
     } else if node.tag == "iq" && node.attr("type") == Some("error") {

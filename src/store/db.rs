@@ -56,6 +56,10 @@ pub fn kv_del(key: &str) {
     });
 }
 
+pub fn kv_del_prefix(prefix: &str) {
+    for (k, _) in kv_scan_prefix(prefix) { kv_del(&k); }
+}
+
 pub fn kv_scan_prefix(prefix: &str) -> Vec<(String, Vec<u8>)> {
     with_db(|db| {
         let tx = db.begin_read().ok()?;

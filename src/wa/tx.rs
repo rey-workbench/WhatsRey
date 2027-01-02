@@ -1,7 +1,7 @@
 use crate::crypto::sender_key::SenderKey;
 use crate::store::{db::kv_get, signal as sig_store};
 use crate::wabinary::{encode::encode, Node};
-use super::{lid, msg_pb, noise_io::NoiseTransport, pending, session::WaSession};
+use super::{devices, lid, msg_pb, noise_io::NoiseTransport, pending, session::WaSession, usync};
 
 fn enc_to(sess: &WaSession, sig_jid: &str, pt: &[u8]) -> Option<(Node, bool)> {
     let mut s = sig_store::load_session(sig_jid)?;
@@ -29,14 +29,29 @@ pub fn send_encrypted(tr: &mut NoiseTransport, sess: &WaSession, jid: &str, msg_
         return;
     }
     let wire_to = lid::pn_to_lid(jid).unwrap_or_else(|| jid.to_string());
-    let Some((to_n, is_pk)) = enc_to(sess, &wire_to, pt) else { pending::enqueue(tr, &wire_to, msg_id, pt, edit); return; };
+    let Some((to_n, mut any_pk)) = enc_to(sess, &wire_to, pt) else { pending::enqueue(tr, &wire_to, msg_id, pt, edit); return; };
     let mut parts = Node::new("participants");
     parts.add_child(to_n);
+    let devs = devices::get_devices(&wire_to);
+    if devs.is_empty() { usync::send_usync(tr, &wire_to); }
+    let mut miss_dev = false;
+    for dev in devs {
+        if let Some((dn, dpk)) = enc_to(sess, &dev, pt) { parts.add_child(dn); any_pk |= dpk; }
+        else { miss_dev = true; }
+    }
+    if miss_dev { devices::fetch_missing(tr, &wire_to); }
     let me = format!("{}@s.whatsapp.net", sess.username);
-    if wire_to != me { if let Some((mn, _)) = enc_to(sess, &me, pt) { parts.add_child(mn); } }
+    if wire_to != me {
+        let dsm = msg_pb::encode_device_sent(&wire_to, pt);
+        if let Some((mn, mpk)) = enc_to(sess, &me, &dsm) { parts.add_child(mn); any_pk |= mpk; }
+    }
     msg.set_attr("to", &wire_to);
+    if any_pk {
+        if let Some(acc) = kv_get("adv_acc") { msg.add_child(Node::bin("device-identity", acc)); }
+        else { crate::log_dev!("tx", "WARN: adv_acc missing for pkmsg (re-pair required!)"); }
+    }
+    crate::log_dev!("tx", "send {msg_id} to={wire_to} targets={} pk={any_pk}", parts.children.len());
     msg.add_child(parts);
-    if is_pk { if let Some(acc) = kv_get("adv_acc") { msg.add_child(Node::bin("device-identity", acc)); } }
     let _ = tr.send(&encode(&msg));
 }
 

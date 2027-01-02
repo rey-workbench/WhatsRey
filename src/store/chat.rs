@@ -57,11 +57,11 @@ pub fn add_message(jid: &str, id: &str, from_me: bool, ts: i64, status: i32, tex
     let val = format!("{}\x1F{}\x1F{}\x1F{}\x1F{}\x1F{}\x1F{}", m.id, from_me as u8, status, ts, text, m.reaction, m.quoted);
     kv_put(&format!("m:{jid}\x1F{:016x}:{id}", ts as u64), val.as_bytes());
     g.1.push(m);
-    if let Some(c) = g.0.iter_mut().find(|c| c.jid == jid) {
-        if ts >= c.last_ts { c.last_msg = text.replace('\n', " "); c.last_ts = ts; }
-        let cv = format!("{}\x1F{}\x1F{}\x1F{}", c.name, c.last_msg, c.last_ts, c.unread);
-        kv_put(&format!("c:{jid}"), cv.as_bytes());
-    }
+    let c = if let Some(c) = g.0.iter_mut().find(|c| c.jid == jid) { c }
+    else { g.0.push(Contact { jid: jid.into(), ..Default::default() }); g.0.last_mut().unwrap() };
+    if ts >= c.last_ts { c.last_msg = text.replace('\n', " "); c.last_ts = ts; }
+    let cv = format!("{}\x1F{}\x1F{}\x1F{}", c.name, c.last_msg, c.last_ts, c.unread);
+    kv_put(&format!("c:{jid}"), cv.as_bytes());
 }
 
 pub fn delete_message(id: &str) {

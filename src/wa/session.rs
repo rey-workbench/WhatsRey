@@ -1,7 +1,7 @@
 use rand::RngCore;
 use crate::crypto::{noise::Keypair, xeddsa};
 use crate::proto::{self, RegData};
-use crate::store::db::{kv_del, kv_get, kv_put};
+use crate::store::db::{kv_del, kv_del_prefix, kv_get, kv_put};
 
 #[derive(Clone)]
 pub struct WaSession {
@@ -73,5 +73,8 @@ impl WaSession {
         proto::encode_reg(&reg)
     }
 
-    pub fn clear() { kv_del("session"); }
+    pub fn clear() {
+        kv_del("session"); kv_del("adv_acc");
+        for p in ["sig:", "pk:", "sk:", "md:"] { kv_del_prefix(p); }
+    }
 }

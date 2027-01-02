@@ -1,5 +1,5 @@
 use crate::wabinary::{encode::encode, Node};
-use super::{lid, noise_io::NoiseTransport, pending};
+use super::{devices, lid, noise_io::NoiseTransport, pending};
 
 pub fn send_usync(tr: &mut NoiseTransport, jid: &str) {
     let mut iq = Node::new("iq").with_attr("to", "s.whatsapp.net").with_attr("type", "get").with_attr("xmlns", "usync").with_attr("id", "usync_1");
@@ -19,13 +19,23 @@ pub fn handle_usync_result(tr: &mut NoiseTransport, node: &Node) {
     for u in list.children.iter().filter(|c| c.tag == "user") {
         let Some(jid) = u.attr("jid") else { continue; };
         let lid_val = u.child("lid").and_then(|l| l.attr("val")).filter(|v| !v.is_empty());
-        if let (Some(l), true) = (lid_val, jid.ends_with("@s.whatsapp.net")) {
+        let target = if let (Some(l), true) = (lid_val, jid.ends_with("@s.whatsapp.net")) {
             lid::save_mapping(jid, l);
             pending::retarget(jid, l);
             crate::log_dev!("usync", "{jid} -> {l}");
-            pending::request_key(tr, l);
-        } else {
-            pending::request_key(tr, jid);
+            l
+        } else { jid };
+        if let Some(dl) = u.child("devices").and_then(|d| d.child("device-list")) {
+            let (u_part, srv) = target.split_once('@').unwrap_or((target, "s.whatsapp.net"));
+            let base_u = u_part.split(':').next().unwrap_or(u_part);
+            let mut devs = Vec::new();
+            for d in dl.children.iter().filter(|c| c.tag == "device") {
+                if let Some(id) = d.attr("id") {
+                    if id != "0" { devs.push(format!("{base_u}:{id}@{srv}")); }
+                }
+            }
+            if !devs.is_empty() { devices::set_devices(target, &devs); devices::fetch_missing(tr, target); }
         }
+        pending::request_key(tr, target);
     }
 }

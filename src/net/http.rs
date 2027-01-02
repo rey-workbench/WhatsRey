@@ -45,10 +45,7 @@ pub fn fetch_wa_ver(host: &str, port: u16) -> Option<u32> {
     let mut buf = Vec::new();
     let mut tmp = [0u8; 2048];
     while buf.len() < 16384 {
-        let n = tls.read(&mut tmp).ok()?;
-        if n == 0 { break; }
-        buf.extend_from_slice(&tmp[..n]);
-        if String::from_utf8_lossy(&buf).contains("cv=") { break; }
+        match tls.read(&mut tmp) { Ok(0) | Err(_) => break, Ok(n) => buf.extend_from_slice(&tmp[..n]) }
     }
     let s = String::from_utf8_lossy(&buf);
     let i = s.find("cv=")?;

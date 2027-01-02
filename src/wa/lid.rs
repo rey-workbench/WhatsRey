@@ -1,6 +1,6 @@
 use crate::store::db::{kv_get, kv_put};
 
-fn strip_dev(jid: &str) -> String {
+pub fn strip_dev(jid: &str) -> String {
     match jid.split_once('@') {
         Some((u, s)) => format!("{}@{s}", u.split(':').next().unwrap_or(u)),
         None => jid.split(':').next().unwrap_or(jid).to_string(),

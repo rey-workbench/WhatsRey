@@ -78,17 +78,19 @@ impl SignalSession {
             else { return None; }
         }
         let (rat_pub, ct) = (rat?, ct?);
-        if !self.has_recv_ratchet || self.recv_ratchet_pub != rat_pub {
+        let mut next = self.clone();
+        if !next.has_recv_ratchet || next.recv_ratchet_pub != rat_pub {
             let mut okm = [0u8; 64];
-            hkdf_sha256(&self.root_key, &x25519_dh(&self.send_ratchet.priv_k, &rat_pub), b"WhisperRatchet", &mut okm);
-            self.root_key.copy_from_slice(&okm[..32]); self.recv_chain.copy_from_slice(&okm[32..]);
-            self.recv_ratchet_pub = rat_pub; self.has_recv_ratchet = true; self.recv_n = 0; self.prev_n = self.send_n; self.send_n = 0; self.send_ratchet = Keypair::generate();
-            hkdf_sha256(&self.root_key, &x25519_dh(&self.send_ratchet.priv_k, &rat_pub), b"WhisperRatchet", &mut okm);
-            self.root_key.copy_from_slice(&okm[..32]); self.send_chain.copy_from_slice(&okm[32..]);
+            hkdf_sha256(&next.root_key, &x25519_dh(&next.send_ratchet.priv_k, &rat_pub), b"WhisperRatchet", &mut okm);
+            next.root_key.copy_from_slice(&okm[..32]); next.recv_chain.copy_from_slice(&okm[32..]);
+            next.recv_ratchet_pub = rat_pub; next.has_recv_ratchet = true; next.recv_n = 0; next.prev_n = next.send_n; next.send_n = 0; next.send_ratchet = Keypair::generate();
+            hkdf_sha256(&next.root_key, &x25519_dh(&next.send_ratchet.priv_k, &rat_pub), b"WhisperRatchet", &mut okm);
+            next.root_key.copy_from_slice(&okm[..32]); next.send_chain.copy_from_slice(&okm[32..]);
         }
+        if ctr < next.recv_n || ctr - next.recv_n > 2000 { return None; }
         let (mut ck, mut mk, mut iv) = ([0; 32], [0; 32], [0; 16]);
-        while self.recv_n <= ctr { (ck, mk, iv) = chain_step(&mut self.recv_chain); self.recv_n += 1; }
-        if compute_mac(&mk, &self.remote_ident, &our_id.pub_k, body) != mac { return None; }
-        self.pending_pkmsg = false; aes_cbc_decrypt(&ck, &iv, ct)
+        while next.recv_n <= ctr { (ck, mk, iv) = chain_step(&mut next.recv_chain); next.recv_n += 1; }
+        if compute_mac(&mk, &next.remote_ident, &our_id.pub_k, body) != mac { return None; }
+        next.pending_pkmsg = false; *self = next; aes_cbc_decrypt(&ck, &iv, ct)
     }
 }

@@ -1,3 +1,4 @@
+pub mod devices;
 pub mod dispatch;
 pub mod history;
 pub mod iq;
@@ -63,14 +64,14 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
         crate::log_dev!("wa", "noise handshake ok");
         backoff = 1;
         let mut last_ping = Instant::now();
-        loop {
+        'conn: loop {
             while let Ok(cmd) = cmd_rx.try_recv() {
                 match cmd {
                     UiCmd::SendText { jid, id, text, quoted } => tx::send_text(&mut tr, &sess, &jid, &id, &text, quoted.as_deref()),
                     UiCmd::React { jid, target_id, from_me, emoji } => tx::send_reaction(&mut tr, &sess, &jid, &format!("R{target_id}"), &target_id, from_me, &emoji),
                     UiCmd::Revoke { jid, target_id, from_me } => tx::send_revoke(&mut tr, &sess, &jid, &format!("D{target_id}"), &target_id, from_me),
                     UiCmd::Block { jid, block } => tx::send_block(&mut tr, &jid, block),
-                    UiCmd::Reset => { WaSession::clear(); let _ = ev_tx.send(WaEvent::State("AUTH".into(), String::new())); break; }
+                    UiCmd::Reset => { WaSession::clear(); let _ = ev_tx.send(WaEvent::State("AUTH".into(), String::new())); break 'conn; }
                 }
             }
             if last_ping.elapsed() >= Duration::from_secs(20) {

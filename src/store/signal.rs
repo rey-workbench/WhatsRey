@@ -1,19 +1,23 @@
 use crate::crypto::{noise::Keypair, sender_key::SenderKey, signal::{Prekey, SignalSession}};
-use super::db::{kv_get, kv_put, kv_scan_prefix};
+use super::db::{kv_del, kv_get, kv_put, kv_scan_prefix};
+
+fn norm_addr(addr: &str) -> String { addr.replace(":0@", "@") }
+
+pub fn del_session(addr: &str) { kv_del(&format!("sig:{}", norm_addr(addr))); }
 
 pub fn save_session(addr: &str, s: &SignalSession) {
-    let mut b = Vec::with_capacity(280);
+    let mut b = Vec::with_capacity(283);
     b.extend_from_slice(&s.root_key); b.extend_from_slice(&s.send_chain); b.extend_from_slice(&s.recv_chain);
     b.extend_from_slice(&s.send_ratchet.priv_k); b.extend_from_slice(&s.send_ratchet.pub_k);
     b.extend_from_slice(&s.recv_ratchet_pub); b.push(s.has_recv_ratchet as u8);
     b.extend_from_slice(&s.remote_ident);
     for v in [s.send_n, s.recv_n, s.prev_n, s.remote_reg_id, s.remote_skey_id, s.remote_prekey_id] { b.extend_from_slice(&v.to_be_bytes()); }
     b.push(s.pending_pkmsg as u8); b.push(s.has_remote_prekey as u8); b.extend_from_slice(&s.base_pub);
-    kv_put(&format!("sig:{addr}"), &b);
+    kv_put(&format!("sig:{}", norm_addr(addr)), &b);
 }
 
 pub fn load_session(addr: &str) -> Option<SignalSession> {
-    let b = kv_get(&format!("sig:{addr}"))?;
+    let b = kv_get(&format!("sig:{}", norm_addr(addr)))?;
     if b.len() != 283 { return None; }
     let u = |o: usize| u32::from_be_bytes(b[o..o + 4].try_into().unwrap());
     Some(SignalSession {
