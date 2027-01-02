@@ -10,7 +10,7 @@ use crate::config::{APP_ID, APP_NAME};
 use crate::store::chat;
 use crate::wa::{session::WaSession, spawn_worker, WaEvent};
 use state::UiState;
-use views::{auth, chat_header, chat_view, composer, contact_info, contacts, loading, rail, sidebar};
+use views::{auth, chat_header, chat_view, composer, contact_info, contacts, loading, rail, side_panels, sidebar};
 
 pub fn run() {
     chat::init();
@@ -46,8 +46,17 @@ fn build_ui(app: &Application) {
     right_paned.set_shrink_end_child(false);
     ui.borrow_mut().ci_paned = Some(right_paned.clone());
 
+    let side_stack = Stack::new();
+    side_stack.add_named(&sidebar::build_sidebar(ui.clone()), Some("chats"));
+    side_stack.add_named(&side_panels::build_empty_panel("Panggilan", "Belum ada riwayat panggilan"), Some("calls"));
+    side_stack.add_named(&side_panels::build_empty_panel("Status", "Belum ada pembaruan status"), Some("status"));
+    side_stack.add_named(&side_panels::build_empty_panel("Saluran", "Belum mengikuti saluran"), Some("channels"));
+    side_stack.add_named(&side_panels::build_empty_panel("Komunitas", "Belum ada komunitas"), Some("communities"));
+    side_stack.add_named(&side_panels::build_settings_panel(ui.clone()), Some("settings"));
+    ui.borrow_mut().side_stack = Some(side_stack.clone());
+
     let main_paned = Paned::new(Orientation::Horizontal);
-    main_paned.set_start_child(Some(&sidebar::build_sidebar(ui.clone())));
+    main_paned.set_start_child(Some(&side_stack));
     main_paned.set_end_child(Some(&right_paned));
     main_paned.set_position(340);
     main_paned.set_resize_start_child(false);

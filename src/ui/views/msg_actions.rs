@@ -12,8 +12,13 @@ pub fn build_msg_popover(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> Popover
     for em in ["👍", "❤️", "😂", "😮", "😢", "🙏"] {
         let b = Button::with_label(em);
         b.add_css_class("icon-btn");
-        let p = pop.clone();
-        b.connect_clicked(move |_| p.popdown());
+        let (u, p, jid, tid, fm) = (ui.clone(), pop.clone(), m.jid.clone(), m.id.clone(), m.from_me);
+        b.connect_clicked(move |_| {
+            chat::set_reaction(&tid, em);
+            let _ = u.borrow().cmd_tx.send(crate::wa::UiCmd::React { jid: jid.clone(), target_id: tid.clone(), from_me: fm, emoji: em.into() });
+            chat_view::refresh_messages(&u);
+            p.popdown();
+        });
         rrow.append(&b);
     }
     col.append(&rrow);
@@ -31,6 +36,19 @@ pub fn build_msg_popover(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> Popover
         p_r.popdown();
     });
     col.append(&b_reply);
+
+    let b_del_all = Button::with_label("Hapus untuk semua orang");
+    b_del_all.add_css_class("msg-menu-item");
+    b_del_all.add_css_class("ci-danger");
+    let (ui_a, p_a, ajid, aid, afm) = (ui.clone(), pop.clone(), m.jid.clone(), m.id.clone(), m.from_me);
+    b_del_all.connect_clicked(move |_| {
+        chat::revoke_message(&aid);
+        let _ = ui_a.borrow().cmd_tx.send(crate::wa::UiCmd::Revoke { jid: ajid.clone(), target_id: aid.clone(), from_me: afm });
+        contacts::refresh_contacts(&ui_a);
+        chat_view::refresh_messages(&ui_a);
+        p_a.popdown();
+    });
+    col.append(&b_del_all);
 
     let b_del = Button::with_label("Hapus untuk saya");
     b_del.add_css_class("msg-menu-item");

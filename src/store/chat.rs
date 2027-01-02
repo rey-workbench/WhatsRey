@@ -72,6 +72,16 @@ pub fn delete_message(id: &str) {
     }
 }
 
+pub fn update_status(id: &str, status: i32) {
+    if let Some(m) = STORE.lock().unwrap().1.iter_mut().rev().find(|m| m.id == id) { if status > m.status { m.status = status; } }
+}
+pub fn set_reaction(id: &str, emoji: &str) {
+    if let Some(m) = STORE.lock().unwrap().1.iter_mut().rev().find(|m| m.id == id) { m.reaction = emoji.into(); }
+}
+pub fn revoke_message(id: &str) {
+    if let Some(m) = STORE.lock().unwrap().1.iter_mut().rev().find(|m| m.id == id) { m.text = "Pesan ini dihapus".into(); m.reaction.clear(); }
+}
+
 pub fn get_contacts() -> Vec<Contact> {
     let mut v = STORE.lock().unwrap().0.clone();
     v.sort_by(|a, b| b.last_ts.cmp(&a.last_ts));

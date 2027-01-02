@@ -21,11 +21,19 @@ pub fn build_rail(ui: SharedUi) -> GtkBox {
     let b_status = rail_btn("wa-status-symbolic", "Status", false);
     let b_chan = rail_btn("wa-channels-symbolic", "Saluran", false);
     let b_groups = rail_btn("wa-communities-symbolic", "Komunitas", false);
-    rail.append(&b_chats);
-    rail.append(&b_calls);
-    rail.append(&b_status);
-    rail.append(&b_chan);
-    rail.append(&b_groups);
+    let b_set = rail_btn("wa-account-symbolic", "Pengaturan", false);
+    let btns = [b_chats.clone(), b_calls.clone(), b_status.clone(), b_chan.clone(), b_groups.clone(), b_set.clone()];
+    let pages = ["chats", "calls", "status", "channels", "communities", "settings"];
+    for (i, &page) in pages.iter().enumerate() {
+        let (u, all) = (ui.clone(), btns.clone());
+        btns[i].connect_clicked(move |_| {
+            for (j, b) in all.iter().enumerate() {
+                if j == i { b.add_css_class("rail-active"); } else { b.remove_css_class("rail-active"); }
+            }
+            if let Some(st) = &u.borrow().side_stack { st.set_visible_child_name(page); }
+        });
+    }
+    for b in &btns[..5] { rail.append(b); }
 
     let spacer = GtkBox::new(Orientation::Vertical, 0);
     spacer.set_vexpand(true);
@@ -34,16 +42,14 @@ pub fn build_rail(ui: SharedUi) -> GtkBox {
     let b_lock = rail_btn("wa-lock-symbolic", "Privacy Blur", false);
     let b_reset = rail_btn("wa-logout-symbolic", "Reset Sesi", false);
     let ui_r = ui.clone();
-    b_reset.connect_clicked(move |_| {
-        let _ = ui_r.borrow().cmd_tx.send(UiCmd::Reset);
-    });
-    let ui_l = ui;
+    b_reset.connect_clicked(move |_| { let _ = ui_r.borrow().cmd_tx.send(UiCmd::Reset); });
     b_lock.connect_clicked(move |btn| {
-        let mut s = ui_l.borrow_mut();
+        let mut s = ui.borrow_mut();
         s.privacy_blur = !s.privacy_blur;
         if s.privacy_blur { btn.add_css_class("rail-active"); } else { btn.remove_css_class("rail-active"); }
     });
     rail.append(&b_lock);
+    rail.append(&b_set);
     rail.append(&b_reset);
     rail
 }

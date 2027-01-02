@@ -1,6 +1,7 @@
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Label, ListBox, Orientation, ScrolledWindow, SearchEntry, SelectionMode};
+use gtk4::{Box as GtkBox, Button, Entry, Label, ListBox, MenuButton, Orientation, Popover, ScrolledWindow, SearchEntry, SelectionMode};
 use crate::config::APP_NAME;
+use crate::store::chat;
 use crate::ui::state::{FilterMode, SharedUi};
 use super::{chat_view, contacts};
 
@@ -23,9 +24,28 @@ pub fn build_sidebar(ui: SharedUi) -> GtkBox {
     title.set_hexpand(true); title.set_xalign(0.0);
     let more_btn = Button::from_icon_name("wa-more-vert-symbolic");
     more_btn.add_css_class("icon-btn");
-    let new_btn = Button::from_icon_name("wa-new-chat-symbolic");
+    let new_btn = MenuButton::builder().icon_name("wa-new-chat-symbolic").has_frame(false).build();
     new_btn.add_css_class("new-chat-btn");
     new_btn.set_tooltip_text(Some("Obrolan baru"));
+    let pop = Popover::new();
+    let pbox = GtkBox::new(Orientation::Horizontal, 6);
+    let pe = Entry::builder().placeholder_text("628xxx...").build();
+    let pb = Button::with_label("Mulai"); pb.add_css_class("auth-btn");
+    pbox.append(&pe); pbox.append(&pb); pop.set_child(Some(&pbox));
+    let (ui_n, pe_c, pop_c) = (ui.clone(), pe.clone(), pop.clone());
+    pb.connect_clicked(move |_| {
+        let digits: String = pe_c.text().chars().filter(|c| c.is_ascii_digit()).collect();
+        if !digits.is_empty() {
+            let jid = format!("{digits}@s.whatsapp.net");
+            chat::upsert_contact(&jid, None);
+            ui_n.borrow_mut().active_jid = jid;
+            contacts::refresh_contacts(&ui_n);
+            chat_view::refresh_messages(&ui_n);
+            if let Some(e) = &ui_n.borrow().entry { e.grab_focus(); }
+            pe_c.set_text(""); pop_c.popdown();
+        }
+    });
+    new_btn.set_popover(Some(&pop));
     hdr.append(&title); hdr.append(&more_btn); hdr.append(&new_btn);
     root.append(&hdr);
 
