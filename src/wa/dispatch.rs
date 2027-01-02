@@ -2,7 +2,7 @@ use std::sync::mpsc::Sender;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use crate::config::APP_NAME;
 use crate::wabinary::{encode::encode, Node};
-use super::{iq, noise_io::NoiseTransport, pair, rx, session::WaSession, usync, WaEvent};
+use super::{appstate, group, iq, media, noise_io::NoiseTransport, pair, rx, session::WaSession, state, usync, WaEvent};
 
 fn send_ack(tr: &mut NoiseTransport, node: &Node) {
     let (Some(id), Some(from)) = (node.attr("id"), node.attr("from")) else { return; };
@@ -47,7 +47,14 @@ pub fn dispatch_node(tr: &mut NoiseTransport, node: &Node, sess: &mut WaSession,
     } else if node.tag == "success" {
         on_success(tr, node, sess, ev_tx);
     } else if node.tag == "iq" && node.attr("type") == Some("result") {
-        if node.attr("id") == Some("usync_1") { usync::handle_usync_result(tr, node); } else { iq::handle_iq_result(tr, node, sess); }
+        match node.attr("id").unwrap_or("") {
+            "usync_1" => usync::handle_usync_result(tr, node),
+            "gmeta_1" => group::handle_group_meta(node),
+            "pp_1" => state::handle_pp_result(node),
+            "appstate_1" => appstate::handle_iq(node),
+            "mconn_1" => media::handle_media_conn_iq(node),
+            _ => iq::handle_iq_result(tr, node, sess),
+        }
     } else if node.tag == "iq" && node.attr("type") == Some("error") {
         if let Some(err) = node.child("error") { crate::log_dev!("iq", "error id={:?} attrs={:?}", node.attr("id"), err.attrs); }
     } else if node.tag == "iq" && node.attr("xmlns") == Some("urn:xmpp:ping") && node.attr("type") == Some("get") {
@@ -58,7 +65,7 @@ pub fn dispatch_node(tr: &mut NoiseTransport, node: &Node, sess: &mut WaSession,
     } else if node.tag == "message" {
         rx::handle_message(tr, node, sess, ev_tx);
     } else if node.tag == "notification" || node.tag == "receipt" {
-        if node.tag == "receipt" { rx::handle_receipt(node, ev_tx); }
+        if node.tag == "receipt" { rx::handle_receipt(tr, node, sess, ev_tx); }
         if node.tag == "notification" && node.attr("type") == Some("encrypt") { iq::upload_prekeys(tr, sess); }
         send_ack(tr, node);
     } else if node.tag == "presence" || node.tag == "chatstate" {

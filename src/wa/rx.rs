@@ -73,11 +73,16 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
     }
 }
 
-pub fn handle_receipt(node: &Node, ev_tx: &Sender<WaEvent>) {
+pub fn handle_receipt(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev_tx: &Sender<WaEvent>) {
     let id = node.attr("id").unwrap_or("");
     let rtype = node.attr("type").unwrap_or("");
     if rtype == "retry" {
-        if let Some(f) = node.attr("from") { sig_store::del_session(f); }
+        if let Some(f) = node.attr("from") {
+            sig_store::del_session(f);
+            let base = lid::strip_dev(f);
+            if base != f { sig_store::del_session(&base); }
+        }
+        if !id.is_empty() { super::tx::retry_last(tr, sess, id); }
         return;
     }
     let status = if rtype == "read" || rtype == "read-self" { 4 } else { 3 };
