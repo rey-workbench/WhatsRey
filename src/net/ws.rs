@@ -10,18 +10,13 @@ pub const OP_CLOSE: u8 = 0x8;
 pub const OP_PING: u8 = 0x9;
 pub const OP_PONG: u8 = 0xA;
 
-pub struct WsClient {
-    pub tls: TlsStream,
-    rx_buf: Vec<u8>,
-    rx_pos: usize,
-}
+pub struct WsClient { pub tls: TlsStream, rx_buf: Vec<u8>, rx_pos: usize }
 
 impl WsClient {
     pub fn connect(host: &str, port: u16, path: &str) -> Option<Self> {
         if has_crlf(host) || has_crlf(path) { return None; }
         let mut tls = connect_tls(host, port)?;
-        let mut nonce = [0u8; 16];
-        rand::thread_rng().fill_bytes(&mut nonce);
+        let mut nonce = [0u8; 16]; rand::thread_rng().fill_bytes(&mut nonce);
         let key = STANDARD.encode(nonce);
         let req = format!(
             "GET {path} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
@@ -29,8 +24,7 @@ impl WsClient {
              User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36\r\n\r\n"
         );
         tls.write_all(req.as_bytes()).ok()?;
-        let mut rx = Vec::new();
-        let mut tmp = [0u8; 1024];
+        let (mut rx, mut tmp) = (Vec::new(), [0u8; 1024]);
         let end = loop {
             let n = tls.read(&mut tmp).ok()?;
             if n == 0 { return None; }
@@ -39,11 +33,12 @@ impl WsClient {
             if rx.len() > 8192 { return None; }
         };
         if !rx.starts_with(b"HTTP/1.1 101") { return None; }
-        let _ = tls.sock.set_read_timeout(Some(std::time::Duration::from_millis(200)));
         Some(Self { tls, rx_buf: rx, rx_pos: end + 4 })
     }
 
-    fn read_exact(&mut self, dst: &mut [u8]) -> Option<()> {
+    pub fn set_read_timeout_ms(&mut self, ms: u64) { let _ = self.tls.sock.set_read_timeout(Some(std::time::Duration::from_millis(ms))); }
+
+    fn read_exact(&mut self, dst: &mut [u8]) -> Result<(), bool> {
         let mut got = 0;
         if self.rx_pos < self.rx_buf.len() {
             let take = (self.rx_buf.len() - self.rx_pos).min(dst.len());
@@ -53,13 +48,13 @@ impl WsClient {
         }
         while got < dst.len() {
             match self.tls.read(&mut dst[got..]) {
-                Ok(0) => return None,
+                Ok(0) => return Err(false),
                 Ok(n) => got += n,
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut => return None,
-                Err(_) => return None,
+                Err(e) if (e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut) && got == 0 => return Err(true),
+                Err(_) => return Err(false),
             }
         }
-        Some(())
+        Ok(())
     }
 
     pub fn send_frame(&mut self, opcode: u8, data: &[u8]) -> Option<()> {
@@ -74,24 +69,29 @@ impl WsClient {
         self.tls.write_all(&f).ok()
     }
 
-    pub fn recv_frame(&mut self) -> Option<(u8, Vec<u8>)> {
+    pub fn recv_frame(&mut self) -> Result<Option<(u8, Vec<u8>)>, ()> {
         let (mut acc, mut first_op) = (Vec::new(), 0u8);
         loop {
-            let mut hdr = [0u8; 2]; self.read_exact(&mut hdr)?;
+            let mut hdr = [0u8; 2];
+            match self.read_exact(&mut hdr) {
+                Ok(()) => {}
+                Err(true) if acc.is_empty() => return Ok(None),
+                Err(_) => return Err(()),
+            }
             let (fin, op, masked) = ((hdr[0] & 0x80) != 0, hdr[0] & 0x0F, (hdr[1] & 0x80) != 0);
             let mut plen = (hdr[1] & 0x7F) as u64;
-            if plen == 126 { let mut b = [0u8; 2]; self.read_exact(&mut b)?; plen = u16::from_be_bytes(b) as u64; }
-            else if plen == 127 { let mut b = [0u8; 8]; self.read_exact(&mut b)?; plen = u64::from_be_bytes(b); }
-            if plen > 16 * 1024 * 1024 { return None; }
-            let mut mask = [0u8; 4]; if masked { self.read_exact(&mut mask)?; }
-            let mut pay = vec![0u8; plen as usize]; if plen > 0 { self.read_exact(&mut pay)?; }
+            if plen == 126 { let mut b = [0u8; 2]; self.read_exact(&mut b).map_err(|_| ())?; plen = u16::from_be_bytes(b) as u64; }
+            else if plen == 127 { let mut b = [0u8; 8]; self.read_exact(&mut b).map_err(|_| ())?; plen = u64::from_be_bytes(b); }
+            if plen > 16 * 1024 * 1024 { return Err(()); }
+            let mut mask = [0u8; 4]; if masked { self.read_exact(&mut mask).map_err(|_| ())?; }
+            let mut pay = vec![0u8; plen as usize]; if plen > 0 { self.read_exact(&mut pay).map_err(|_| ())?; }
             if masked { for (i, b) in pay.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
             if op == OP_PING { let _ = self.send_frame(OP_PONG, &pay); continue; }
             if op == OP_PONG { continue; }
-            if op == OP_CLOSE { return None; }
+            if op == OP_CLOSE { return Err(()); }
             if op != OP_CONT { first_op = op; }
             acc.extend_from_slice(&pay);
-            if fin { return Some((first_op, acc)); }
+            if fin { return Ok(Some((first_op, acc))); }
         }
     }
 }

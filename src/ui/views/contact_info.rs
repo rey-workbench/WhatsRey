@@ -62,7 +62,7 @@ pub fn refresh_contact_info(ui: &SharedUi) {
 
     let hdr = GtkBox::new(Orientation::Horizontal, 10);
     hdr.add_css_class("wa-chat-hdr");
-    let close = Button::from_icon_name("window-close-symbolic");
+    let close = Button::from_icon_name("wa-close-symbolic");
     close.add_css_class("icon-btn");
     let ui_c = ui.clone();
     close.connect_clicked(move |_| toggle_contact_info(&ui_c));
@@ -81,9 +81,9 @@ pub fn refresh_contact_info(ui: &SharedUi) {
 
     let acts = GtkBox::new(Orientation::Horizontal, 24);
     acts.set_halign(Align::Center);
-    acts.append(&act_btn("call-start-symbolic", "Suara"));
-    acts.append(&act_btn("camera-video-symbolic", "Video"));
-    acts.append(&act_btn("system-search-symbolic", "Cari"));
+    acts.append(&act_btn("wa-call-symbolic", "Suara"));
+    acts.append(&act_btn("wa-videocam-symbolic", "Video"));
+    acts.append(&act_btn("wa-search-symbolic", "Cari"));
     body.append(&acts);
     body.append(&Separator::new(Orientation::Horizontal));
     body.append(&info_row("Pesan berbintang", "", false));

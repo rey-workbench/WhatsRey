@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use gtk4::{Box as GtkBox, DrawingArea, Entry, Label, ListBox, Paned, ScrolledWindow};
+use gtk4::{Box as GtkBox, DrawingArea, Entry, Label, ListBox, Paned, ScrolledWindow, Stack};
 use crate::wa::UiCmd;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub struct UiState {
     pub entry: Option<Entry>,
     pub ci_box: Option<GtkBox>,
     pub ci_paned: Option<Paned>,
-    pub auth_box: Option<GtkBox>,
+    pub root_stack: Option<Stack>,
     pub qr_area: Option<DrawingArea>,
     pub status_lbl: Option<Label>,
 }
@@ -65,7 +65,7 @@ impl UiState {
             entry: None,
             ci_box: None,
             ci_paned: None,
-            auth_box: None,
+            root_stack: None,
             qr_area: None,
             status_lbl: None,
         }))

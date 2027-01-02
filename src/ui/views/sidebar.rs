@@ -21,10 +21,12 @@ pub fn build_sidebar(ui: SharedUi) -> GtkBox {
     let title = Label::new(Some(APP_NAME));
     title.add_css_class("sidebar-title");
     title.set_hexpand(true); title.set_xalign(0.0);
-    let new_btn = Button::from_icon_name("list-add-symbolic");
+    let more_btn = Button::from_icon_name("wa-more-vert-symbolic");
+    more_btn.add_css_class("icon-btn");
+    let new_btn = Button::from_icon_name("wa-new-chat-symbolic");
     new_btn.add_css_class("new-chat-btn");
     new_btn.set_tooltip_text(Some("Obrolan baru"));
-    hdr.append(&title); hdr.append(&new_btn);
+    hdr.append(&title); hdr.append(&more_btn); hdr.append(&new_btn);
     root.append(&hdr);
 
     let search = SearchEntry::new();

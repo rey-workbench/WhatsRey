@@ -63,7 +63,11 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
                 let _ = tr.send(&encode(&iq));
                 last_ping = Instant::now();
             }
-            let Some(pt) = tr.recv() else { break; };
+            let pt = match tr.recv() {
+                Ok(Some(p)) => p,
+                Ok(None) => continue,
+                Err(()) => break,
+            };
             if let Some(node) = decode(&pt) {
                 if let Some(pd) = node.child("pair-device") {
                     if let Some(r) = pd.child("ref") {

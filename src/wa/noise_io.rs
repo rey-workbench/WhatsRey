@@ -19,17 +19,17 @@ impl NoiseTransport {
         ws.send_frame(OP_BINARY, &buf)
     }
 
-    fn recv_wa_frame(ctx: &mut NoiseCtx, ws: &mut WsClient) -> Option<Vec<u8>> {
+    fn recv_wa_frame(ctx: &mut NoiseCtx, ws: &mut WsClient) -> Result<Option<Vec<u8>>, ()> {
         loop {
             if ctx.in_buf.len() >= 3 {
                 let flen = ((ctx.in_buf[0] as usize) << 16) | ((ctx.in_buf[1] as usize) << 8) | ctx.in_buf[2] as usize;
                 if ctx.in_buf.len() >= 3 + flen {
                     let out = ctx.in_buf[3..3 + flen].to_vec();
                     ctx.in_buf.drain(..3 + flen);
-                    return Some(out);
+                    return Ok(Some(out));
                 }
             }
-            let (_, raw) = ws.recv_frame()?;
+            let Some((_, raw)) = ws.recv_frame()? else { return Ok(None); };
             ctx.in_buf.extend_from_slice(&raw);
         }
     }
@@ -39,7 +39,7 @@ impl NoiseTransport {
         let eph = Keypair::generate();
         ctx.authenticate(&eph.pub_k);
         Self::send_wa_frame(&mut ws, true, &proto::encode_client_hello(&eph.pub_k))?;
-        let srv_raw = Self::recv_wa_frame(&mut ctx, &mut ws)?;
+        let srv_raw = Self::recv_wa_frame(&mut ctx, &mut ws).ok()??;
         let sh = proto::decode_server_hello(&srv_raw)?;
         ctx.authenticate(&sh.ephemeral);
         ctx.mix_key(&x25519_dh(&eph.priv_k, &sh.ephemeral));
@@ -52,6 +52,7 @@ impl NoiseTransport {
         let pay_enc = ctx.encrypt_and_hash(payload)?;
         Self::send_wa_frame(&mut ws, false, &proto::encode_client_finish(&stat_enc, &pay_enc))?;
         ctx.finish_init();
+        ws.set_read_timeout_ms(250);
         Some(Self { ws, ctx })
     }
 
@@ -61,9 +62,9 @@ impl NoiseTransport {
         Self::send_wa_frame(&mut self.ws, false, &ct)
     }
 
-    pub fn recv(&mut self) -> Option<Vec<u8>> {
-        let ct = Self::recv_wa_frame(&mut self.ctx, &mut self.ws)?;
+    pub fn recv(&mut self) -> Result<Option<Vec<u8>>, ()> {
+        let Some(ct) = Self::recv_wa_frame(&mut self.ctx, &mut self.ws)? else { return Ok(None); };
         let ctr = self.ctx.read_ctr; self.ctx.read_ctr += 1;
-        aes_gcm_decrypt(&self.ctx.dec_key, ctr, &[], &ct)
+        aes_gcm_decrypt(&self.ctx.dec_key, ctr, &[], &ct).map(Some).ok_or(())
     }
 }

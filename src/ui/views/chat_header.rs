@@ -39,10 +39,10 @@ pub fn build_chat_header(ui: SharedUi) -> GtkBox {
     click_box.add_controller(click);
 
     hdr.append(&click_box);
-    hdr.append(&hdr_btn("camera-video-symbolic", "Panggilan video"));
-    hdr.append(&hdr_btn("call-start-symbolic", "Panggilan suara"));
-    hdr.append(&hdr_btn("system-search-symbolic", "Cari pesan"));
-    let menu_btn = hdr_btn("view-more-symbolic", "Info kontak");
+    hdr.append(&hdr_btn("wa-videocam-symbolic", "Panggilan video"));
+    hdr.append(&hdr_btn("wa-call-symbolic", "Panggilan suara"));
+    hdr.append(&hdr_btn("wa-search-symbolic", "Cari pesan"));
+    let menu_btn = hdr_btn("wa-more-vert-symbolic", "Info kontak");
     let ui_m = ui.clone();
     menu_btn.connect_clicked(move |_| contact_info::toggle_contact_info(&ui_m));
     hdr.append(&menu_btn);

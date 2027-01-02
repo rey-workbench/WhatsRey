@@ -54,7 +54,16 @@ scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
 .ci-row { background: transparent; border: none; padding: 10px 16px; border-radius: 8px; color: #e9edef; }
 .ci-row:hover { background: #242626; }
 .ci-danger { color: #f15c6d; }
-.wa-auth-card { background: #ffffff; color: #111b21; border-radius: 16px; padding: 24px; }
+.auth-bg { background: #fcf5eb; }
+.auth-brand { color: #25d366; font-size: 20px; font-weight: 700; }
+.auth-card { background: #ffffff; color: #111b21; border: 1px solid #d1d7db; border-radius: 24px; padding: 40px 48px; }
+.auth-title { color: #111b21; font-size: 26px; font-weight: 400; margin-bottom: 6px; }
+.auth-step { color: #111b21; font-size: 15px; }
+.auth-num { background: #f0f2f5; color: #111b21; border: 1px solid #d1d7db; border-radius: 999px; min-width: 24px; min-height: 24px; font-size: 12px; font-weight: 600; }
+.auth-link { background: transparent; color: #008069; border: none; box-shadow: none; padding: 4px 0; font-size: 14px; font-weight: 600; }
+.auth-entry { background: #ffffff; color: #111b21; border: 1px solid #d1d7db; border-radius: 8px; padding: 6px 10px; }
+.auth-btn { background: #25d366; color: #111b21; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 600; }
+.auth-foot { color: #54656f; font-size: 12px; }
 .msg-menu-item { background: transparent; color: #e9edef; border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .msg-menu-item:hover { background: #242626; }
 "#;

@@ -43,7 +43,7 @@ pub fn build_composer(ui: SharedUi) -> GtkBox {
     let rprev = Label::new(Some(""));
     rprev.add_css_class("quote-txt"); rprev.set_xalign(0.0); rprev.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     rcol.append(&rtitle); rcol.append(&rprev);
-    let rclose = Button::from_icon_name("window-close-symbolic");
+    let rclose = Button::from_icon_name("wa-close-symbolic");
     rclose.add_css_class("icon-btn");
     let ui_rc = ui.clone();
     rclose.connect_clicked(move |_| clear_reply(&ui_rc));
@@ -52,16 +52,16 @@ pub fn build_composer(ui: SharedUi) -> GtkBox {
 
     let pill = GtkBox::new(Orientation::Horizontal, 6);
     pill.add_css_class("wa-composer-pill");
-    let attach = Button::from_icon_name("mail-attachment-symbolic");
+    let attach = Button::from_icon_name("wa-attach-symbolic");
     attach.add_css_class("icon-btn"); attach.set_tooltip_text(Some("Lampirkan"));
 
-    let emo_btn = MenuButton::builder().icon_name("face-smile-symbolic").has_frame(false).build();
+    let emo_btn = MenuButton::builder().icon_name("wa-mood-symbolic").has_frame(false).build();
     emo_btn.add_css_class("icon-btn"); emo_btn.set_tooltip_text(Some("Emoji"));
     emo_btn.set_popover(Some(&emoji::build_emoji_popover(ui.clone())));
 
     let entry = Entry::builder().placeholder_text("Ketik pesan").hexpand(true).build();
     entry.add_css_class("wa-composer-entry");
-    let send = Button::from_icon_name("mail-send-symbolic");
+    let send = Button::from_icon_name("wa-send-symbolic");
     send.add_css_class("icon-btn"); send.set_tooltip_text(Some("Kirim"));
 
     let ui_e = ui.clone();

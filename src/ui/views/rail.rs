@@ -16,21 +16,23 @@ pub fn build_rail(ui: SharedUi) -> GtkBox {
     rail.add_css_class("wa-rail");
     rail.set_size_request(56, -1);
 
-    let b_chats = rail_btn("mail-unread-symbolic", "Obrolan", true);
-    let b_calls = rail_btn("call-start-symbolic", "Panggilan", false);
-    let b_status = rail_btn("emblem-shared-symbolic", "Status", false);
-    let b_groups = rail_btn("system-users-symbolic", "Komunitas", false);
+    let b_chats = rail_btn("wa-chat-symbolic", "Obrolan", true);
+    let b_calls = rail_btn("wa-call-symbolic", "Panggilan", false);
+    let b_status = rail_btn("wa-status-symbolic", "Status", false);
+    let b_chan = rail_btn("wa-channels-symbolic", "Saluran", false);
+    let b_groups = rail_btn("wa-communities-symbolic", "Komunitas", false);
     rail.append(&b_chats);
     rail.append(&b_calls);
     rail.append(&b_status);
+    rail.append(&b_chan);
     rail.append(&b_groups);
 
     let spacer = GtkBox::new(Orientation::Vertical, 0);
     spacer.set_vexpand(true);
     rail.append(&spacer);
 
-    let b_lock = rail_btn("changes-prevent-symbolic", "Privacy Blur", false);
-    let b_reset = rail_btn("view-refresh-symbolic", "Reset Sesi", false);
+    let b_lock = rail_btn("wa-lock-symbolic", "Privacy Blur", false);
+    let b_reset = rail_btn("wa-logout-symbolic", "Reset Sesi", false);
     let ui_r = ui.clone();
     b_reset.connect_clicked(move |_| {
         let _ = ui_r.borrow().cmd_tx.send(UiCmd::Reset);
