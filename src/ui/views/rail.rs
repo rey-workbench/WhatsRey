@@ -1,0 +1,47 @@
+use gtk4::prelude::*;
+use gtk4::{Box as GtkBox, Button, Orientation};
+use crate::ui::state::SharedUi;
+use crate::wa::UiCmd;
+
+fn rail_btn(icon: &str, tip: &str, active: bool) -> Button {
+    let b = Button::from_icon_name(icon);
+    b.add_css_class("rail-btn");
+    if active { b.add_css_class("rail-active"); }
+    b.set_tooltip_text(Some(tip));
+    b
+}
+
+pub fn build_rail(ui: SharedUi) -> GtkBox {
+    let rail = GtkBox::new(Orientation::Vertical, 6);
+    rail.add_css_class("wa-rail");
+    rail.set_size_request(56, -1);
+
+    let b_chats = rail_btn("mail-unread-symbolic", "Obrolan", true);
+    let b_calls = rail_btn("call-start-symbolic", "Panggilan", false);
+    let b_status = rail_btn("emblem-shared-symbolic", "Status", false);
+    let b_groups = rail_btn("system-users-symbolic", "Komunitas", false);
+    rail.append(&b_chats);
+    rail.append(&b_calls);
+    rail.append(&b_status);
+    rail.append(&b_groups);
+
+    let spacer = GtkBox::new(Orientation::Vertical, 0);
+    spacer.set_vexpand(true);
+    rail.append(&spacer);
+
+    let b_lock = rail_btn("changes-prevent-symbolic", "Privacy Blur", false);
+    let b_reset = rail_btn("view-refresh-symbolic", "Reset Sesi", false);
+    let ui_r = ui.clone();
+    b_reset.connect_clicked(move |_| {
+        let _ = ui_r.borrow().cmd_tx.send(UiCmd::Reset);
+    });
+    let ui_l = ui;
+    b_lock.connect_clicked(move |btn| {
+        let mut s = ui_l.borrow_mut();
+        s.privacy_blur = !s.privacy_blur;
+        if s.privacy_blur { btn.add_css_class("rail-active"); } else { btn.remove_css_class("rail-active"); }
+    });
+    rail.append(&b_lock);
+    rail.append(&b_reset);
+    rail
+}

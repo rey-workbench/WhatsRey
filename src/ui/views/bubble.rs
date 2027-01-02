@@ -1,0 +1,66 @@
+use gtk4::prelude::*;
+use gtk4::{Align, Box as GtkBox, DrawingArea, Label, MenuButton, Orientation};
+use crate::store::chat::ChatMsg;
+use crate::ui::state::SharedUi;
+use super::{contacts, msg_actions, quote};
+
+fn draw_ticks(status: i32) -> DrawingArea {
+    let da = DrawingArea::builder().content_width(16).content_height(12).valign(Align::Center).build();
+    da.set_draw_func(move |_, cr, _, _| {
+        if status >= 4 { cr.set_source_rgb(0.325, 0.741, 0.922); } else { cr.set_source_rgba(0.682, 0.729, 0.757, 0.85); }
+        cr.set_line_width(1.5);
+        cr.move_to(1.5, 6.5); cr.line_to(4.5, 9.5); cr.line_to(10.0, 3.0);
+        let _ = cr.stroke();
+        if status >= 3 {
+            cr.move_to(5.5, 6.5); cr.line_to(8.5, 9.5); cr.line_to(14.0, 3.0);
+            let _ = cr.stroke();
+        }
+    });
+    da
+}
+
+pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
+    let outer = GtkBox::new(Orientation::Vertical, 2);
+    outer.set_widget_name(&m.id);
+    outer.set_halign(if m.from_me { Align::End } else { Align::Start });
+
+    let row = GtkBox::new(Orientation::Horizontal, 4);
+    let card = GtkBox::new(Orientation::Vertical, 3);
+    card.add_css_class(if m.from_me { "bubble-me" } else { "bubble-them" });
+
+    if !m.quoted.is_empty() {
+        card.append(&quote::build_quote(ui, &m.quoted, m.from_me, peer_name));
+    }
+
+    let is_del = m.text == "Pesan ini dihapus";
+    let body = Label::new(Some(&m.text));
+    body.add_css_class(if is_del { "msg-deleted" } else { "bubble-text" });
+    body.set_wrap(true);
+    body.set_max_width_chars(48);
+    body.set_xalign(0.0);
+    body.set_selectable(true);
+    card.append(&body);
+
+    let meta = GtkBox::new(Orientation::Horizontal, 4);
+    meta.set_halign(Align::End);
+    let tl = Label::new(Some(&contacts::fmt_time(m.ts)));
+    tl.add_css_class("bubble-time");
+    meta.append(&tl);
+    if m.from_me { meta.append(&draw_ticks(m.status)); }
+    card.append(&meta);
+
+    let act = MenuButton::builder().icon_name("pan-down-symbolic").has_frame(false).valign(Align::Start).build();
+    act.add_css_class("icon-btn");
+    act.set_popover(Some(&msg_actions::build_msg_popover(ui, m, peer_name)));
+
+    if m.from_me { row.append(&act); row.append(&card); } else { row.append(&card); row.append(&act); }
+    outer.append(&row);
+
+    if !m.reaction.is_empty() {
+        let rp = Label::new(Some(&m.reaction));
+        rp.add_css_class("react-pill");
+        rp.set_halign(if m.from_me { Align::End } else { Align::Start });
+        outer.append(&rp);
+    }
+    outer
+}

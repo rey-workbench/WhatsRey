@@ -1,0 +1,30 @@
+[package]
+name = "whatsrey"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+gtk4 = "0.9"
+rustls = "0.23"
+webpki-roots = "0.26"
+flate2 = "1"
+redb = "2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+curve25519-dalek = "4"
+aes-gcm = "0.10"
+aes = "0.8"
+cbc = "0.1"
+ctr = "0.9"
+sha2 = "0.10"
+hmac = "0.12"
+hkdf = "0.12"
+rand = "0.8"
+zeroize = "1"
+base64 = "0.22"
+qrcode = { version = "0.14", default-features = false }
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+panic = "abort"
