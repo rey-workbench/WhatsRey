@@ -92,6 +92,7 @@ void ui_render_messages(void) {
         if (!cont) gtk_widget_set_margin_top(row, 6);
         ui_msel_add_check(row, msgs[i].id, msgs[i].from_me);
         if (is_grp_in) gtk_box_prepend(GTK_BOX(row), ui_make_sender_avatar(msgs[i].sender));
+        if (msgs[i].id[0]) g_object_set_data_full(G_OBJECT(row), "msg_id", strdup(msgs[i].id), free);
         gtk_box_append(g_ui.box_chat, row);
     }
     free(msgs); if (!g_keep_scroll) g_idle_add(ui_scroll_chat_bottom, NULL); g_keep_scroll = 0;

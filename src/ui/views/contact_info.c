@@ -3,33 +3,22 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 static GtkWidget *g_ci_box = NULL;
 
-static void on_ci_close(GtkButton *b, gpointer d) {
-    (void)b; (void)d;
-    if (g_ui.chat_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.chat_stack), "chat");
-}
+static void on_ci_close(GtkButton *b, gpointer d) { (void)b; (void)d; if (!g_ui.chat_stack) return; GtkWidget *p = gtk_widget_get_prev_sibling(g_ui.chat_stack); gtk_widget_set_visible(g_ui.chat_stack, FALSE); if (p) gtk_widget_set_visible(p, TRUE); }
 static void on_ci_call(GtkButton *b, gpointer d) { (void)b; (void)d; ui_gtk_notify("WhatsRey", "Panggilan WebRTC belum didukung"); }
-static void on_ci_search(GtkButton *b, gpointer d) {
-    (void)b; (void)d; on_ci_close(NULL, NULL);
-    if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search));
-}
-static void on_ci_close_chat(GtkButton *b, gpointer d) {
-    (void)b; (void)d; on_ci_close(NULL, NULL);
-    g_ui.active_jid[0] = '\0'; ui_update_chat_header(); ui_render_messages();
-}
+static void on_ci_search(GtkButton *b, gpointer d) { (void)b; (void)d; on_ci_close(NULL, NULL); if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); }
+static void on_ci_close_chat(GtkButton *b, gpointer d) { (void)b; (void)d; on_ci_close(NULL, NULL); g_ui.active_jid[0] = '\0'; ui_update_chat_header(); ui_render_messages(); }
 static GtkWidget *mk_act_pill(const char *ico, const char *lbl, GCallback cb) {
-    GtkWidget *b = gtk_button_new(), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-    GtkWidget *im = gtk_image_new_from_icon_name(ico), *lt = gtk_label_new(lbl);
-    gtk_widget_add_css_class(b, "att-item"); gtk_image_set_pixel_size(GTK_IMAGE(im), 20);
-    gtk_widget_add_css_class(im, "contact-preview"); gtk_widget_add_css_class(lt, "contact-preview");
-    gtk_widget_set_halign(vb, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(vb), im); gtk_box_append(GTK_BOX(vb), lt);
-    gtk_button_set_child(GTK_BUTTON(b), vb); gtk_widget_set_hexpand(b, TRUE);
+    GtkWidget *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *b = gtk_button_new_from_icon_name(ico), *lt = gtk_label_new(lbl);
+    gtk_widget_add_css_class(b, "ci-act-circle"); gtk_widget_set_halign(b, GTK_ALIGN_CENTER);
+    gtk_widget_add_css_class(lt, "contact-preview"); gtk_widget_set_halign(lt, GTK_ALIGN_CENTER);
+    gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_halign(vb, GTK_ALIGN_CENTER);
     if (cb) g_signal_connect(b, "clicked", cb, NULL);
-    return b;
+    gtk_box_append(GTK_BOX(vb), b); gtk_box_append(GTK_BOX(vb), lt); return vb;
 }
-static void add_info_row(const char *ico, const char *t, const char *sub, int danger, GCallback cb) {
+static void add_sep(void) { GtkWidget *s = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL); gtk_widget_add_css_class(s, "wa-menu-sep"); gtk_box_append(GTK_BOX(g_ci_box), s); }
+static void add_info_row(const char *ico, const char *t, const char *sub, const char *rt, int danger, int sw_on, GCallback cb) {
     GtkWidget *b = gtk_button_new(), *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
     GtkWidget *im = gtk_image_new_from_icon_name(ico), *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_widget_add_css_class(b, "att-item"); gtk_image_set_pixel_size(GTK_IMAGE(im), 20);
@@ -43,6 +32,8 @@ static void add_info_row(const char *ico, const char *t, const char *sub, int da
     }
     gtk_widget_set_hexpand(vb, TRUE); gtk_widget_set_valign(vb, GTK_ALIGN_CENTER); gtk_widget_set_valign(im, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(hb), im); gtk_box_append(GTK_BOX(hb), vb);
+    if (rt && rt[0]) { GtkWidget *lr = gtk_label_new(rt); gtk_widget_add_css_class(lr, "contact-preview"); gtk_widget_set_valign(lr, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hb), lr); }
+    if (sw_on >= 0) { GtkWidget *sw = gtk_switch_new(); gtk_switch_set_active(GTK_SWITCH(sw), sw_on); gtk_widget_set_valign(sw, GTK_ALIGN_CENTER); gtk_box_append(GTK_BOX(hb), sw); }
     gtk_button_set_child(GTK_BUTTON(b), hb); if (cb) g_signal_connect(b, "clicked", cb, NULL);
     gtk_box_append(GTK_BOX(g_ci_box), b);
 }
@@ -61,20 +52,37 @@ void ui_open_contact_info(const char *jid) {
     gtk_widget_add_css_class(ln, "sidebar-title"); gtk_widget_set_halign(ln, GTK_ALIGN_CENTER);
     gtk_widget_add_css_class(ls, "chat-sub"); gtk_widget_set_halign(ls, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(g_ci_box), av); gtk_box_append(GTK_BOX(g_ci_box), ln); gtk_box_append(GTK_BOX(g_ci_box), ls);
-    GtkWidget *acts = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_widget_set_margin_top(acts, 10); gtk_widget_set_margin_bottom(acts, 8);
+    GtkWidget *acts = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8); gtk_widget_set_margin_top(acts, 10); gtk_widget_set_margin_bottom(acts, 8);
     gtk_box_append(GTK_BOX(acts), mk_act_pill("wa-call-symbolic", "Suara", G_CALLBACK(on_ci_call)));
     gtk_box_append(GTK_BOX(acts), mk_act_pill("wa-videocam-symbolic", "Video", G_CALLBACK(on_ci_call)));
     gtk_box_append(GTK_BOX(acts), mk_act_pill("wa-search-symbolic", "Cari", G_CALLBACK(on_ci_search)));
     gtk_box_append(GTK_BOX(g_ci_box), acts);
     wa_chat_msg_t *ms = malloc(256 * sizeof(*ms)); size_t n = ms ? store_get_messages(jid, ms, 256) : 0, mc = 0;
-    for (size_t i = 0; i < n; ++i) if (ms[i].media_path[0]) mc++;
-    free(ms); snprintf(mcnt, sizeof(mcnt), "%zu item", mc);
-    add_info_row("wa-media-img-symbolic", "Media, tautan, dan dok", mcnt, 0, NULL);
-    add_info_row("wa-notif-symbolic", "Senyapkan notifikasi", "Aktif", 0, NULL);
-    add_info_row("wa-lock-symbolic", "Enkripsi", "Pesan terenkripsi secara end-to-end.", 0, NULL);
-    add_info_row("wa-close-symbolic", "Tutup obrolan", NULL, 1, G_CALLBACK(on_ci_close_chat));
-    if (g_ui.chat_stack) gtk_stack_set_visible_child_name(GTK_STACK(g_ui.chat_stack), "contact_info");
+    GtkWidget *mstrip = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    for (size_t i = n; i > 0; --i) {
+        if (!ms[i - 1].media_path[0]) continue;
+        mc++;
+        if (mc <= 4 && g_file_test(ms[i - 1].media_path, G_FILE_TEST_EXISTS)) {
+            GdkTexture *tx = ui_load_thumb_tex(ms[i - 1].media_path, 330, 330);
+            if (tx) { GtkWidget *p = gtk_image_new_from_paintable(GDK_PAINTABLE(tx)); gtk_image_set_pixel_size(GTK_IMAGE(p), 88); gtk_widget_add_css_class(p, "quote-thumb"); gtk_widget_set_overflow(p, GTK_OVERFLOW_HIDDEN); gtk_box_append(GTK_BOX(mstrip), p); }
+        }
+    }
+    free(ms); snprintf(mcnt, sizeof(mcnt), "%zu", mc);
+    add_sep();
+    add_info_row("image-x-generic-symbolic", "Media, tautan, dan dok", NULL, mcnt, 0, -1, NULL);
+    if (mc > 0) gtk_box_append(GTK_BOX(g_ci_box), mstrip);
+    add_sep();
+    add_info_row("starred-symbolic", "Pesan berbintang", NULL, NULL, 0, -1, NULL);
+    add_info_row("wa-notif-symbolic", "Senyapkan notifikasi", NULL, NULL, 0, 0, NULL);
+    add_info_row("preferences-system-time-symbolic", "Pesan sementara", "Mati", NULL, 0, -1, NULL);
+    add_info_row("wa-lock-symbolic", "Enkripsi", "Pesan terenkripsi secara end-to-end.", NULL, 0, -1, NULL);
+    add_sep();
+    add_info_row("wa-close-symbolic", "Tutup obrolan", NULL, NULL, 1, -1, G_CALLBACK(on_ci_close_chat));
+    if (g_ui.chat_stack) {
+        GtkWidget *rt = GTK_WIDGET(gtk_widget_get_root(g_ui.chat_stack)), *p = gtk_widget_get_prev_sibling(g_ui.chat_stack);
+        int nr = rt && gtk_widget_get_width(rt) > 0 && gtk_widget_get_width(rt) < 1200;
+        gtk_widget_set_hexpand(g_ui.chat_stack, nr); if (p) gtk_widget_set_visible(p, !nr); gtk_widget_set_visible(g_ui.chat_stack, TRUE);
+    }
 }
 GtkWidget *ui_build_contact_info_view(void) {
     GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);

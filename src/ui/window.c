@@ -58,9 +58,10 @@ static void on_activate(GtkApplication *app, gpointer data) {
     gtk_paned_set_resize_start_child(GTK_PANED(paned), FALSE); gtk_paned_set_shrink_start_child(GTK_PANED(paned), FALSE);
     GtkWidget *chat_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0); gtk_widget_set_hexpand(chat_col, TRUE); gtk_widget_set_vexpand(chat_col, TRUE);
     gtk_box_append(GTK_BOX(chat_col), ui_build_chat_header()); gtk_box_append(GTK_BOX(chat_col), ui_build_chat_view()); gtk_box_append(GTK_BOX(chat_col), ui_build_composer()); ui_attach_drop_target(chat_col);
-    GtkWidget *chat_st = gtk_stack_new(); gtk_widget_set_hexpand(chat_st, TRUE); gtk_widget_set_vexpand(chat_st, TRUE);
-    gtk_stack_add_named(GTK_STACK(chat_st), chat_col, "chat"); gtk_stack_add_named(GTK_STACK(chat_st), ui_build_contact_info_view(), "contact_info");
-    g_ui.chat_stack = chat_st; gtk_paned_set_end_child(GTK_PANED(paned), chat_st);
+    GtkWidget *chat_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), *ci = ui_build_contact_info_view();
+    gtk_widget_set_hexpand(chat_row, TRUE); gtk_widget_set_vexpand(chat_row, TRUE); gtk_widget_set_visible(ci, FALSE);
+    gtk_box_append(GTK_BOX(chat_row), chat_col); gtk_box_append(GTK_BOX(chat_row), ci);
+    g_ui.chat_stack = ci; gtk_paned_set_end_child(GTK_PANED(paned), chat_row);
     GtkWidget *stack = gtk_stack_new(); gtk_widget_set_vexpand(stack, TRUE);
     gtk_stack_add_named(GTK_STACK(stack), ui_build_auth_view(), "auth");
     gtk_stack_add_named(GTK_STACK(stack), ui_build_loading_view(), "loading");
