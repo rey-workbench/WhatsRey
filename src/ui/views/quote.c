@@ -66,23 +66,19 @@ GtkWidget *ui_make_quote_card(const wa_chat_msg_t *m, const wa_chat_msg_t *msgs,
     gtk_box_append(GTK_BOX(pr), lt); gtk_box_append(GTK_BOX(vb), pr);
     gtk_box_append(GTK_BOX(card), vb);
     if (is_img && thumb && g_file_test(thumb, G_FILE_TEST_EXISTS)) {
-        GdkTexture *tex = ui_peek_thumb_tex(thumb);
-        if (!tex) tex = ui_load_thumb_tex(thumb, 330, 330);
-        if (tex) {
-            GtkWidget *pic = gtk_image_new_from_paintable(GDK_PAINTABLE(tex)); gtk_image_set_pixel_size(GTK_IMAGE(pic), 52);
-            gtk_widget_add_css_class(pic, "quote-thumb"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN); gtk_box_append(GTK_BOX(card), pic);
-        }
+        GdkTexture *tex = ui_peek_thumb_tex(thumb); if (!tex) tex = ui_load_thumb_tex(thumb, 330, 330);
+        if (tex) { GtkWidget *pic = gtk_image_new_from_paintable(GDK_PAINTABLE(tex)); gtk_image_set_pixel_size(GTK_IMAGE(pic), 52); gtk_widget_add_css_class(pic, "quote-thumb"); gtk_widget_set_overflow(pic, GTK_OVERFLOW_HIDDEN); gtk_box_append(GTK_BOX(card), pic); }
     }
-    if (target_id[0]) {
-        gtk_widget_set_cursor_from_name(card, "pointer");
-        GtkGesture *gc = gtk_gesture_click_new();
-        g_signal_connect_data(gc, "released", G_CALLBACK(on_quote_click), strdup(target_id), free_qid, 0);
-        gtk_widget_add_controller(card, GTK_EVENT_CONTROLLER(gc));
-    }
+    if (target_id[0]) { gtk_widget_set_cursor_from_name(card, "pointer"); GtkGesture *gc = gtk_gesture_click_new(); g_signal_connect_data(gc, "released", G_CALLBACK(on_quote_click), strdup(target_id), free_qid, 0); gtk_widget_add_controller(card, GTK_EVENT_CONTROLLER(gc)); }
     return card;
 }
 void ui_pack_bubble_body(GtkWidget *bubble, const wa_chat_msg_t *m, GtkWidget *mw,
                          GtkWidget *lp, GtkWidget *meta, int is_doc, int is_img, int vert) {
+    if (strcmp(m->text, "[Pesan dihapus]") == 0) {
+        GtkWidget *dr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *ic = gtk_image_new_from_icon_name("action-unavailable-symbolic"), *lb = gtk_label_new("Pesan ini dihapus");
+        gtk_image_set_pixel_size(GTK_IMAGE(ic), 16); gtk_widget_add_css_class(ic, "msg-deleted"); gtk_widget_add_css_class(lb, "msg-deleted");
+        gtk_box_append(GTK_BOX(dr), ic); gtk_box_append(GTK_BOX(dr), lb); gtk_box_append(GTK_BOX(bubble), dr); gtk_box_append(GTK_BOX(bubble), meta); return;
+    }
     if (is_doc) { gtk_box_append(GTK_BOX(bubble), ui_make_doc_card(m->text + 10)); gtk_box_append(GTK_BOX(bubble), meta); return; }
     if (mw && is_img) {
         GtkWidget *iov = gtk_overlay_new(); gtk_overlay_set_child(GTK_OVERLAY(iov), mw);

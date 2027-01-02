@@ -27,7 +27,7 @@ static void on_del_choice(GtkButton *b, gpointer d) {
     if (mode > 0 && g_ui.active_jid[0]) {
         for (size_t i = 0; i < g_msel_n; ++i) {
             if (mode == 2 && g_ui.action_cb) g_ui.action_cb(g_ui.active_jid, 4, g_msel[i].id, g_msel[i].from_me, "");
-            else if (mode == 1) store_edit_msg(g_msel[i].id, "[Pesan dihapus]");
+            else if (mode == 1) store_delete_msg(g_msel[i].id);
         }
         g_msel_on = 0; g_msel_n = 0; ui_defer_render_messages();
     }
