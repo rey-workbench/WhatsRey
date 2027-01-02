@@ -1,6 +1,10 @@
 build/
+target/
 *.o
+*.a
 *.out
+*.mdb
+*.mdb-lock
 session.bin
 prekeys.bin
 adv_account.bin

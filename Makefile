@@ -9,6 +9,8 @@ include mk/platform.mk
 CFLAGS  += $(SAN)
 LDFLAGS += $(SAN)
 
+CARGO   := $(shell command -v cargo 2>/dev/null || echo $(HOME)/.cargo/bin/cargo)
+RUST_LIB := crates/whatsrey-core/target/release/libwhatsrey_core.a
 CORE_SRCS   := $(shell find src/net src/proto src/crypto src/store -name '*.c' | sort)
 WA_SRCS     := $(shell find src/wa -name '*.c' | sort)
 UI_SRCS     := $(shell find src/ui -name '*.c' | sort)
@@ -54,13 +56,16 @@ run:
 		fi; sleep 1; \
 	done'
 
-$(BUILD)/whatsrey$(EXE): $(OBJS)
+$(RUST_LIB): $(shell find crates/whatsrey-core/src -name '*.rs') crates/whatsrey-core/Cargo.toml
+	$(CARGO) build --release --manifest-path crates/whatsrey-core/Cargo.toml
+
+$(BUILD)/whatsrey$(EXE): $(OBJS) $(RUST_LIB)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(APP_LDFLAGS) $(LDFLAGS) $(GTK_LIB)
-$(BUILD)/test_unit$(EXE): $(UNIT_OBJS)
+$(BUILD)/test_unit$(EXE): $(UNIT_OBJS) $(RUST_LIB)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-$(BUILD)/test_integration$(EXE): $(INT_OBJS)
+$(BUILD)/test_integration$(EXE): $(INT_OBJS) $(RUST_LIB)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-$(BUILD)/test_e2e$(EXE): $(E2E_OBJS)
+$(BUILD)/test_e2e$(EXE): $(E2E_OBJS) $(RUST_LIB)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 $(BUILD)/ui/%.o: src/ui/%.c
@@ -80,7 +85,7 @@ test-e2e: $(BUILD)/test_e2e$(EXE)
 	sh tests/run-isolated.sh ./$(BUILD)/test_e2e$(EXE)
 test: test-unit test-integration test-e2e
 
-$(BUILD)/fuzz$(EXE): $(FUZZ_OBJS)
+$(BUILD)/fuzz$(EXE): $(FUZZ_OBJS) $(RUST_LIB)
 	@mkdir -p $(BUILD) && $(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 fuzz: $(BUILD)/fuzz$(EXE)
 	sh tests/run-isolated.sh ./$(BUILD)/fuzz$(EXE) $(or $(N),200000)
