@@ -92,8 +92,8 @@ int signal_encode_media_msg(wa_media_type_t type, const char *url, const char *d
                             uint32_t seconds, const wa_media_enc_t *enc, uint8_t **out, size_t *out_len);
 int signal_aes_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16],
                            const uint8_t *ct, size_t ct_len, uint8_t **pt_out, size_t *pt_len);
-int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const char *target_id,
-                             const char *arg, uint8_t *out, size_t cap, size_t *out_len);
+int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const char *target_id, const char *arg, uint8_t *out, size_t cap, size_t *out_len);
+int signal_encode_reply_msg(const char *remote_jid, int from_me, const char *target_id, const char *arg, const char *quoted_text, uint8_t *out, size_t cap, size_t *out_len);
 int signal_extract_msg_action(const uint8_t *pb, size_t len, int *act_out, char *target_id,
                               size_t tid_cap, char *arg, size_t arg_cap);
 

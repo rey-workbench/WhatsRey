@@ -60,6 +60,19 @@ void store_del_msg_kv(const wa_chat_msg_t *m) {
     kv_del(k);
 }
 
+void store_delete_msg(const char *msg_id) {
+    if (!msg_id || !msg_id[0]) return;
+    pthread_mutex_lock(&g_store_mu);
+    for (size_t i = g_msg_count; i > 0; --i) {
+        if (g_msgs[i - 1].id[0] && strcmp(g_msgs[i - 1].id, msg_id) == 0) {
+            store_del_msg_kv(&g_msgs[i - 1]);
+            if (i < g_msg_count) memmove(&g_msgs[i - 1], &g_msgs[i], (g_msg_count - i) * sizeof(*g_msgs));
+            g_msg_count--; break;
+        }
+    }
+    pthread_mutex_unlock(&g_store_mu);
+}
+
 int store_unpack_msg(const char *jid, const uint8_t *buf, size_t len, wa_chat_msg_t *m) {
     if (!jid || !buf || len < 10 || !m) return -1;
     memset(m, 0, sizeof(*m));

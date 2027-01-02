@@ -44,7 +44,7 @@ extern ui_app_t g_ui;
 static inline const char *ui_resolve_jid(const char *j) { return (g_ui.resolve_jid_cb && j) ? g_ui.resolve_jid_cb(j) : j; }
 
 void ui_apply_theme(void); void ui_apply_light_css(void); int ui_is_light_mode(void); void ui_set_light_mode(int on); void ui_redraw_chat_bg(void);
-GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_menu(void); GtkWidget *ui_build_settings_sub(void); void ui_open_settings_sub(int page); void ui_settings_notif_fill(GtkWidget *box); void ui_draft_save(const char *jid, const char *txt); int ui_draft_load(const char *jid, char *out, size_t cap); int ui_pin_is(const char *jid); void ui_pin_toggle(const char *jid); int ui_star_is(const char *msg_id); void ui_star_toggle(const char *msg_id); int ui_cfg_flag_get(const char *key, int def_val); void ui_cfg_flag_set(const char *key, int val); GtkWidget *ui_maybe_link_preview(const char *text); int ui_msel_active(void); void ui_msel_add_check(GtkWidget *row, const char *msg_id, int from_me); void ui_msel_toggle(void); GtkWidget *ui_build_settings_view(void); GtkWidget *ui_build_sidebar_menu(void); GtkWidget *ui_build_chat_menu(void); void ui_attach_contact_rclick(GtkWidget *row); GtkWidget *ui_build_contact_info_view(void); void ui_open_contact_info(const char *jid); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
+GtkWidget *ui_build_auth_view(void); GtkWidget *ui_build_loading_view(void); GtkWidget *ui_build_lock_view(void); GtkWidget *ui_build_settings_menu(void); GtkWidget *ui_build_settings_sub(void); void ui_open_settings_sub(int page); void ui_settings_notif_fill(GtkWidget *box); void ui_draft_save(const char *jid, const char *txt); int ui_draft_load(const char *jid, char *out, size_t cap); int ui_pin_is(const char *jid); void ui_pin_toggle(const char *jid); int ui_star_is(const char *msg_id); void ui_star_toggle(const char *msg_id); int ui_cfg_flag_get(const char *key, int def_val); void ui_cfg_flag_set(const char *key, int val); GtkWidget *ui_maybe_link_preview(const char *text); int ui_msel_active(void); void ui_msel_add_check(GtkWidget *row, const char *msg_id, int from_me); void ui_msel_toggle(void); void ui_show_delete_dialog(const char *single_id, int single_from_me); GtkWidget *ui_build_settings_view(void); GtkWidget *ui_build_sidebar_menu(void); GtkWidget *ui_build_chat_menu(void); void ui_attach_contact_rclick(GtkWidget *row); GtkWidget *ui_build_contact_info_view(void); void ui_open_contact_info(const char *jid); void ui_privacy_init(GtkWidget *win); void ui_privacy_save(void); uint8_t *ui_privacy_flags(void); int ui_privacy_has_pass(void); void ui_privacy_set_pass(const char *pw); void ui_privacy_toggle_all(void); int ui_privacy_is_locked(void); void ui_privacy_lock(void);
 GtkWidget *ui_build_rail(void);
 GtkWidget *ui_build_sidebar(void); GtkWidget *ui_build_new_chat_view(void); void ui_open_new_chat(void);
 GtkWidget *ui_build_calls_view(void); GtkWidget *ui_build_status_view(void); void ui_refresh_calls(void); void ui_refresh_status(void);
@@ -53,7 +53,7 @@ GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_make_doc_card(const char *raw);
-GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m);
+GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m); GtkWidget *ui_make_quote_card(const wa_chat_msg_t *m, const wa_chat_msg_t *msgs, size_t n); void ui_pack_bubble_body(GtkWidget *b, const wa_chat_msg_t *m, GtkWidget *mw, GtkWidget *lp, GtkWidget *meta, int doc, int img, int vert);
 GtkWidget *ui_make_msg_label(const char *text); GtkWidget *ui_make_msg_body(const char *text); void ui_set_formatted_text(GtkLabel *lbl, const char *text, int links); GtkWidget *ui_make_sender_label(const char *sender); GtkWidget *ui_make_sender_avatar(const char *sender);
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m);
 void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview);
@@ -79,7 +79,7 @@ void ui_format_jid(const char *jid, char *out, size_t cap);
 void ui_fmt_contact_time(int64_t ts, char *out, size_t cap);
 void ui_render_contacts(void); const char *ui_contact_preview(const wa_contact_t *c, int *st, int *typ, const char **ico);
 void ui_render_search_results(void);
-void ui_render_messages(void);
+void ui_render_messages(void); void ui_defer_render_messages(void); void ui_expand_chat_limit(void);
 void ui_update_chat_header(void);
 void ui_select_chat(const char *jid);
 

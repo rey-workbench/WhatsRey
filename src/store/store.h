@@ -59,7 +59,7 @@ void store_add_message_ex(const char *jid, const char *id, int from_me, int64_t 
 void store_set_msg_extra(const char *msg_id, const char *media_path, const char *quoted);
 void store_set_msg_sender(const char *msg_id, const char *sender);
 void store_set_msg_reaction(const char *msg_id, const char *emoji);
-void store_edit_msg(const char *msg_id, const char *new_text);
+void store_edit_msg(const char *msg_id, const char *new_text); void store_delete_msg(const char *msg_id);
 int store_update_msg_status(const char *msg_id, int status);
 int store_get_last_msg_status(const char *jid);
 size_t store_get_unread_ids(const char *jid, char out[][64], size_t max_out);
