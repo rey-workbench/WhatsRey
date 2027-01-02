@@ -19,7 +19,7 @@ int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const
     if (act == 1) {
         pb_write_string(&sb, 1, "");
         if (target_id) pb_write_string(&cb, 1, target_id);
-        if (!from_me && remote_jid) pb_write_string(&cb, 2, remote_jid);
+        if (remote_jid && remote_jid[0]) pb_write_string(&cb, 2, remote_jid);
         pb_write_bytes(&cb, 3, sb.data, sb.len);
         if (arg) pb_write_string(&ib, 1, arg);
         pb_write_bytes(&ib, 17, cb.data, cb.len);
@@ -35,7 +35,8 @@ int signal_encode_action_msg(int act, const char *remote_jid, int from_me, const
         if (act == 3 && arg) { pb_write_string(&sb, 1, arg); pb_write_bytes(&ib, 14, sb.data, sb.len); }
         pb_write_bytes(&ob, 12, ib.data, ib.len);
     } else rc = -1;
-    if (rc == 0 && ob.len <= cap) { memcpy(out, ob.data, ob.len); *out_len = ob.len; } else rc = -1;
+    uint8_t pad = 0x01;
+    if (rc == 0 && pb_buf_append(&ob, &pad, 1) == 0 && ob.len <= cap) { memcpy(out, ob.data, ob.len); *out_len = ob.len; } else rc = -1;
     pb_buf_free(&kb); pb_buf_free(&ib); pb_buf_free(&sb); pb_buf_free(&ob); pb_buf_free(&cb);
     return rc;
 }

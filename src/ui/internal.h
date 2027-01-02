@@ -53,7 +53,7 @@ GtkWidget *ui_build_chat_header(void);
 GtkWidget *ui_build_chat_bg(void);
 GtkWidget *ui_make_tick_widget(int status);
 GtkWidget *ui_make_doc_card(const char *raw);
-GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m);
+GtkWidget *ui_make_media_widget(const wa_chat_msg_t *m); GtkWidget *ui_make_quote_card(const wa_chat_msg_t *m, const wa_chat_msg_t *msgs, size_t n); void ui_pack_bubble_body(GtkWidget *b, const wa_chat_msg_t *m, GtkWidget *mw, GtkWidget *lp, GtkWidget *meta, int doc, int img, int vert);
 GtkWidget *ui_make_msg_label(const char *text); GtkWidget *ui_make_msg_body(const char *text); void ui_set_formatted_text(GtkLabel *lbl, const char *text, int links); GtkWidget *ui_make_sender_label(const char *sender); GtkWidget *ui_make_sender_avatar(const char *sender);
 GtkWidget *ui_wrap_bubble_hover(GtkWidget *bubble, const wa_chat_msg_t *m);
 void ui_set_composer_mode(int mode, const char *msg_id, int from_me, const char *preview);
