@@ -9,7 +9,7 @@ static void on_act_click(GtkButton *btn, gpointer data) {
     act_ctx_t *c = data; if (c->pop) gtk_popover_popdown(GTK_POPOVER(c->pop));
     if (c->act == 99) { gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(btn)), c->text); return; }
     if (c->act == 98) { ui_star_toggle(c->id); ui_defer_render_messages(); return; }
-    if (c->act == 1 || c->act == 3) ui_set_composer_mode(c->act, c->id, c->from_me, c->text);
+    if (c->act == 4) { ui_show_delete_dialog(c->id, c->from_me); return; } else if (c->act == 1 || c->act == 3) ui_set_composer_mode(c->act, c->id, c->from_me, c->text);
     else if (g_ui.action_cb && g_ui.active_jid[0])
         g_ui.action_cb(g_ui.active_jid, c->act, c->id, c->from_me, c->emoji);
 }

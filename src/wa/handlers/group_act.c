@@ -30,6 +30,7 @@ void wa_send_group_action(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *
     wa_node_t *msg = wa_node_new("message");
     wa_node_set_attr(msg, "id", msg_id); wa_node_set_attr(msg, "to", group_jid);
     wa_node_set_attr(msg, "type", act == 2 ? "reaction" : "text");
+    if (act == 3 || act == 4) wa_node_set_attr(msg, "edit", act == 4 ? "7" : "1");
     wa_node_t *enc = wa_make_bin_node("enc", ct, ct_len); free(ct);
     wa_node_set_attr(enc, "v", "2"); wa_node_set_attr(enc, "type", "skmsg");
     wa_node_add_child(msg, enc);
