@@ -27,13 +27,14 @@ use session::WaSession;
 
 #[derive(Debug, Clone)]
 pub enum WaEvent { State(String, String), Qr(String), Refresh }
-
 #[derive(Debug, Clone)]
 pub enum UiCmd {
     SendText { jid: String, id: String, text: String, quoted: Option<String> },
     React { jid: String, target_id: String, from_me: bool, emoji: String },
     Revoke { jid: String, target_id: String, from_me: bool },
     Block { jid: String, block: bool },
+    ChatState { jid: String, composing: bool },
+    ReadReceipt { jid: String, ids: Vec<String> },
     Reset,
 }
 
@@ -74,6 +75,8 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
                     UiCmd::React { jid, target_id, from_me, emoji } => tx::send_reaction(&mut tr, &sess, &jid, &format!("R{target_id}"), &target_id, from_me, &emoji),
                     UiCmd::Revoke { jid, target_id, from_me } => tx::send_revoke(&mut tr, &sess, &jid, &format!("D{target_id}"), &target_id, from_me),
                     UiCmd::Block { jid, block } => tx::send_block(&mut tr, &jid, block),
+                    UiCmd::ChatState { jid, composing } => state::send_chatstate(&mut tr, &jid, composing),
+                    UiCmd::ReadReceipt { jid, ids } => state::send_read_receipt(&mut tr, &jid, &ids),
                     UiCmd::Reset => { WaSession::clear(); let _ = ev_tx.send(WaEvent::State("AUTH".into(), String::new())); break 'conn; }
                 }
             }

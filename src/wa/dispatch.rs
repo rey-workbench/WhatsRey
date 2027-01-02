@@ -20,6 +20,8 @@ fn on_success(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev_tx: &Se
     let _ = tr.send(&encode(&act));
     let pr = Node::new("presence").with_attr("type", "available").with_attr("name", APP_NAME);
     let _ = tr.send(&encode(&pr));
+    media::request_media_conn(tr);
+    appstate::request_sync(tr);
     let _ = ev_tx.send(WaEvent::State("CONNECTED".into(), format!("{}@s.whatsapp.net", sess.username)));
     let _ = ev_tx.send(WaEvent::Refresh);
 }

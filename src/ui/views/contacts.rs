@@ -5,8 +5,7 @@ use crate::ui::state::{FilterMode, SharedUi};
 
 pub fn fmt_time(ts: i64) -> String {
     if ts <= 0 { return String::new(); }
-    let secs = (ts % 86400 + 86400) % 86400;
-    format!("{:02}:{:02}", secs / 3600, (secs % 3600) / 60)
+    gtk4::glib::DateTime::from_unix_local(ts).ok().and_then(|d| d.format("%H:%M").ok()).map(|s| s.to_string()).unwrap_or_default()
 }
 
 pub fn display_name(c: &Contact) -> String {

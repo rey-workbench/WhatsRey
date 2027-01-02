@@ -1,0 +1,148 @@
+Command exited with code 0.
+
+Command output:
+=== crypto/noise (7 files, 29 fns) ===
+  src/crypto/noise/dh.c: noise_sha512_raw, noise_x25519_keygen, noise_x25519_dh, noise_hkdf_sha256
+  src/crypto/noise/ed_math.c: ed_pt_init, ed_pt_free, ed_bn_from_le, ed_bn_to_le, ed_add (s), ed_scalarmult, ed_encode_point, ed_init_params
+  src/crypto/noise/frame.c: noise_send_wa_frame, noise_recv_wa_frame, noise_send, noise_recv
+  src/crypto/noise/gcm.c: make_iv (s), noise_aes_gcm_encrypt, noise_aes_gcm_decrypt
+  src/crypto/noise/handshake.c: noise_handshake
+  src/crypto/noise/state.c: noise_init, noise_authenticate, noise_mix_key, noise_encrypt_and_hash, noise_decrypt_and_hash, noise_finish_init, noise_free
+  src/crypto/noise/xeddsa.c: noise_xeddsa_ed_pubkey, noise_xeddsa_sign
+=== crypto/signal (13 files, 44 fns) ===
+  src/crypto/signal/actions.c: wr_key (s), signal_encode_action_msg, parse_key_id (s), signal_extract_msg_action
+  src/crypto/signal/cbc.c: sig_aes_cbc_encrypt, signal_aes_cbc_decrypt, signal_decrypt_media
+  src/crypto/signal/decrypt.c: parse_signal_msg_pb (s), signal_decrypt_msg
+  src/crypto/signal/encrypt.c: signal_encrypt
+  src/crypto/signal/history.c: parse_hist_notif_pb (s), find_hist_in_proto_msg (s), extract_hist_from_msg (s), signal_extract_history_notif
+  src/crypto/signal/kdf.c: sig_strip_05, sig_hmac_sha256_v, signal_hkdf_info, sig_chain_step, sig_compute_mac
+  src/crypto/signal/media_dec.c: cp_str (s), cp_url_path (s), parse_media_inner (s), scan_media_pb (s), signal_extract_media_msg_raw, signal_extract_media_msg
+  src/crypto/signal/media_enc.c: sha256_buf (s), detect_img_dim (s), signal_encrypt_media
+  src/crypto/signal/media_pb.c: write_u64 (s), signal_encode_media_msg
+  src/crypto/signal/outbound.c: signal_init_outbound
+  src/crypto/signal/pkmsg.c: signal_decrypt_pkmsg
+  src/crypto/signal/sender_key.c: sk_step (s), signal_sk_keygen, signal_sk_encode_dist, parse_sk_fields (s), signal_sk_parse_dist, signal_sk_encrypt, signal_sk_decrypt
+  src/crypto/signal/text.c: signal_encode_text_msg, decode_msg_pb (s), signal_decode_msg_pb_raw, signal_decode_text_msg, signal_extract_device_sent_jid
+=== main.c (1 files, 2 fns) ===
+  src/main.c: cli_on_state (s), main
+=== net (5 files, 17 fns) ===
+  src/net/http.c: http_do (s), tls_http_get, tls_http_post, tls_http_fetch_wa_ver
+  src/net/socket.c: start_winsock (s), net_socket_close, set_timeout (s), net_socket_clear_recv_timeout, net_socket_connect
+  src/net/tls.c: net_has_crlf, net_ssl_read_exact, net_ssl_write_exact, net_tcp_tls_connect, ws_tls_close
+  src/net/ws_client.c: ws_tls_connect, ws_tls_send_frame
+  src/net/ws_frame.c: ws_tls_recv_frame
+=== proto/protobuf (6 files, 29 fns) ===
+  src/proto/protobuf/adv.c: pb_decode_adv_hmac, pb_decode_adv_signed, pb_decode_adv_key_index, pb_encode_adv_signed_reply
+  src/proto/protobuf/handshake.c: pb_encode_client_hello, pb_encode_client_finish, parse_server_hello_inner (s), pb_decode_server_hello, wa_server_hello_free
+  src/proto/protobuf/payload_login.c: pb_build_ua_webinfo, pb_encode_client_payload_login
+  src/proto/protobuf/payload_reg.c: pb_encode_client_payload_reg
+  src/proto/protobuf/wire.c: pb_buf_init, pb_buf_free, pb_buf_append, pb_write_varint, pb_write_tag, pb_write_u32, pb_write_bool, pb_write_bytes, pb_write_string, pb_read_varint, pb_skip_field, pb_write_be32, pb_write_be24
+  src/proto/protobuf/wire_read.c: pb_write_u64, pb_read_tag, pb_read_sub, pb_read_str
+=== proto/wabinary (6 files, 30 fns) ===
+  src/proto/wabinary/decode_node.c: read_list_size (s), decode_node (s), wa_node_decode
+  src/proto/wabinary/decode_prim.c: wab_rd_u8, wab_rd_u16, wab_rd_u20, wab_rd_u32, wab_rd_bytes, unpack_ch (s), wab_read_packed8
+  src/proto/wabinary/decode_str.c: wab_read_string
+  src/proto/wabinary/encode.c: wr_bytes (s), wr_u8 (s), wr_binary (s), wr_string (s), wr_list_header (s), encode_node (s), wa_node_encode
+  src/proto/wabinary/node.c: *wab_xstrdup, *wa_node_new, wa_node_free, wa_node_set_attr, wa_node_add_child, *wa_node_get_attr, *wa_node_find_child, wa_node_dump
+  src/proto/wabinary/tokens.c: *wab_get_single_token, *wab_get_double_token, wab_find_single_token, wab_find_double_token
+=== store/chat (8 files, 48 fns) ===
+  src/store/chat/actions.c: *find_msg_locked (s), store_set_msg_extra, store_set_msg_sender, store_set_msg_reaction, store_edit_msg, store_update_msg_status, store_get_unread_ids, store_get_last_msg_status
+  src/store/chat/book.c: book_load (s), store_book_put, store_book_flush, *store_book_get, store_get_book
+  src/store/chat/contacts.c: store_begin_batch, store_end_batch, store_flatten_preview, *store_find_or_add_locked, store_upsert_contact, store_update_contact_name, store_get_contact_name, store_mark_read, store_inc_unread, store_get_contacts
+  src/store/chat/io.c: store_jid_path, store_save_locked, store_flush, load_c_cb (s), load_m_cb (s), migrate_legacy_blob (s), store_init
+  src/store/chat/merge.c: store_merge_jid
+  src/store/chat/messages.c: ci_substr (s), store_add_message_ex, store_add_message, store_get_messages, store_search_messages, store_clear
+  src/store/chat/pack.c: fnv32 (s), make_msg_key (s), put_s (s), get_s (s), store_put_contact_kv, store_put_msg_kv, store_del_msg_kv, store_unpack_msg
+  src/store/chat/presence.c: strip_dev (s), store_set_presence, store_get_presence
+=== store/db (4 files, 17 fns) ===
+  src/store/db/file.c: store_ensure_contacts_locked, store_ensure_msgs_locked, *store_open_private (s), store_commit_file (s), store_write_atomic
+  src/store/db/lmdb.c: begin_tx (s), kv_get, kv_get_alloc, kv_put, kv_del, kv_del_prefix, kv_scan_prefix
+  src/store/db/log.c: wa_log_set_sink, wa_logf
+  src/store/db/path.c: make_private_dir (s), init_data_dir (s), store_path
+=== store/session (2 files, 14 fns) ===
+  src/store/session/io.c: norm_sig_jid (s), session_load, session_save, session_load_sig, session_save_sig, session_del_sig, session_load_adv_acc, session_save_adv_acc, sk_key (s), session_load_sk, session_save_sk
+  src/store/session/prekeys.c: session_save_prekeys, session_load_or_init_prekeys, session_clear
+=== ui (5 files, 32 fns) ===
+  src/ui/actions.c: gtk_warn_writer (s), ui_install_log_filter, ui_on_reset_session, ui_on_toggle_add, ui_on_toggle_logs, ui_on_add_chat, ui_on_search_changed, ui_on_search_icon, ui_on_filter_chip, ui_on_row_selected, trigger_send (s), ui_on_send_btn, ui_on_draw_qr
+  src/ui/events.c: ui_gtk_set_send_cb, ui_gtk_set_lookup_cb, ui_gtk_set_presence_cb, ui_gtk_set_chatstate_cb, ui_gtk_set_pair_code_cb, on_sync_pulse (s), set_sync_loading (s), on_idle_msg (s), post_msg (s), ui_gtk_set_state, ui_gtk_log, ui_gtk_refresh_chats
+  src/ui/theme.c: ui_apply_theme
+  src/ui/theme_light.c: on_widget_realize (s), ui_apply_light_css
+  src/ui/window.c: *build_logs_drawer (s), on_win_focus (s), on_activate (s), ui_gtk_run
+=== ui/views (39 files, 294 fns) ===
+  src/ui/views/attach.c: normalize_img_to_jpg (s), ui_open_media_file, on_picked (s), open_picker (s), on_pick_doc (s), on_pick_img (s), on_pick_aud (s), *make_item (s), *ui_build_attach_popover
+  src/ui/views/auth.c: *make_step (s), on_toggle_phone (s), on_send_phone (s), *ui_build_auth_view
+  src/ui/views/avatar.c: *load_scaled_tex (s), *load_cached_tex (s), *ui_peek_thumb_tex, *ui_load_thumb_tex, ui_format_jid, *ui_make_avatar
+  src/ui/views/bubble.c: *ui_make_doc_card, free_str (s), on_zoom_img (s), load_img_idle (s), *ui_make_media_widget, ui_set_composer_mode
+  src/ui/views/chat_bg.c: draw_tile (s), ui_redraw_chat_bg, on_draw_chat_bg (s), *ui_build_chat_bg, on_draw_tick (s), *ui_make_tick_widget
+  src/ui/views/chat_header.c: on_hdr_info (s), on_hdr_call (s), on_hdr_search (s), *hdr_icon_btn (s), fmt_presence (s), *ui_build_chat_header, ui_update_chat_header
+  src/ui/views/chat_prefs.c: mk_key (s), ui_draft_save, ui_draft_load, ui_pin_is, ui_pin_toggle, ui_star_is, ui_star_toggle, ui_cfg_flag_get, ui_cfg_flag_set
+  src/ui/views/chat_scroll.c: ui_scroll_chat_bottom, on_vadj_changed (s), on_scroll_down_clicked (s), ui_attach_scroll_fab, *ui_build_chat_view, on_typ_expire (s), *ui_contact_preview, on_read_more (s), *ui_make_msg_body
+  src/ui/views/chat_view.c: fmt_date_pill (s), on_load_more (s), fnv_str (s), hash_chat_msgs (s), ui_render_messages
+  src/ui/views/composer.c: on_tv_key (s), on_msg_changed (s), on_cancel_reply (s), *ui_build_composer
+  src/ui/views/contact_info.c: on_ci_close (s), on_ci_call (s), on_ci_search (s), on_ci_close_chat (s), *mk_act_pill (s), add_info_row (s), ui_open_contact_info, *ui_build_contact_info_view
+  src/ui/views/contacts.c: clear_lb (s), ui_fmt_contact_time, hash_row (s), fmt_row_fields (s), set_unread_lbl (s), set_row_preview (s), ui_render_contacts
+  src/ui/views/drop_paste.c: open_first_file (s), on_drop (s), on_paste_tex (s), on_paste_files (s), ui_try_paste_media, ui_attach_drop_target, wrap_sel (s), ui_composer_shortcut
+  src/ui/views/emoji.c: load_emojis (s), on_em_pick (s), add_em_btn (s), render_grid (s), on_tab_click (s), on_em_search (s), on_em_map (s), *ui_build_emoji_popover
+  src/ui/views/format.c: resolve_mention_jid (s), on_mention_link (s), append_esc (s), *fmt_tag (s), ui_set_formatted_text, *ui_make_msg_label
+  src/ui/views/group_sender.c: hash_str (s), extract_digits (s), *ui_make_sender_label, *ui_make_sender_avatar, resolve_disp (s), ui_format_notif
+  src/ui/views/header_menus.c: *mk_pop_item (s), *mk_sep (s), on_m_settings (s), on_m_addons (s), on_m_close_chat (s), on_m_mark_read (s), on_m_info (s), on_m_msel (s), on_m_focus_search (s), *ui_build_sidebar_menu, *ui_build_chat_menu, on_row_rc_read (s), on_row_rc_pin (s), on_row_rc_info (s), on_row_rclick_pop (s), ui_attach_contact_rclick
+  src/ui/views/image_viewer.c: apply_zoom (s), on_zin (s), on_zout (s), on_zfit (s), on_close (s), on_save (s), on_fs (s), on_key (s), *mk_btn (s), ui_show_image_viewer
+  src/ui/views/link_preview.c: *og_worker (s), *ui_maybe_link_preview
+  src/ui/views/loading.c: rrect (s), draw_bubble (s), on_draw_hero (s), *ui_build_loading_view
+  src/ui/views/media_player.c: on_aud_free (s), on_aud_state (s), on_aud_time (s), on_aud_ended (s), on_aud_toggle (s), *ui_make_audio_player, ui_duck_internal_audio
+  src/ui/views/media_preview.c: is_image_ext (s), on_prev_close (s), on_prev_send (s), ui_show_media_preview
+  src/ui/views/media_ui.c: draw_rec_wave (s), on_rec_tick (s), stop_rec (s), on_rec_cancel (s), on_rec_send (s), *ui_build_rec_bar, ui_on_voice_clicked
+  src/ui/views/media_ui_win.c: on_rec_tick (s), stop_rec (s), on_rec_cancel (s), on_rec_send (s), *ui_build_rec_bar, ui_on_voice_clicked
+  src/ui/views/msg_actions.c: on_act_click (s), free_ctx (s), add_act_item (s), *make_react_card (s), ensure_popovers (s), on_row_rclick (s), on_row_enter (s), on_row_leave (s), *make_icon_mbtn (s), *ui_wrap_bubble_hover
+  src/ui/views/multi_select.c: ui_msel_active, on_chk_toggled (s), free_item (s), ui_msel_add_check, ui_msel_toggle
+  src/ui/views/new_chat.c: cmp_contact_name (s), on_nc_back (s), open_jid_and_close (s), on_nc_activate (s), on_nc_focus_ent (s), on_nc_row (s), *make_nc_action (s), populate_nc (s), on_nc_changed (s), ui_open_new_chat, *ui_build_new_chat_view
+  src/ui/views/notif_sound.c: msleep (s), set_vol (s), wp_get_vol (s), collect_wp (s), collect_pa (s), apply_k (s), *duck_thread (s), play_snd_cb (s), on_notif_ended (s), ui_play_notif_sound
+  src/ui/views/privacy.c: hash_pass (s), ui_privacy_apply, ui_privacy_save, *ui_privacy_flags, ui_privacy_has_pass, ui_is_light_mode, ui_set_light_mode, ui_privacy_set_pass, ui_privacy_toggle_all, ui_privacy_is_locked, ui_privacy_lock, on_unlock (s), *ui_build_lock_view, ui_privacy_init
+  src/ui/views/privacy_ui.c: on_light_chg (s), on_sw_chg (s), on_toggle_all_btn (s), on_save_pw (s), on_lock_now (s), *mk_sec (s), *mk_sw_row (s), on_addons_back (s), *ui_build_settings_view
+  src/ui/views/rail.c: *make_rail_btn (s), set_rail_active (s), switch_side (s), on_chat_tab (s), on_call_tab (s), on_status_tab (s), on_chan_tab (s), on_grp_tab (s), on_set_tab (s), on_lock_btn (s), *ui_build_rail, ui_on_key_pressed
+  src/ui/views/search.c: *highlight_markup (s), add_section_header (s), add_result_row (s), ui_render_search_results
+  src/ui/views/settings_menu.c: on_open_addons (s), on_open_sub (s), on_set_search (s), *make_set_item (s), *ui_build_settings_menu
+  src/ui/views/settings_notif.c: on_toggle (s), add_row (s), on_test (s), ui_settings_notif_fill
+  src/ui/views/settings_sub.c: on_sub_back (s), clear_vbox (s), on_test_notif (s), add_nav_row (s), on_notif_sw (s), add_sw_row (s), add_key_row (s), ui_open_settings_sub, *ui_build_settings_sub
+  src/ui/views/side_panels.c: clear_box (s), on_panel_row (s), *make_item_row (s), append_empty (s), ui_refresh_calls, ui_refresh_status, on_panel_act (s), *make_panel_shell (s), populate_jid_panel (s), ui_refresh_channels, *ui_build_calls_view, *ui_build_channels_view
+  src/ui/views/sidebar.c: on_lb_press (s), *make_chip (s), *ui_build_sidebar, focus_composer_idle (s), ui_select_chat
+  src/ui/views/video_pipe.c: on_vid_frame (s), read_exact (s), read_ppm_hdr (s), ui_vid_read_frame, devnull (s), ui_vid_spawn, on_poster_done (s), *poster_thr (s), ui_vid_poster_async
+  src/ui/views/video_player.c: on_vid_eof (s), *vid_reader (s), stop_vid (s), on_vid_free (s), start_vid (s), on_play (s), on_mute (s), on_fs (s), *make_vid_view (s), *ui_make_video_player, *ui_make_video_player
+=== wa/appstate (3 files, 12 fns) ===
+  src/wa/appstate/keys.c: as_read_inner, wa_handle_appstate_msg, wa_request_appstate_sync
+  src/wa/appstate/store.c: as_load_keys (s), as_save_keys, as_key_count, *as_find_key, as_put_key
+  src/wa/appstate/sync.c: parse_contact_action (s), process_syncd_record (s), process_blob (s), wa_handle_appstate_iq
+=== wa/core (7 files, 43 fns) ===
+  src/wa/core/dispatch.c: handle_success (s), handle_stanza_ack (s), wa_handle_node
+  src/wa/core/events.c: wa_set_events, wa_emit_state, wa_emit_qr, wa_emit_refresh, wa_emit_notify, wa_rand_u32, wa_send_node, *wa_make_bin_node, *wa_make_enc_to_node, wa_send_ping
+  src/wa/core/loop.c: init_wake_pipe (s), wa_wake_loop, wa_wake_loop, wa_request_reset, wa_run_event_loop
+  src/wa/core/outbox.c: queue_slot (s), enqueue_msg (s), wa_on_ui_send, wa_on_ui_action, wa_on_ui_send_media, wa_on_ui_lookup, wa_on_ui_pp, wa_on_ui_presence, wa_on_ui_read, wa_on_ui_pair_code, wa_on_ui_chatstate, wa_process_outbox
+  src/wa/core/prefetch.c: wa_prefetch_pending, wa_prefetch_start, wa_prefetch_tick
+  src/wa/core/updater.c: parse_ver (s), is_newer (s), find_dl_url (s), verify_sha (s), apply_pkg (s), *updater_thread (s), wa_updater_start
+  src/wa/core/worker.c: build_handshake_payload (s), init_new_session (s), *wa_worker
+=== wa/handlers (14 files, 55 fns) ===
+  src/wa/handlers/devices.c: md_load (s), wa_md_set_devices, wa_md_add_device, wa_md_get_devices, wa_md_ensure_self, append_self_fanout (s), wa_md_fetch_devs, wa_md_append_fanout
+  src/wa/handlers/extras.c: wa_send_status_text, wa_send_community_subgroups, wa_send_newsletter_follow
+  src/wa/handlers/group.c: queue_grp_pending (s), collect_targets (s), send_group_now (s), wa_send_group_text, wa_group_flush_pending
+  src/wa/handlers/group_meta.c: *wa_group_find, wa_send_group_meta, wa_handle_group_meta_iq, wa_group_get_members, wa_set_group_sender
+  src/wa/handlers/pair.c: b64_encode (s), wa_handle_pair_device, wa_handle_pair_success
+  src/wa/handlers/pair_code.c: aes_ctr_32 (s), wa_request_pairing_code, wa_handle_link_code_notif
+  src/wa/handlers/rx_call.c: wa_handle_call_node
+  src/wa/handlers/rx_iq.c: read_be_u (s), init_sig_user (s), wa_handle_getkey_result, wa_handle_usync_result
+  src/wa/handlers/rx_msg.c: notify_in (s), is_self_jid (s), handle_decrypted (s), wa_handle_incoming_message
+  src/wa/handlers/rx_pp.c: *pp_download_worker (s), wa_handle_pp_result
+  src/wa/handlers/rx_presence.c: wa_send_presence_subscribe, save_pres_both (s), wa_handle_presence_node
+  src/wa/handlers/rx_receipt.c: wa_note_tx, handle_retry_receipt (s), status_from_receipt_type (s), wa_handle_receipt_node
+  src/wa/handlers/tx_msg.c: wa_upload_prekeys, send_pb_stanza (s), send_text_id (s), wa_send_encrypted_text, wa_resend_encrypted_text, wa_send_encrypted_action
+  src/wa/handlers/tx_state.c: wa_send_read_receipts, wa_send_chatstate, wa_send_usync, wa_send_pp_req
+=== wa/history (4 files, 15 fns) ===
+  src/wa/history/conv.c: parse_msg_key (s), parse_web_msg (s), hist_parse_conversation
+  src/wa/history/lid.c: lid_load (s), strip_lid_dev (s), hist_lid_add, *hist_resolve_jid, *hist_pn_to_lid, hist_is_ignored, hist_parse_lid_mapping, wa_upsert_pushname, hist_parse_pushname
+  src/wa/history/ondemand.c: wa_send_history_ondemand
+  src/wa/history/sync.c: inflate_zlib (s), wa_process_history_sync
+=== wa/media (3 files, 12 fns) ===
+  src/wa/media/conn.c: wa_request_media_conn, wa_handle_media_conn_iq, b64url_encode (s), url_encode (s), json_get_str (s), wa_media_upload
+  src/wa/media/recv.c: run_dl_job (s), *media_dl_worker (s), wa_download_media_async
+  src/wa/media/send.c: detect_media_meta (s), *read_file_all (s), wa_send_media_file
+
+TOTAL: 693 functions

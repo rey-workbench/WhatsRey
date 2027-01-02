@@ -3,7 +3,7 @@ use gtk4::{Box as GtkBox, Button, Entry, Label, MenuButton, Orientation};
 use crate::store::chat;
 use crate::ui::state::SharedUi;
 use crate::wa::UiCmd;
-use super::{chat_view, contacts, emoji};
+use super::{attach, chat_view, contacts, emoji};
 
 pub fn clear_reply(ui: &SharedUi) {
     let mut s = ui.borrow_mut();
@@ -54,6 +54,11 @@ pub fn build_composer(ui: SharedUi) -> GtkBox {
     pill.add_css_class("wa-composer-pill");
     let attach = Button::from_icon_name("wa-attach-symbolic");
     attach.add_css_class("icon-btn"); attach.set_tooltip_text(Some("Lampirkan"));
+    let ui_a = ui.clone();
+    attach.connect_clicked(move |b| {
+        let win = b.root().and_then(|r| r.downcast::<gtk4::Window>().ok());
+        attach::open_picker(win.as_ref(), ui_a.clone());
+    });
 
     let emo_btn = MenuButton::builder().icon_name("wa-mood-symbolic").has_frame(false).build();
     emo_btn.add_css_class("icon-btn"); emo_btn.set_tooltip_text(Some("Emoji"));
@@ -66,6 +71,13 @@ pub fn build_composer(ui: SharedUi) -> GtkBox {
 
     let ui_e = ui.clone();
     entry.connect_activate(move |_| do_send(&ui_e));
+    let ui_t = ui.clone();
+    entry.connect_changed(move |e| {
+        let s = ui_t.borrow();
+        if !s.active_jid.is_empty() {
+            let _ = s.cmd_tx.send(UiCmd::ChatState { jid: s.active_jid.clone(), composing: !e.text().is_empty() });
+        }
+    });
     let ui_s = ui.clone();
     send.connect_clicked(move |_| do_send(&ui_s));
 

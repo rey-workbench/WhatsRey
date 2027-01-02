@@ -1,3 +1,5 @@
+pub mod attach;
+pub mod chat_prefs;
 pub mod rail;
 pub mod sidebar;
 pub mod contacts;
