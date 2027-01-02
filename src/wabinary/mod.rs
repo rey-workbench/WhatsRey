@@ -28,7 +28,12 @@ impl Node {
     pub fn new(tag: &str) -> Self { Self { tag: tag.to_string(), ..Default::default() } }
     pub fn bin(tag: &str, data: Vec<u8>) -> Self { Self { tag: tag.to_string(), content: data, ..Default::default() } }
     pub fn with_attr(mut self, k: &str, v: &str) -> Self { self.attrs.push((k.into(), v.into())); self }
-    pub fn set_attr(&mut self, k: &str, v: &str) { self.attrs.push((k.into(), v.into())); }
+    pub fn set_attr(&mut self, k: &str, v: &str) {
+        match self.attrs.iter_mut().find(|(ak, _)| ak == k) {
+            Some(slot) => slot.1 = v.into(),
+            None => self.attrs.push((k.into(), v.into())),
+        }
+    }
     pub fn add_child(&mut self, c: Node) { self.children.push(c); }
     pub fn attr(&self, k: &str) -> Option<&str> { self.attrs.iter().find(|(ak, _)| ak == k).map(|(_, v)| v.as_str()) }
     pub fn child(&self, tag: &str) -> Option<&Node> { self.children.iter().find(|c| c.tag == tag) }

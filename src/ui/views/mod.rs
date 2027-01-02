@@ -12,4 +12,6 @@ pub mod msg_actions;
 pub mod contact_info;
 pub mod auth;
 pub mod loading;
+pub mod settings_menu;
+pub mod settings_sub;
 pub mod side_panels;

@@ -27,7 +27,7 @@ fn load_emojis() -> Vec<(String, String)> {
 
 fn fill_grid(grid: &FlowBox, items: &[(String, String)], q: &str, ui: &SharedUi, pop: &Popover) {
     while let Some(c) = grid.first_child() { grid.remove(&c); }
-    for (em, kw) in items.iter().filter(|(e, k)| q.is_empty() || k.contains(q) || e.contains(q)).take(160) {
+    for (em, _) in items.iter().filter(|(e, k)| q.is_empty() || k.contains(q) || e.contains(q)).take(160) {
         let btn = Button::with_label(em);
         btn.add_css_class("icon-btn");
         let (u, p, s) = (ui.clone(), pop.clone(), em.clone());

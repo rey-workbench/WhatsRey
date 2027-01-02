@@ -52,26 +52,28 @@ pub fn encode_client_finish(stat_enc: &[u8], payload_enc: &[u8]) -> Vec<u8> {
     hm.0
 }
 
-fn encode_base_payload(out: &mut PbBuf) {
+fn encode_base_payload(out: &mut PbBuf, passive: bool) {
     let (mut ver, mut ua, mut web) = (PbBuf::new(), PbBuf::new(), PbBuf::new());
     ver.write_u32(1, WA_VER_PRIMARY); ver.write_u32(2, WA_VER_SECONDARY); ver.write_u32(3, WA_VER_TERTIARY.load(Ordering::Relaxed));
     ua.write_u32(1, 14); ua.write_bytes(2, &ver.0); ua.write_str(3, "000"); ua.write_str(4, "000"); ua.write_str(5, "0.1");
     ua.write_str(7, "Desktop"); ua.write_str(8, "0.1"); ua.write_u32(10, 0); ua.write_str(11, "en"); ua.write_str(12, "US");
     web.write_u32(4, 0);
-    out.write_bool(3, false); out.write_bytes(5, &ua.0); out.write_bytes(6, &web.0); out.write_u32(12, 1); out.write_u32(13, 1);
+    out.write_bool(3, passive); out.write_bytes(5, &ua.0); out.write_bytes(6, &web.0); out.write_u32(12, 1); out.write_u32(13, 1);
 }
 
 pub fn encode_login(username: u64, device: u32) -> Vec<u8> {
     let mut out = PbBuf::new();
-    encode_base_payload(&mut out);
+    encode_base_payload(&mut out, true);
     out.write_u64(1, username);
     out.write_u32(18, device);
+    out.write_bool(33, true);
+    out.write_bool(41, false);
     out.0
 }
 
 pub fn encode_reg(reg: &RegData) -> Vec<u8> {
     let (mut out, mut drd, mut dv, mut dp, mut hsc) = (PbBuf::new(), PbBuf::new(), PbBuf::new(), PbBuf::new(), PbBuf::new());
-    encode_base_payload(&mut out);
+    encode_base_payload(&mut out, false);
     dv.write_u32(1, 10); dv.write_u32(2, 15); dv.write_u32(3, 7);
     hsc.write_u32(3, 10240); hsc.write_bool(4, true); hsc.write_bool(6, false);
     for f in [7, 8, 9, 10, 11, 12, 14] { hsc.write_bool(f, true); }

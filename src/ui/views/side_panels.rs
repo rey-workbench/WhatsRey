@@ -1,55 +1,74 @@
 use gtk4::prelude::*;
-use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, Separator};
-use crate::config::{APP_NAME, APP_VER};
+use gtk4::{Align, Box as GtkBox, Button, Label, ListBox, ListBoxRow, Orientation, ScrolledWindow, SelectionMode};
+use crate::store::chat;
 use crate::ui::state::SharedUi;
-use crate::wa::UiCmd;
+use super::{chat_view, contacts};
 
-pub fn build_empty_panel(title: &str, subtitle: &str) -> GtkBox {
-    let root = GtkBox::new(Orientation::Vertical, 10);
-    root.add_css_class("wa-sidebar");
-    root.set_size_request(280, -1);
-    let hdr = Label::new(Some(title));
-    hdr.add_css_class("sidebar-title"); hdr.set_xalign(0.0);
-    hdr.set_margin_start(16); hdr.set_margin_top(14); hdr.set_margin_bottom(8);
-    root.append(&hdr);
-    root.append(&Separator::new(Orientation::Horizontal));
-
-    let msg = Label::new(Some(subtitle));
-    msg.add_css_class("contact-preview");
-    msg.set_vexpand(true); msg.set_valign(Align::Center); msg.set_halign(Align::Center);
-    msg.set_wrap(true);
-    root.append(&msg);
-    root
+fn panel_row(jid: &str, name: &str, sub: &str, time: &str) -> ListBoxRow {
+    let row = ListBoxRow::new();
+    row.set_widget_name(jid);
+    let h = GtkBox::new(Orientation::Horizontal, 10);
+    h.set_margin_start(8); h.set_margin_end(8); h.set_margin_top(8); h.set_margin_bottom(8);
+    h.append(&contacts::make_avatar(name, 44));
+    let mid = GtkBox::new(Orientation::Vertical, 2); mid.set_hexpand(true);
+    let top = GtkBox::new(Orientation::Horizontal, 6);
+    let nl = Label::new(Some(name)); nl.add_css_class("contact-name"); nl.set_hexpand(true); nl.set_xalign(0.0);
+    let tl = Label::new(Some(time)); tl.add_css_class("contact-time");
+    top.append(&nl); top.append(&tl);
+    let sl = Label::new(Some(sub)); sl.add_css_class("contact-preview"); sl.set_xalign(0.0);
+    sl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    mid.append(&top); mid.append(&sl); h.append(&mid);
+    row.set_child(Some(&h));
+    row
 }
 
-pub fn build_settings_panel(ui: SharedUi) -> GtkBox {
-    let root = GtkBox::new(Orientation::Vertical, 8);
-    root.add_css_class("wa-sidebar");
-    root.set_size_request(280, -1);
-    let hdr = Label::new(Some("Pengaturan"));
-    hdr.add_css_class("sidebar-title"); hdr.set_xalign(0.0);
-    hdr.set_margin_start(16); hdr.set_margin_top(14); hdr.set_margin_bottom(8);
-    root.append(&hdr);
-    root.append(&Separator::new(Orientation::Horizontal));
+fn build_shell(ui: SharedUi, title: &str, act_ico: &str, has_more: bool, green_act: bool, sec: &str, filter_suf: &str, empty: &str) -> GtkBox {
+    let root = GtkBox::new(Orientation::Vertical, 6);
+    root.add_css_class("wa-sidebar"); root.set_size_request(320, -1);
 
-    let b_priv = Button::with_label("Toggle Privacy Blur");
-    b_priv.add_css_class("ci-row");
-    let ui_p = ui.clone();
-    b_priv.connect_clicked(move |_| {
-        let mut s = ui_p.borrow_mut();
-        s.privacy_blur = !s.privacy_blur;
+    let hdr = GtkBox::new(Orientation::Horizontal, 6);
+    hdr.set_margin_top(12); hdr.set_margin_bottom(4); hdr.set_margin_start(16); hdr.set_margin_end(12);
+    let ti = Label::new(Some(title)); ti.add_css_class("sidebar-title"); ti.set_hexpand(true); ti.set_xalign(0.0);
+    hdr.append(&ti);
+    if has_more {
+        let bm = Button::from_icon_name("wa-more-vert-symbolic");
+        bm.add_css_class("icon-btn"); bm.set_valign(Align::Center);
+        hdr.append(&bm);
+    }
+    let ba = Button::from_icon_name(act_ico);
+    ba.add_css_class(if green_act { "new-chat-btn" } else { "icon-btn" }); ba.set_valign(Align::Center);
+    hdr.append(&ba);
+    root.append(&hdr);
+
+    let sl = Label::new(Some(sec)); sl.add_css_class("contact-preview"); sl.set_xalign(0.0);
+    sl.set_margin_start(16); sl.set_margin_top(4);
+    root.append(&sl);
+
+    let lb = ListBox::new(); lb.add_css_class("wa-list"); lb.set_selection_mode(SelectionMode::Single);
+    let mut shown = 0;
+    for c in chat::get_contacts() {
+        if !filter_suf.is_empty() && !c.jid.contains(filter_suf) { continue; }
+        let name = contacts::display_name(&c);
+        lb.append(&panel_row(&c.jid, &name, &c.last_msg, &contacts::fmt_time(c.last_ts)));
+        shown += 1;
+    }
+    if shown == 0 {
+        let r = ListBoxRow::new(); r.set_selectable(false);
+        let l = Label::new(Some(empty)); l.add_css_class("contact-preview"); l.set_margin_top(24);
+        r.set_child(Some(&l)); lb.append(&r);
+    }
+    lb.connect_row_activated(move |_, row| {
+        let jid = row.widget_name().to_string();
+        if !jid.is_empty() {
+            ui.borrow_mut().active_jid = jid;
+            chat_view::refresh_messages(&ui);
+        }
     });
-
-    let b_out = Button::with_label("Keluar / Reset Sesi");
-    b_out.add_css_class("ci-row"); b_out.add_css_class("ci-danger");
-    b_out.connect_clicked(move |_| { let _ = ui.borrow().cmd_tx.send(UiCmd::Reset); });
-
-    let ver = Label::new(Some(&format!("{APP_NAME} v{APP_VER} (Pure Rust)")));
-    ver.add_css_class("contact-preview");
-    ver.set_margin_top(16);
-
-    root.append(&b_priv);
-    root.append(&b_out);
-    root.append(&ver);
+    root.append(&ScrolledWindow::builder().child(&lb).vexpand(true).build());
     root
 }
+
+pub fn build_calls(ui: SharedUi) -> GtkBox { build_shell(ui, "Panggilan", "wa-call-symbolic", true, true, "Terbaru", "__calls__", "Belum ada riwayat panggilan") }
+pub fn build_status(ui: SharedUi) -> GtkBox { build_shell(ui, "Status", "wa-add-circle-symbolic", true, false, "TERBARU", "status@broadcast", "Belum ada pembaruan status") }
+pub fn build_channels(ui: SharedUi) -> GtkBox { build_shell(ui, "Saluran", "wa-add-circle-symbolic", false, false, "Saluran diikuti", "@newsletter", "Belum ada saluran") }
+pub fn build_communities(ui: SharedUi) -> GtkBox { build_shell(ui, "Komunitas", "wa-add-circle-symbolic", false, false, "Komunitas & Grup", "@g.us", "Belum ada komunitas") }

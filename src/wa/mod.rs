@@ -1,13 +1,16 @@
 pub mod dispatch;
 pub mod history;
 pub mod iq;
+pub mod lid;
 pub mod media;
 pub mod msg_pb;
 pub mod noise_io;
 pub mod pair;
+pub mod pending;
 pub mod rx;
 pub mod session;
 pub mod tx;
+pub mod usync;
 
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -37,7 +40,7 @@ pub fn spawn_worker(ev_tx: Sender<WaEvent>) -> Sender<UiCmd> {
 }
 
 fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
-    if let Some(v) = http::fetch_wa_ver(WA_HOST, WA_PORT) {
+    if let Some(v) = (0..3).find_map(|_| http::fetch_wa_ver(WA_HOST, WA_PORT)) {
         crate::log_dev!("wa", "ver={v}");
         WA_VER_TERTIARY.store(v, std::sync::atomic::Ordering::Relaxed);
     }
@@ -67,7 +70,7 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
                     UiCmd::React { jid, target_id, from_me, emoji } => tx::send_reaction(&mut tr, &sess, &jid, &format!("R{target_id}"), &target_id, from_me, &emoji),
                     UiCmd::Revoke { jid, target_id, from_me } => tx::send_revoke(&mut tr, &sess, &jid, &format!("D{target_id}"), &target_id, from_me),
                     UiCmd::Block { jid, block } => tx::send_block(&mut tr, &jid, block),
-                    UiCmd::Reset => { WaSession::clear(); break; }
+                    UiCmd::Reset => { WaSession::clear(); let _ = ev_tx.send(WaEvent::State("AUTH".into(), String::new())); break; }
                 }
             }
             if last_ping.elapsed() >= Duration::from_secs(20) {
@@ -83,7 +86,7 @@ fn worker_loop(ev_tx: Sender<WaEvent>, cmd_rx: Receiver<UiCmd>) {
             };
             match decode(&pt) {
                 None => crate::log_dev!("wa", "decode failed ({}B, f0={:#04x})", pt.len(), pt.first().copied().unwrap_or(0)),
-                Some(node) => dispatch::dispatch_node(&mut tr, &node, &mut sess, &ev_tx),
+                Some(node) => if !dispatch::dispatch_node(&mut tr, &node, &mut sess, &ev_tx) { break; },
             }
         }
     }

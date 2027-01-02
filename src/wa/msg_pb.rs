@@ -75,7 +75,7 @@ pub fn decode_msg(raw: &[u8]) -> DecodedMsg {
                                 let mut hp = 0;
                                 while hp < hb.len() {
                                     let Some((hf, hw)) = read_tag(hb, &mut hp) else { break; };
-                                    if hw == 2 { if let Some(v) = read_sub(hb, &mut hp) { if hf == 3 && v.len() == 32 { out.hist_key = v.try_into().ok(); } else if hf == 7 { out.hist_path = String::from_utf8_lossy(v).into_owned(); } } }
+                                    if hw == 2 { if let Some(v) = read_sub(hb, &mut hp) { if hf == 3 && v.len() == 32 { out.hist_key = v.try_into().ok(); } else if hf == 5 { out.hist_path = String::from_utf8_lossy(v).into_owned(); } } }
                                     else if !skip_field(hb, &mut hp, hw) { break; }
                                 }
                             }

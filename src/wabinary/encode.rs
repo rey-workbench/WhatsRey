@@ -44,7 +44,13 @@ fn encode_node(out: &mut Vec<u8>, n: &Node) {
     let has_content = !n.children.is_empty() || !n.content.is_empty();
     write_list_start(out, 1 + 2 * n.attrs.len() + has_content as usize);
     write_str(out, &n.tag);
-    for (k, v) in &n.attrs { write_str(out, k); write_str(out, v); }
+    for (k, v) in &n.attrs {
+        write_str(out, k);
+        if v == "s.whatsapp.net" && matches!(k.as_str(), "to" | "from" | "jid") {
+            out.push(TAG_JID_PAIR); out.push(TAG_LIST_EMPTY);
+        }
+        write_str(out, v);
+    }
     if !n.children.is_empty() {
         write_list_start(out, n.children.len());
         for c in &n.children { encode_node(out, c); }

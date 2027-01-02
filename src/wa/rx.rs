@@ -35,6 +35,7 @@ pub fn handle_message(tr: &mut NoiseTransport, node: &Node, sess: &WaSession, ev
         };
         let Some(raw) = pt else { crate::log_dev!("rx", "decrypt fail type={etype} from={sender}"); continue; };
         let dec = msg_pb::decode_msg(&raw);
+        crate::log_dev!("rx", "decrypted {}B from={sender} text_len={} hist={}", raw.len(), dec.text.len(), !dec.hist_path.is_empty());
         if !dec.skdm_gid.is_empty() && !dec.skdm_bytes.is_empty() {
             if let Some((gid, sk)) = sender_key::parse_dist(&dec.skdm_bytes) {
                 sig_store::save_sender_key(&gid, sender, &sk);

@@ -57,6 +57,7 @@ impl NoiseTransport {
     }
 
     pub fn send(&mut self, pt: &[u8]) -> Option<()> {
+        crate::log_dev!("noise", "tx {}B {}", pt.len(), pt.iter().take(96).map(|b| format!("{b:02x}")).collect::<String>());
         let ctr = self.ctx.write_ctr; self.ctx.write_ctr += 1;
         let ct = aes_gcm_encrypt(&self.ctx.enc_key, ctr, &[], pt)?;
         Self::send_wa_frame(&mut self.ws, false, &ct)

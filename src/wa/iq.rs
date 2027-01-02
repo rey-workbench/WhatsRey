@@ -1,7 +1,31 @@
-use crate::crypto::signal::{strip_05, SignalSession};
+use crate::crypto::{signal::{strip_05, SignalSession}, xeddsa};
 use crate::store::signal as sig_store;
-use crate::wabinary::Node;
-use super::session::WaSession;
+use crate::wabinary::{encode::encode, Node};
+use super::{noise_io::NoiseTransport, pending, session::WaSession};
+
+pub fn upload_prekeys(tr: &mut NoiseTransport, sess: &WaSession) {
+    let pks = sig_store::ensure_prekeys(30);
+    let mut iq = Node::new("iq").with_attr("to", "s.whatsapp.net").with_attr("type", "set").with_attr("xmlns", "encrypt").with_attr("id", "pk_up_1");
+    iq.add_child(Node::bin("registration", sess.reg_id.to_be_bytes().to_vec()));
+    iq.add_child(Node::bin("type", vec![0x05]));
+    iq.add_child(Node::bin("identity", sess.ident_kp.pub_k.to_vec()));
+    let mut list = Node::new("list");
+    for p in pks.iter().take(30) {
+        let mut k = Node::new("key");
+        k.add_child(Node::bin("id", p.id.to_be_bytes()[1..4].to_vec()));
+        k.add_child(Node::bin("value", p.kp.pub_k.to_vec()));
+        list.add_child(k);
+    }
+    iq.add_child(list);
+    let mut sk = Node::new("skey");
+    sk.add_child(Node::bin("id", sess.skey_id.to_be_bytes()[1..4].to_vec()));
+    sk.add_child(Node::bin("value", sess.skey_kp.pub_k.to_vec()));
+    let mut msg = [0x05u8; 33]; msg[1..].copy_from_slice(&sess.skey_kp.pub_k);
+    sk.add_child(Node::bin("signature", xeddsa::sign(&sess.ident_kp.priv_k, &msg).to_vec()));
+    iq.add_child(sk);
+    let _ = tr.send(&encode(&iq));
+    crate::log_dev!("tx", "uploaded {} prekeys", pks.len().min(30));
+}
 
 fn be_u32(b: &[u8]) -> u32 {
     let mut v = 0u32;
@@ -9,7 +33,7 @@ fn be_u32(b: &[u8]) -> u32 {
     v
 }
 
-pub fn handle_iq_result(node: &Node, sess: &WaSession) {
+pub fn handle_iq_result(tr: &mut NoiseTransport, node: &Node, sess: &WaSession) {
     let Some(list) = node.child("list") else { return; };
     for user in list.children.iter().filter(|c| c.tag == "user") {
         let Some(jid) = user.attr("jid") else { continue; };
@@ -24,5 +48,6 @@ pub fn handle_iq_result(node: &Node, sess: &WaSession) {
         );
         sig_store::save_session(jid, &s);
         crate::log_dev!("iq", "initialized outbound signal session for {jid}");
+        pending::flush(tr, sess, jid);
     }
 }

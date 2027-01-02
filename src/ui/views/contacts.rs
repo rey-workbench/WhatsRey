@@ -25,22 +25,26 @@ pub fn make_avatar(name: &str, size: i32) -> Label {
 }
 
 pub fn refresh_contacts(ui: &SharedUi) {
-    let (list, filter, q, active) = {
+    let (list, filter, q, active, connected) = {
         let mut s = ui.borrow_mut();
         let Some(l) = s.contacts_list.clone() else { return; };
         s.rendering_contacts = true;
-        (l, s.filter, s.search_query.clone(), s.active_jid.clone())
+        (l, s.filter, s.search_query.clone(), s.active_jid.clone(), s.connected)
     };
     while let Some(c) = list.first_child() { list.remove(&c); }
     let items = chat::get_contacts();
     if items.is_empty() && q.is_empty() {
-        for _ in 0..6 {
-            let row = ListBoxRow::new();
-            row.set_selectable(false);
-            let shim = GtkBox::new(Orientation::Horizontal, 0);
-            shim.add_css_class("shimmer-row");
-            row.set_child(Some(&shim));
-            list.append(&row);
+        if !connected {
+            for _ in 0..6 {
+                let row = ListBoxRow::new(); row.set_selectable(false);
+                let shim = GtkBox::new(Orientation::Horizontal, 0); shim.add_css_class("shimmer-row");
+                row.set_child(Some(&shim)); list.append(&row);
+            }
+        } else {
+            let row = ListBoxRow::new(); row.set_selectable(false);
+            let lbl = Label::new(Some("Belum ada obrolan — klik + untuk mulai"));
+            lbl.add_css_class("contact-preview"); lbl.set_margin_top(28);
+            row.set_child(Some(&lbl)); list.append(&row);
         }
         ui.borrow_mut().rendering_contacts = false;
         return;

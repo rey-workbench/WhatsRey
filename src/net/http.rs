@@ -42,9 +42,15 @@ pub fn post(host: &str, port: u16, path: &str, body: &[u8]) -> Option<Vec<u8>> {
 pub fn fetch_wa_ver(host: &str, port: u16) -> Option<u32> {
     let mut tls = connect_tls(host, port)?;
     tls.write_all(format!("HEAD / HTTP/1.0\r\nHost: {host}\r\n\r\n").as_bytes()).ok()?;
-    let mut buf = [0u8; 4096];
-    let n = tls.read(&mut buf).ok()?;
-    let s = String::from_utf8_lossy(&buf[..n]);
+    let mut buf = Vec::new();
+    let mut tmp = [0u8; 2048];
+    while buf.len() < 16384 {
+        let n = tls.read(&mut tmp).ok()?;
+        if n == 0 { break; }
+        buf.extend_from_slice(&tmp[..n]);
+        if String::from_utf8_lossy(&buf).contains("cv=") { break; }
+    }
+    let s = String::from_utf8_lossy(&buf);
     let i = s.find("cv=")?;
     let d: String = s[i + 3..].chars().take_while(|c| c.is_ascii_digit()).collect();
     d.parse::<u32>().ok().filter(|&v| v > 1_000_000_000)

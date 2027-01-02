@@ -3,7 +3,9 @@ use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use crate::crypto::xeddsa;
 use crate::proto::adv::{decode_adv_hmac, decode_adv_key_index, decode_adv_signed, encode_adv_signed_reply};
+use crate::store::db::kv_put;
 use crate::wabinary::{encode::encode, Node};
+use crate::wire::PbBuf;
 use super::noise_io::NoiseTransport;
 use super::session::WaSession;
 use super::WaEvent;
@@ -33,6 +35,13 @@ pub fn handle_pair_success(tr: &mut NoiseTransport, node: &Node, sess: &mut WaSe
     dmsg.extend_from_slice(&sess.ident_kp.pub_k);
     dmsg.extend_from_slice(&adv_s.account_sig_key);
     let dev_sig = xeddsa::sign(&sess.ident_kp.priv_k, &dmsg);
+
+    let mut full_acc = PbBuf::new();
+    full_acc.write_bytes(1, &adv_s.details);
+    full_acc.write_bytes(2, &adv_s.account_sig_key);
+    full_acc.write_bytes(3, &adv_s.account_sig);
+    full_acc.write_bytes(4, &dev_sig);
+    kv_put("adv_acc", &full_acc.0);
 
     let reply_di = encode_adv_signed_reply(&adv_s, &dev_sig);
     let mut di_out = Node::new("device-identity").with_attr("key-index", &key_idx.to_string());

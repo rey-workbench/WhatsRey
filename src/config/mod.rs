@@ -13,4 +13,4 @@ pub const WA_ORIGIN: &str = "https://web.whatsapp.com";
 pub const WA_MMG_HOST: &str = "mmg.whatsapp.net";
 pub const WA_VER_PRIMARY: u32 = 2;
 pub const WA_VER_SECONDARY: u32 = 3000;
-pub const WA_VER_TERTIARY_DEFAULT: u32 = 1036090049;
+pub const WA_VER_TERTIARY_DEFAULT: u32 = 1061391140;
