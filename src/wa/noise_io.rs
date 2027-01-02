@@ -65,6 +65,9 @@ impl NoiseTransport {
     pub fn recv(&mut self) -> Result<Option<Vec<u8>>, ()> {
         let Some(ct) = Self::recv_wa_frame(&mut self.ctx, &mut self.ws)? else { return Ok(None); };
         let ctr = self.ctx.read_ctr; self.ctx.read_ctr += 1;
-        aes_gcm_decrypt(&self.ctx.dec_key, ctr, &[], &ct).map(Some).ok_or(())
+        match aes_gcm_decrypt(&self.ctx.dec_key, ctr, &[], &ct) {
+            Some(pt) => Ok(Some(pt)),
+            None => { eprintln!("[noise] decrypt fail len={} ctr={ctr}", ct.len()); Err(()) }
+        }
     }
 }
