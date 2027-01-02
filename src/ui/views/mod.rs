@@ -1,5 +1,8 @@
 pub mod attach;
 pub mod chat_prefs;
+pub mod format;
+pub mod group_sender;
+pub mod multi_select;
 pub mod rail;
 pub mod sidebar;
 pub mod contacts;

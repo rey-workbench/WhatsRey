@@ -2,7 +2,7 @@ use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, DrawingArea, Label, MenuButton, Orientation};
 use crate::store::chat::ChatMsg;
 use crate::ui::state::SharedUi;
-use super::{contacts, msg_actions, quote};
+use super::{contacts, format, multi_select, msg_actions, quote};
 
 fn draw_ticks(status: i32) -> DrawingArea {
     let da = DrawingArea::builder().content_width(16).content_height(12).valign(Align::Center).build();
@@ -33,7 +33,8 @@ pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
     }
 
     let is_del = m.text == "Pesan ini dihapus";
-    let body = Label::new(Some(&m.text));
+    let body = Label::new(None);
+    if is_del { body.set_text(&m.text); } else { body.set_markup(&format::to_pango(&m.text)); }
     body.add_css_class(if is_del { "msg-deleted" } else { "bubble-text" });
     body.set_wrap(true);
     body.set_max_width_chars(48);
@@ -53,6 +54,7 @@ pub fn build_bubble(ui: &SharedUi, m: &ChatMsg, peer_name: &str) -> GtkBox {
     act.add_css_class("icon-btn");
     act.set_popover(Some(&msg_actions::build_msg_popover(ui, m, peer_name)));
 
+    if multi_select::is_active() { row.append(&multi_select::make_check(&m.id)); }
     if m.from_me { row.append(&act); row.append(&card); } else { row.append(&card); row.append(&act); }
     outer.append(&row);
 
