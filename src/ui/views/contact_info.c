@@ -5,7 +5,7 @@
 #include <string.h>
 static GtkWidget *g_ci_box = NULL;
 
-static void on_ci_close(GtkButton *b, gpointer d) { (void)b; (void)d; if (!g_ui.chat_stack) return; GtkWidget *p = gtk_widget_get_prev_sibling(g_ui.chat_stack); gtk_widget_set_visible(g_ui.chat_stack, FALSE); if (p) gtk_widget_set_visible(p, TRUE); }
+static void on_ci_close(GtkButton *b, gpointer d) { (void)b; (void)d; if (!g_ui.chat_stack) return; GtkWidget *p = gtk_paned_get_start_child(GTK_PANED(gtk_widget_get_parent(g_ui.chat_stack))); gtk_widget_set_visible(g_ui.chat_stack, FALSE); if (p) gtk_widget_set_visible(p, TRUE); }
 static void on_ci_call(GtkButton *b, gpointer d) { (void)b; (void)d; ui_gtk_notify("WhatsRey", "Panggilan WebRTC belum didukung"); }
 static void on_ci_search(GtkButton *b, gpointer d) { (void)b; (void)d; on_ci_close(NULL, NULL); if (g_ui.ent_search) gtk_widget_grab_focus(GTK_WIDGET(g_ui.ent_search)); }
 static void on_ci_close_chat(GtkButton *b, gpointer d) { (void)b; (void)d; on_ci_close(NULL, NULL); g_ui.active_jid[0] = '\0'; ui_update_chat_header(); ui_render_messages(); }
@@ -79,7 +79,7 @@ void ui_open_contact_info(const char *jid) {
     add_sep();
     add_info_row("wa-close-symbolic", "Tutup obrolan", NULL, NULL, 1, -1, G_CALLBACK(on_ci_close_chat));
     if (g_ui.chat_stack) {
-        GtkWidget *rt = GTK_WIDGET(gtk_widget_get_root(g_ui.chat_stack)), *p = gtk_widget_get_prev_sibling(g_ui.chat_stack);
+        GtkWidget *rt = GTK_WIDGET(gtk_widget_get_root(g_ui.chat_stack)), *p = gtk_paned_get_start_child(GTK_PANED(gtk_widget_get_parent(g_ui.chat_stack)));
         int nr = rt && gtk_widget_get_width(rt) > 0 && gtk_widget_get_width(rt) < 1200;
         gtk_widget_set_hexpand(g_ui.chat_stack, nr); if (p) gtk_widget_set_visible(p, !nr); gtk_widget_set_visible(g_ui.chat_stack, TRUE);
     }
