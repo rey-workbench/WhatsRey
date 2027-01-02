@@ -76,7 +76,7 @@ wa_grp_cache_t *wa_group_find(const char *gid);
 void wa_send_group_meta(noise_ctx_t *noise, ws_tls_t *ws, const char *group_jid);
 void wa_handle_group_meta_iq(const wa_node_t *node);
 void wa_send_group_text(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, const char *group_jid, const char *text); void wa_send_group_action(noise_ctx_t *n, ws_tls_t *w, const wa_session_t *s, const char *g, int act, const char *tid, int fme, const char *arg);
-void wa_send_block(noise_ctx_t *n, ws_tls_t *w, const char *jid, int block); void wa_send_ephemeral(noise_ctx_t *n, ws_tls_t *w, const char *jid, uint32_t exp_sec); void wa_send_appstate_patch(noise_ctx_t *n, ws_tls_t *w, int kind, const char *jid, const char *mid, int fme, int on);
+void wa_send_block(noise_ctx_t *n, ws_tls_t *w, const char *jid, int block); void wa_send_ephemeral(noise_ctx_t *n, ws_tls_t *w, const char *jid, uint32_t exp_sec); void wa_send_appstate_patch(noise_ctx_t *n, ws_tls_t *w, int kind, const char *jid, const char *mid, int fme, int on); void wa_handle_chat_ctl(noise_ctx_t *n, ws_tls_t *w, const char *jid, int act, const char *tid, int fme, const char *arg);
 void wa_group_flush_pending(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *sess, int fetch_missing);
 void wa_handle_incoming_message(noise_ctx_t *noise, ws_tls_t *ws, const wa_node_t *node,
                                 const wa_session_t *sess);

@@ -79,3 +79,16 @@ void wa_send_appstate_patch(noise_ctx_t *noise, ws_tls_t *ws, int kind,
     pb_buf_free(&act); pb_buf_free(&val); pb_buf_free(&idx_b);
     pb_buf_free(&rec); pb_buf_free(&mut); pb_buf_free(&patch);
 }
+
+/* ponytail: plaintext AppState patch; add AES-CBC + LTHash/MAC if server rejects */
+void wa_handle_chat_ctl(noise_ctx_t *n, ws_tls_t *w, const char *jid, int act, const char *tid, int fme, const char *arg) {
+    if (act == 6) wa_send_appstate_patch(n, w, 1, jid, NULL, 0, fme);
+    else if (act == 7) wa_send_ephemeral(n, w, jid, (uint32_t)strtoul(arg ? arg : "0", NULL, 10));
+    else if (act == 8) wa_send_block(n, w, jid, fme);
+    else if (act == 9) wa_send_appstate_patch(n, w, 4, jid, tid, fme, 1);
+    else if (act == 10 && strstr(jid, "@g.us") && arg && arg[0]) {
+        wa_node_t *iq = wa_node_new("iq"), *s = wa_make_bin_node("subject", (const uint8_t *)arg, strlen(arg));
+        wa_node_set_attr(iq, "to", jid); wa_node_set_attr(iq, "type", "set"); wa_node_set_attr(iq, "xmlns", "w:g2"); wa_node_set_attr(iq, "id", "g2_sub");
+        wa_node_add_child(iq, s); wa_send_node(n, w, iq); wa_node_free(iq);
+    }
+}

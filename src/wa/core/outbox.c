@@ -79,7 +79,7 @@ void wa_process_outbox(noise_ctx_t *noise, ws_tls_t *ws, const wa_session_t *ses
     if (!has_msg) return;
     const char *rj = strstr(it.jid, "@lid") ? hist_resolve_jid(it.jid) : it.jid;
     char jid[160]; snprintf(jid, sizeof(jid), strchr(rj, '@') ? "%s" : "%s@s.whatsapp.net", rj);
-    if (it.act == 5) { wa_send_history_ondemand(noise, ws, sess, jid, it.target_id, it.target_from_me, strtoll(it.text, NULL, 10)); return; }
+    if (it.act == 5) { wa_send_history_ondemand(noise, ws, sess, jid, it.target_id, it.target_from_me, strtoll(it.text, NULL, 10)); return; } else if (it.act >= 6 && it.act <= 10) { wa_handle_chat_ctl(noise, ws, jid, it.act, it.target_id, it.target_from_me, it.text); return; }
     if (strcmp(jid, "status@broadcast") == 0 && !it.is_media && !it.act) { wa_send_status_text(noise, ws, sess, it.text); return; }
     if (strstr(jid, "@g.us")) { if (it.act > 0) wa_send_group_action(noise, ws, sess, jid, it.act, it.target_id, it.target_from_me, it.text); else if (!it.is_media && !it.act) wa_send_group_text(noise, ws, sess, jid, it.text); return; }
     wa_signal_session_t sig;
